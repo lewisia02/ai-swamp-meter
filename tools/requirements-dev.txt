@@ -1,0 +1,5 @@
+# 仕組みそのもの（tools/tests/）を検証するための依存パッケージ。
+# ledger.py・Hookの実行には要らない。`pip install -r tools/requirements-dev.txt` で入れる。
+pytest>=8.0
+# 仕組みのリポジトリの lint（規則はリポジトリ直下の ruff.toml）。0.17 で、設定の無いときの既定の規則が広がった
+ruff>=0.17

@@ -1,0 +1,448 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "function.schema.json",
+  "title": "Feature",
+  "description": "Feature（FUNC-*）の状態とPlan版。文書フレームワークのシステム機能（FUNC-*）と同一のIDを使い、新しい階層は作らない。",
+  "type": "object",
+  "required": [
+    "feature_id",
+    "title",
+    "status",
+    "plan_version",
+    "source_requirements"
+  ],
+  "properties": {
+    "feature_id": {
+      "type": "string",
+      "pattern": "^(FUNC|INT)-[0-9]{3}$",
+      "description": "システム機能一覧で採番済みのFUNC-*と同一。結合テスト計画はINT-*（kind: integration）"
+    },
+    "title": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["feature", "integration"],
+      "description": "記録用（ledger.pyがimport-planで書く）。結合テスト計画かどうかの判定の正本はIDの接頭辞（INT-*）で、この値では判定しない。省略時はfeature（機能一覧の機能）、integrationは結合テスト計画。状態遷移・ゲートはfeatureと共通で、機能一覧・board・handoverでは機能として数えない。結合テスト計画は1案件に1つ"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "ready",
+        "planning",
+        "executing",
+        "human_review",
+        "rework",
+        "closed"
+      ],
+      "description": "Feature状態遷移。正本はtools/ledger_rules.yamlのfeature_states（前進：Draft→Ready→Planning→Executing→(HumanReview|Rework)→Closed。加えてexecuting/human_review/rework/closedからは計画やり直しの特別な経路でplanningへ戻れる＝replan）"
+    },
+    "plan_version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Functional Decomposition・Dev Task計画の版。計画変更のたびに上げる。0は着手を決めた（ledger.py start）がまだ計画を取り込んでいない状態"
+    },
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "最後に取り込んだ計画の中身の指紋（sha256 の16進）。import-planが書く。同じ中身の再取り込みでは、版を上げず、何も変えない（版が上がると、敵対検証が古くなり、やり直しになるため）"
+    },
+    "imported_reports": {
+      "type": "array",
+      "description": "取り込んだ、指摘のある報告の記録（import-adversary・import-quality・import-test-code-review・import-reviewが書く）。同じ中身の報告の2回目は、指摘を二重に登録せず、何も変えない。指摘0件の報告は記録しない（別々の実行でも中身が同じになり、正当な2回目の周回を数えるため）",
+      "items": {
+        "type": "object",
+        "required": ["digest", "command", "at", "findings"],
+        "properties": {
+          "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "報告の中身の指紋（sha256 の16進。キーの順に依らない）" },
+          "command": { "type": "string", "enum": ["import-adversary", "import-quality", "import-test-code-review", "import-review", "import-review --supplement"] },
+          "at": { "type": "string" },
+          "findings": { "type": "array", "items": { "type": "string", "pattern": "^RVF-[0-9]{3,}$" }, "description": "その取り込みで登録した指摘" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "source_requirements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^REQ-[0-9]{3}$"
+      },
+      "minItems": 1,
+      "description": "要件定義書のREQ-*"
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^AC-[0-9]{3}$"
+      }
+    },
+    "source_use_cases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^UC-[0-9]{3}$"
+      }
+    },
+    "functional_units": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^FU-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+      },
+      "description": "このFeatureに属するFunctional UnitのID一覧。分解前は空配列"
+    },
+    "design_elements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+      },
+      "description": "取り込んだ計画（dev-plannerのdesign_elements）が実装する設計要素の累計（ledger.py import-planが書く）。機能一覧で担当とされた要素がすべて入るまでHuman Gateで承認できない"
+    },
+    "element_records": {
+      "type": "array",
+      "description": "機能一覧の導入前に計画・実装したFeatureについて、実装済みの設計要素を人が判断して記録した履歴（ledger.py record-elementsが書く）",
+      "items": {
+        "type": "object",
+        "required": [
+          "elements",
+          "recorded_by",
+          "recorded_at",
+          "reason"
+        ],
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+            }
+          },
+          "recorded_by": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "in_scope",
+        "deferred",
+        "out_of_scope"
+      ],
+      "description": "今回の実装対象か、次期へ送ったか、対象外か（詳細設計の『今回の実装対象外』と同じ区分を踏襲）"
+    },
+    "deferred_reason": {
+      "type": "string",
+      "description": "scopeがdeferred/out_of_scopeの場合の根拠。関連するDEC-*を含める"
+    },
+    "related_decisions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^DEC-[0-9]{3,}$"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "last_review": {
+      "type": "object",
+      "description": "直近のReviewer報告の要約（ledger.py import-reviewが書く）",
+      "properties": {
+        "reviewed_tasks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^RVF-[0-9]{3,}$"
+          }
+        },
+        "overall_judgment": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "rework_required"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "human_gate": {
+      "type": "object",
+      "description": "提出物に対する人の判断（ledger.py human-gateが書く）。承認はclosed、差し戻しはreworkへ遷移する",
+      "required": [
+        "decision",
+        "decided_by",
+        "decided_at"
+      ],
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "decided_by": {
+          "type": "string",
+          "description": "判断した人（役割。STK-*等）"
+        },
+        "decided_at": {
+          "type": "string"
+        },
+        "subject_revision": {
+          "type": "string",
+          "description": "判断した時点のgit commit"
+        },
+        "note": {
+          "type": "string"
+        },
+        "confirmed_decisions": {
+          "$ref": "#/$defs/decision_ids",
+          "description": "承認の際にユーザーが確認した、確認待ちの決定（担当判断・事後報告）"
+        },
+        "exempted_decisions": {
+          "$ref": "#/$defs/decision_ids",
+          "description": "承認の際にユーザーが、計画への対応を免除した決定（理由はdecision_exemptions）"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unit_spec": {
+      "type": "object",
+      "description": "単体テスト仕様書の生成記録（ledger.py unit-specが書く）",
+      "required": [
+        "path",
+        "plan_version",
+        "generated_at"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "plan_version": {
+          "type": "integer"
+        },
+        "generated_at": {
+          "type": "string"
+        },
+        "subject_revision": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "plan_gates": {
+      "type": "array",
+      "description": "計画（単体テスト仕様書・実装チェックリスト）に対する人の判断の履歴（ledger.py plan-gateが書く）。承認でexecutingへ遷移する",
+      "items": {
+        "type": "object",
+        "required": [
+          "decision",
+          "decided_by",
+          "decided_at",
+          "plan_version"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "decided_by": {
+            "type": "string"
+          },
+          "decided_at": {
+            "type": "string"
+          },
+          "plan_version": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "confirmed_decisions": {
+            "$ref": "#/$defs/decision_ids",
+            "description": "承認の際にユーザーが確認した、確認待ちの決定（担当判断・事後報告）"
+          },
+          "exempted_decisions": {
+            "$ref": "#/$defs/decision_ids",
+            "description": "承認の際にユーザーが、計画への対応を免除した決定（理由はdecision_exemptions）"
+          },
+          "plan_diff": {
+            "type": "object",
+            "description": "この承認で、前回承認した版から変わった計画の要素（plan-gate --approveが書く）。前回承認した版の指紋（approved_plan）が無いときは書かない（差分を出せない）",
+            "required": ["added", "removed", "changed"],
+            "properties": {
+              "added": { "type": "array", "items": { "type": "string" } },
+              "removed": { "type": "array", "items": { "type": "string" } },
+              "changed": {
+                "type": "object",
+                "description": "要素のID→変わった項目の名前",
+                "additionalProperties": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "approved_plan": {
+      "type": "object",
+      "description": "最後に承認した計画の版の指紋（plan-gate --approveが書き換える）。次の承認で、前回承認した版との差分を求める。項目の中身は残さない",
+      "required": ["fingerprints"],
+      "properties": {
+        "fingerprints": {
+          "type": "object",
+          "description": "計画の要素（Functional Unit・Task・Test Case）のID→（項目名→項目の中身の指紋。sha256の先頭16桁。ledger.pyだけが書く項目は除く）",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "decision_exemptions": {
+      "type": "array",
+      "description": "計画（FU・Test Case）への対応を免除した決定（ledger.py plan-gate・human-gateの--exempt-decisionが書く）。免除した決定は対応の検査（[gap]）の対象にしない",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason",
+          "approved_by",
+          "approved_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^DEC-[0-9]{3,}(\\([0-9]+\\))?$",
+            "description": "決定のID（すべての項目を免除）か、項目（DEC-XXX(3)）"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "approved_by": {
+            "type": "string",
+            "description": "免除を判断した人（役割。STK-*等）"
+          },
+          "approved_at": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "process_version": {
+      "type": "integer",
+      "description": "このFeatureを閉じたときの手順の版（ledger_rules.yamlのprocess.current_version）。ledger.py human-gateが書く。記録の無いclosedのFeatureは版1とみなす"
+    },
+    "legacy": {
+      "type": "object",
+      "description": "現在より古い手順の版で閉じたFeatureの扱い（ledger.py legacyが書く）",
+      "required": [
+        "decision",
+        "decided_by",
+        "decided_at",
+        "closed_under_process_version",
+        "reason"
+      ],
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "retrofit"
+          ],
+          "description": "accepted：旧手順のまま受け入れる。retrofit：新しい手順で後付けの検証をする"
+        },
+        "decided_by": {
+          "type": "string"
+        },
+        "decided_at": {
+          "type": "string"
+        },
+        "closed_under_process_version": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "selection": {
+      "type": "object",
+      "description": "機能一覧（ledger/catalog.yaml）からこのFeatureの着手を決めた記録（ledger.py startが書く）",
+      "required": [
+        "selected_by",
+        "selected_at"
+      ],
+      "properties": {
+        "selected_by": {
+          "type": "string",
+          "description": "着手を決めた人（役割。STK-*等）"
+        },
+        "selected_at": {
+          "type": "string"
+        },
+        "catalog_version": {
+          "type": "integer"
+        },
+        "unmet_dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FUNC|INT)-[0-9]{3}$"
+          },
+          "description": "着手時点で完了していなかった依存先Feature"
+        },
+        "reason": {
+          "type": "string",
+          "description": "依存先が未完了のまま着手した理由"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "decision_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^DEC-[0-9]{3,}(\\([0-9]+\\))?$"
+      }
+    }
+  }
+}

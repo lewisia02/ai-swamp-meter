@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test_code_review_report.schema.json",
+  "title": "テストコードの敵対レビューの報告",
+  "description": "test-code-adversaryが、失敗確認の済んだテストコード（Test Task）を、承認したTest Caseと設計に照らして攻撃した結果。ledger.py run-test-code-reviewが応答から取り出して検査し、保存する。指摘の種類と重大度は固定の語彙で、エージェントの定義（.claude/agents/test-code-adversary.md）にも同じ語彙を書く。",
+  "type": "object",
+  "required": ["task_id", "findings"],
+  "properties": {
+    "task_id": { "type": "string", "pattern": "^TST-[0-9]{3}(-[0-9]{2})?$", "description": "レビューしたTest Task（結合テストのTST-INT-*は対象外）" },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "判断に迷った点などの自由記述。確かめられなかった範囲はここではなく、kind=unverifiedの指摘にする"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "required": ["ref", "quote"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1, "description": "設計の記述の所在（REQ・AC・DEC・UCのID、または文書のパスと見出し）、または承認したTest Case・接点の契約の所在" },
+        "quote": { "type": "string", "minLength": 1, "description": "その記述の引用" }
+      },
+      "additionalProperties": false
+    },
+    "test_ref": {
+      "type": "object",
+      "required": ["file", "line"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "テストファイル（ワークスペース直下からの相対パス）" },
+        "line": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["kind", "severity", "summary"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["weak_assertion", "missing_precondition", "mock_hides_contract", "off_contract", "diverges_from_case", "unverified"],
+          "description": "weak_assertion=断言がTest Caseの期待結果より緩い、missing_precondition=前提の状態を作っていない、mock_hides_contract=モックが、本物にすると決めた相手や接点の形を隠している（モックの項目名が設計と違う）、off_contract=接点の契約に無い要素を使っている、diverges_from_case=手順がTest Caseと違う経路を通る、unverified=確かめられなかった範囲"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "major", "minor"],
+          "description": "critical=使うとデータ・安全・業務が壊れる、major=設計と食い違う、または食い違いをテストが見逃す、minor=設計とは食い違わない品質・保守性・記録の不備。unverified以外は、設計との食い違い（または見逃し）なので、critical・majorになる"
+        },
+        "targets": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(UT|IT|ST|DEV|TST)-[A-Z0-9-]+$" },
+          "description": "指摘の対象（Test Case・Task・契約を持つDev TaskのID）"
+        },
+        "summary": { "type": "string", "minLength": 1 },
+        "counterexample": { "type": "string", "minLength": 1, "description": "誤った実装の具体的な形（通ってしまう実装）、または壊れる入力・状態・手順の具体例" },
+        "test_refs": { "type": "array", "items": { "$ref": "#/$defs/test_ref" }, "description": "問題のあるテストコードの箇所" },
+        "spec_refs": { "type": "array", "items": { "$ref": "#/$defs/ref" }, "description": "破られる設計の記述、または食い違う承認したTest Case・接点の契約の記述" },
+        "suggested_fix": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "enum": ["weak_assertion", "missing_precondition", "mock_hides_contract", "off_contract", "diverges_from_case"] } }, "required": ["kind"] },
+          "then": {
+            "required": ["targets", "test_refs", "spec_refs"],
+            "properties": {
+              "targets": { "minItems": 1 },
+              "test_refs": { "minItems": 1 },
+              "spec_refs": { "minItems": 1 },
+              "severity": { "enum": ["critical", "major"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "weak_assertion" } }, "required": ["kind"] },
+          "then": { "required": ["counterexample"] }
+        }
+      ]
+    }
+  }
+}

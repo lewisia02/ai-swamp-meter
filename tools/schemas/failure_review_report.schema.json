@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "failure_review_report.schema.json",
+  "title": "失敗の仕分けの確認の報告",
+  "description": "investigatorが、単体のTest Case（UT-*）の失敗を、結論を伏せたまま、設計に照らして仕分けた結果。ledger.py run-failure-reviewが応答から取り出して検査し、保存する。仕分けの語彙は、ledger.pyの_FAILURE_CLASSESと同じ固定の語彙で、依頼文にも同じ語彙を書く。",
+  "type": "object",
+  "required": ["test_case_id", "class", "summary", "spec_refs"],
+  "properties": {
+    "test_case_id": { "type": "string", "pattern": "^UT-[0-9]{3,}$" },
+    "class": {
+      "type": "string",
+      "enum": ["product_defect", "test_defect", "contract_gap", "design_gap", "environment", "test_static"],
+      "description": "product_defect=実装が設計の記述と違う、test_defect=テストが設計の記述と違う、contract_gap=接点の契約に無い要素で食い違った、design_gap=設計が決めていない・どちらとも読める、environment=実装ともテストとも無関係（環境）、test_static=対のテストファイルのlint・型の誤り"
+    },
+    "summary": { "type": "string", "minLength": 1, "description": "仕分けの理由（どこが、設計の何と違うか）" },
+    "observed": { "type": "string", "description": "再実行の出力から観察された振る舞い" },
+    "spec_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["ref", "quote"],
+        "properties": {
+          "ref": { "type": "string", "minLength": 1, "description": "設計の記述の所在（REQ・AC・DEC・UCのID、または文書のパスと見出し）" },
+          "quote": { "type": "string", "minLength": 1, "description": "その記述の引用" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

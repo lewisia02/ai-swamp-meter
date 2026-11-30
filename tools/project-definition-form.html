@@ -1,0 +1,3128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロジェクトの成果物</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#eaeef4;
+  --surface:#ffffff;
+  --surface-2:#f4f7fb;
+  --ink:#151a21;
+  --ink-2:#48556a;
+  --muted:#6f7c8f;
+  --rule:#d2dae5;
+  --rule-strong:#b3bfce;
+  --accent:#1f4e79;
+  --accent-2:#2f6ba3;
+  --accent-soft:#e2ecf7;
+  --cond:#8a5a12;
+  --cond-soft:#f6efe0;
+  --ok:#256b52;
+  --danger:#9c3026;
+  --danger-soft:#faeceb;
+  --on-accent:#ffffff;
+  --shadow:0 1px 2px rgba(21,26,33,.05), 0 10px 30px -18px rgba(21,26,33,.35);
+  --sans:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Yu Gothic UI','Meiryo',system-ui,sans-serif;
+  --serif:'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho','MS PMincho',serif;
+  --mono:'Roboto Mono',ui-monospace,'SFMono-Regular','Consolas',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1318;
+    --surface:#171c23;
+    --surface-2:#1e242d;
+    --ink:#e7ecf3;
+    --ink-2:#aab6c6;
+    --muted:#8c98a9;
+    --rule:#2a323d;
+    --rule-strong:#3b4552;
+    --accent:#7fb2e6;
+    --accent-2:#9cc6f0;
+    --accent-soft:#1a2a3b;
+    --cond:#d7a961;
+    --cond-soft:#2c2617;
+    --ok:#66c69d;
+    --danger:#e4796c;
+    --danger-soft:#2e1c1a;
+    --on-accent:#0f1318;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1318;
+  --surface:#171c23;
+  --surface-2:#1e242d;
+  --ink:#e7ecf3;
+  --ink-2:#aab6c6;
+  --muted:#8c98a9;
+  --rule:#2a323d;
+  --rule-strong:#3b4552;
+  --accent:#7fb2e6;
+  --accent-2:#9cc6f0;
+  --accent-soft:#1a2a3b;
+  --cond:#d7a961;
+  --cond-soft:#2c2617;
+  --ok:#66c69d;
+  --danger:#e4796c;
+  --danger-soft:#2e1c1a;
+  --on-accent:#0f1318;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+}
+.sec-note,.opt b,.opt em,.drole,.dwhy,.empty,.dname,.md p,.md li{text-wrap:pretty}
+h1,h2,h3{text-wrap:balance;margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;border-radius:2px}
+
+/* ---------- 天板 ---------- */
+.masthead{
+  background:var(--surface);
+  border-bottom:1px solid var(--rule);
+}
+.masthead-in{
+  max-width:1440px;margin:0 auto;
+  padding-block:22px 18px;padding-inline:24px;
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px;
+}
+.mast-title{font-family:var(--serif);font-weight:700;font-size:25px;line-height:1.3;letter-spacing:.02em}
+.mast-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.mast-sub code{font-family:var(--mono)}
+.ws{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;justify-content:flex-end}
+.ws-name{font-size:12px;color:var(--ink-2);font-family:var(--mono);overflow-wrap:anywhere}
+.ws-name.none{color:var(--muted);font-family:var(--sans)}
+.ws-msg{width:100%;text-align:right;font-size:11.5px;color:var(--ok);min-height:0}
+.ws-msg:empty{display:none}
+.ws-msg.err{color:var(--danger)}
+@media (max-width:560px){
+  .masthead-in{padding-inline:16px;padding-block:16px 12px}
+  .mast-title{font-size:21px}
+  .ws{margin-left:0;justify-content:flex-start}
+  .ws-msg{text-align:left}
+}
+button.small{font:inherit;font-size:12px;font-weight:500;padding:5px 12px;border-radius:0;cursor:pointer;border:1px solid var(--rule-strong);background:transparent;color:var(--ink-2)}
+button.small:hover{border-color:var(--accent);color:var(--accent)}
+button.small.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.small.primary:hover{background:var(--accent-2);border-color:var(--accent-2);color:var(--on-accent)}
+.meter{padding:2px 0 12px;border-bottom:1px solid var(--rule)}
+.meter-label{font-size:10.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.meter-val{font-family:var(--mono);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.3}
+.meter-val small{font-size:11px;color:var(--muted);font-weight:400}
+.meter-bar{height:3px;background:var(--rule);margin-top:5px;overflow:hidden}
+.meter-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease}
+
+/* ---------- 版面（工程・2段目・本文） ---------- */
+.app{
+  max-width:1440px;margin:0 auto;
+  padding-inline:24px;padding-block:20px 48px;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;
+}
+body.with-actionbar .app{padding-bottom:132px}
+@media (max-width:560px){.app{padding-inline:16px}}
+@media (min-width:1040px){
+  .app{grid-template-columns:148px 232px minmax(0,1fr);gap:28px;padding-top:28px}
+}
+.main{min-width:0}
+
+/* ---------- 工程（1段目） ---------- */
+.rail1{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.rail1 a{
+  flex:0 0 auto;display:flex;flex-direction:column;gap:1px;
+  padding:7px 12px;border:1px solid var(--rule);background:var(--surface);
+  color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:500;line-height:1.35;
+}
+.rail1 a small{font-size:10px;letter-spacing:.1em;color:var(--muted);font-weight:400}
+.rail1 a:hover{border-color:var(--rule-strong);color:var(--accent)}
+.rail1 a[aria-current="page"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+@media (min-width:1040px){
+  .rail1{flex-direction:column;position:sticky;top:20px;align-self:start;overflow:visible;padding:0}
+  .rail1 a{padding:9px 12px}
+}
+
+/* ---------- 2段目（節・文書） ---------- */
+.rail2{min-width:0;background:var(--surface);border:1px solid var(--rule)}
+.rail2-toggle{
+  display:flex;align-items:center;gap:8px;width:100%;
+  font:inherit;font-size:13px;font-weight:500;color:var(--ink);text-align:left;
+  background:transparent;border:0;padding:10px 12px;cursor:pointer;
+}
+.rail2-toggle small{font-size:10.5px;letter-spacing:.1em;color:var(--muted);font-weight:400;flex:0 0 auto}
+.rail2-toggle span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail2-toggle i{font-style:normal;color:var(--muted);transition:transform .15s}
+.rail2.open .rail2-toggle i{transform:rotate(180deg)}
+.rail2-body{padding:10px 12px 12px;border-top:1px solid var(--rule)}
+@media (max-width:1039px){
+  .rail2-body{display:none}
+  .rail2.open .rail2-body{display:block}
+}
+@media (min-width:1040px){
+  .rail2{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow-y:auto;background:transparent;border:0}
+  .rail2-toggle{display:none}
+  .rail2-body{padding:0;border-top:0}
+}
+body.with-actionbar .rail2{max-height:calc(100vh - 140px)}
+.r2-h{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:12px 0 8px;border-bottom:1px solid var(--rule)}
+.r2-note{font-size:11.5px;color:var(--cond);border-left:3px solid var(--cond);padding:4px 9px;margin:10px 0 4px}
+.r2-group{font-size:10.5px;letter-spacing:.08em;color:var(--muted);padding:12px 0 4px}
+#railList a,.r2-item{
+  display:grid;grid-template-columns:30px 1fr 8px;align-items:center;gap:6px;
+  padding:7px 0;color:var(--ink-2);text-decoration:none;font-size:12.5px;
+  border-bottom:1px solid var(--rule);
+}
+#railList a:hover,.r2-item:hover{color:var(--accent)}
+#railList a b{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+#railList a i{width:7px;height:7px;border-radius:50%;background:var(--rule-strong);justify-self:end}
+#railList a[data-done="1"] i{background:var(--accent)}
+#railList a[data-done="1"] b{color:var(--accent)}
+#railList a[aria-current="page"],.r2-item[aria-current="page"]{color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent);padding-left:8px}
+.r2-item{grid-template-columns:minmax(0,1fr) auto;padding-right:2px}
+.r2-name{overflow-wrap:anywhere}
+.r2-sub{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:400}
+.r2-chip{font-size:10px;color:var(--cond);border:1px solid currentColor;padding:0 5px;font-weight:400}
+.r2-item.missing .r2-name{color:var(--muted)}
+.r2-heads{list-style:none;margin:0;padding:4px 0 8px 10px;border-bottom:1px solid var(--rule)}
+.r2-heads li{margin:0}
+.r2-heads button{
+  display:block;width:100%;text-align:left;font:inherit;font-size:11.5px;line-height:1.5;
+  color:var(--ink-2);background:transparent;border:0;padding:3px 0;cursor:pointer;
+}
+.r2-heads button:hover{color:var(--accent)}
+.r2-heads .lv3 button{padding-left:12px;color:var(--muted)}
+
+/* ---------- 定義の画面 ---------- */
+.view-head{margin-bottom:14px}
+.view-title{font-family:var(--serif);font-size:21px;font-weight:700;letter-spacing:.02em;line-height:1.4}
+.view-sub{color:var(--muted);font-size:12px}
+.view-sub code{font-family:var(--mono);font-size:11.5px}
+.sheet{background:var(--surface);border:1px solid var(--rule);box-shadow:var(--shadow);min-width:0;container-type:inline-size}
+/* 短い節でも「前へ・次へ」の位置が上下しないよう、節の高さの下限を決める（長い節は伸びる） */
+#form > section{display:none;padding:26px 26px 30px;min-height:clamp(420px,calc(100vh - 300px),640px)}
+#form > section.is-active{display:block}
+#bgForm > section{padding:26px 26px 30px}
+@media (max-width:560px){#form > section,#bgForm > section{padding:22px 16px 26px}}
+.bg-acts{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:22px}
+.bg-acts .buildhint{order:0;width:auto;flex:1 1 100%;margin:0;text-align:right}
+/* 定義書の下書き：読み込みの帯と、下書きから入った欄の札・案 */
+.draft-bar{border:1px solid var(--rule);background:var(--surface);padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--ink-2)}
+.draft-bar-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.draft-bar-h span{flex:1;min-width:0;color:var(--muted)}
+.draft-bar code,.draft-box code{font-family:var(--mono);font-size:11px}
+.draft-msg:empty{display:none}
+.draft-msg{margin-top:6px}
+.draft-problems{margin:6px 0 0;padding-left:18px;color:var(--danger)}
+.draft-notes{margin-top:8px;border-left:3px solid var(--cond);padding:2px 10px}
+.draft-notes ul{margin:4px 0 0;padding-left:18px}
+.draft-box{margin-top:6px;border-left:3px solid var(--cond);background:var(--surface-2);padding:6px 10px;font-size:11.5px;line-height:1.6;color:var(--ink-2)}
+.draft-box[hidden]{display:none}
+.draft-box .chip-draft,.chip-draft{display:inline-block;font-size:10px;color:var(--cond);border:1px solid currentColor;padding:0 6px;margin-right:6px}
+.draft-box .acts-d{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.draft-box button,.row-head .draft-ok{font:inherit;font-size:11.5px;padding:2px 10px;border:1px solid var(--rule-strong);background:var(--surface);cursor:pointer}
+.draft-box .val{white-space:pre-wrap;color:var(--ink)}
+.r2-steps{margin:0;padding:6px 10px 8px 28px;font-size:12px;line-height:1.7;color:var(--ink-2)}
+.r2-steps li{margin-bottom:4px}
+.r2-steps code{font-family:var(--mono);font-size:11px}
+.pager{display:flex;gap:10px;margin-top:14px}
+.pager button{flex:1;min-width:0;text-align:left;font:inherit;font-size:12.5px;padding:10px 14px;border:1px solid var(--rule-strong);background:var(--surface);color:var(--ink-2);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pager button.next{text-align:right}
+.pager button:hover{border-color:var(--accent);color:var(--accent)}
+.pager button[hidden]{display:block;visibility:hidden}
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.sec-num{font-family:var(--mono);font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.sec-title{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.02em}
+.sec-kind{font-size:10.5px;letter-spacing:.1em;color:var(--muted);border:1px solid var(--rule);padding:1px 7px;margin-left:auto}
+.sec-note{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+.sec-sub{color:var(--muted);font-size:11.5px;line-height:1.7;margin:-10px 0 16px}
+.sec-sub code{font-family:var(--mono);font-size:11px}
+.sec-note code{font-family:var(--mono);font-size:11.5px;background:var(--surface-2);padding:1px 5px;border:1px solid var(--rule)}
+
+/* ---------- 入力 ---------- */
+label.f{display:block;font-size:12px;color:var(--ink-2);font-weight:500;margin-bottom:5px;letter-spacing:.01em}
+label.f span{color:var(--danger);font-size:10px;margin-left:5px;letter-spacing:.08em}
+input[type=text],textarea,select{
+  width:100%;font:inherit;font-size:13.5px;color:var(--ink);
+  background:var(--surface-2);border:1px solid var(--rule);border-radius:0;
+  padding:8px 10px;transition:border-color .12s,background .12s;
+}
+input[type=text]:focus,textarea:focus,select:focus{background:var(--surface);border-color:var(--accent)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+textarea{resize:vertical;min-height:84px;line-height:1.7}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
+/* 欄の幅は、中身の長さで3段（短い 1/3・中くらい .w3 1/2・文章 .w6 全幅）。列の数は画面の幅で変えず、
+   シートが狭いときだけ、短い欄を 1/2 に、さらに狭いと全部を全幅にする */
+.fgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 18px}
+.fgrid > *{grid-column:span 2;min-width:0}
+.fgrid > .w3{grid-column:span 3}
+.fgrid > .w6{grid-column:1/-1}
+.fother{margin-top:8px}
+@container (max-width:720px){.fgrid > *{grid-column:span 3}.fgrid > .w3{grid-column:1/-1}}
+@container (max-width:460px){.fgrid > *,.fgrid > .w3{grid-column:1/-1}}
+.stack{display:flex;flex-direction:column;gap:16px}
+.techField.is-disabled label.f{color:var(--muted)}
+.techField.is-disabled textarea{background:var(--surface-2);color:var(--muted);cursor:not-allowed;opacity:.6}
+.techHint{font-size:11px;color:var(--cond);margin-top:5px}
+.fhint{font-size:11px;color:var(--muted);margin-top:5px}
+.fhint.bad{color:var(--danger)}
+.unsup{margin-top:12px;font-size:12px;color:var(--cond);border-left:3px solid var(--cond);padding:4px 10px}
+
+/* ---------- 選択肢 ---------- */
+.opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(232px,1fr))}
+.opt{
+  display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:start;
+  border:1px solid var(--rule);background:var(--surface-2);padding:9px 11px;cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+.opt:hover{border-color:var(--rule-strong)}
+.opt input{margin:4px 0 0;accent-color:var(--accent);width:15px;height:15px}
+.opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.opt b{font-weight:500;font-size:13px;display:block;line-height:1.5}
+.opt em{font-style:normal;color:var(--muted);font-size:11.5px;display:block;line-height:1.55}
+.opts-tight{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.opts-tight .opt{grid-template-columns:16px 1fr;padding:7px 10px}
+
+/* ---------- 明細行（関係者・その他文書） ---------- */
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{border:1px solid var(--rule);background:var(--surface-2);padding:13px 14px 15px;position:relative}
+.row-head{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.row-no{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+.row-del{
+  margin-left:auto;border:1px solid var(--rule);background:transparent;color:var(--muted);
+  font:inherit;font-size:11.5px;padding:2px 9px;cursor:pointer;
+}
+.row-del:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+.btn-add{
+  border:1px dashed var(--rule-strong);background:transparent;color:var(--accent);
+  font:inherit;font-size:12.5px;font-weight:500;padding:9px 14px;cursor:pointer;width:100%;
+}
+.btn-add:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+/* ---------- 成果物一覧 ---------- */
+.empty{
+  border:1px dashed var(--rule-strong);padding:22px;text-align:center;
+  color:var(--muted);font-size:12.5px;background:var(--surface-2);
+}
+.pgroup{border:1px solid var(--rule);margin-bottom:12px}
+.pgroup-h{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--rule);
+}
+.pgroup-h b{font-size:13px;font-weight:700;letter-spacing:.02em}
+.pgroup-h code{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.pgroup-h .cnt{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.drow{
+  display:grid;grid-template-columns:16px 62px minmax(0,1fr);gap:10px;align-items:start;
+  padding:10px 12px;border-bottom:1px solid var(--rule);cursor:pointer;
+}
+.drow:last-child{border-bottom:0}
+.drow:hover{background:var(--surface-2)}
+.drow input{margin:3px 0 0;accent-color:var(--accent);width:15px;height:15px}
+.drow.off{opacity:.62}
+.drow.locked{opacity:.5;cursor:not-allowed}
+.drow.locked input{cursor:not-allowed}
+.chip{
+  font-size:10px;letter-spacing:.06em;text-align:center;padding:2px 0;
+  border:1px solid currentColor;line-height:1.5;margin-top:2px;
+}
+.chip.std{color:var(--accent)}
+.chip.cnd{color:var(--cond);background:var(--cond-soft)}
+.chip.add{color:var(--ink-2)}
+.catalog-note{font-size:12px;color:var(--muted);margin:0 0 12px}
+.catalog-note ul{margin:4px 0 0;padding-left:18px;color:var(--danger)}
+.dname{font-size:13.5px;font-weight:500;line-height:1.55}
+.drole{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:1px}
+.dpath{font-family:var(--mono);font-size:11px;color:var(--ink-2);margin-top:3px;word-break:break-all}
+.dpath.dim{color:var(--muted)}
+.dwhy{font-size:11px;color:var(--cond);margin-top:3px}
+
+/* ---------- 出力バー ---------- */
+.actionbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:var(--surface);border-top:1px solid var(--rule-strong);
+  box-shadow:0 -6px 24px -14px rgba(21,26,33,.45);
+  padding:12px 24px;padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.actionbar-in{max-width:1392px;margin:0 auto;display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap}
+.tally{display:flex;gap:20px;flex-wrap:wrap}
+.tally div{line-height:1.35}
+.tally span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tally strong{font-family:var(--mono);font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.acts{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+button.primary,button.ghost{font:inherit;font-size:13px;font-weight:500;padding:10px 20px;border-radius:0;cursor:pointer;border:1px solid transparent}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+button.ghost{background:transparent;color:var(--ink-2);border-color:var(--rule-strong)}
+button.ghost:hover{border-color:var(--accent);color:var(--accent)}
+button.primary:disabled{background:var(--surface-2);color:var(--muted);border-color:var(--rule);cursor:not-allowed}
+button.primary:disabled:hover{background:var(--surface-2);border-color:var(--rule)}
+.buildhint{width:100%;order:99;font-size:11.5px;color:var(--danger);margin-top:-4px}
+.actionbar[hidden]{display:none}
+@media (max-width:640px){
+  .actionbar{padding:8px 16px;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
+  .actionbar-in{gap:6px 12px}
+  .tally{gap:14px}
+  .tally span{display:inline;font-size:10px;letter-spacing:.04em;margin-right:4px}
+  .tally strong{font-size:13px}
+  .acts{margin-left:0;width:100%;gap:8px}
+  .acts button{flex:1;padding:8px 10px;font-size:12.5px}
+  .buildhint{margin-top:0;font-size:11px;max-height:3.2em;overflow-y:auto}
+}
+
+/* ---------- 出力ダイアログ ---------- */
+dialog{
+  border:1px solid var(--rule-strong);background:var(--surface);color:var(--ink);
+  padding:0;width:min(880px,calc(100vw - 32px));max-height:min(860px,calc(100vh - 48px));
+  box-shadow:0 24px 70px -20px rgba(21,26,33,.6);
+}
+dialog::backdrop{background:rgba(10,14,19,.55)}
+.dlg{display:flex;flex-direction:column;max-height:inherit}
+.dlg-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.dlg-h h2{font-family:var(--serif);font-size:17px;font-weight:600}
+.dlg-h code{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.dlg-x{margin-left:auto;background:transparent;border:1px solid var(--rule);color:var(--muted);font:inherit;font-size:12px;padding:3px 11px;cursor:pointer}
+.dlg-x:hover{border-color:var(--accent);color:var(--accent)}
+.dlg-b{overflow:auto;padding:0}
+.dlg-b pre{
+  margin:0;padding:18px 20px;font-family:var(--mono);font-size:11.5px;line-height:1.72;
+  white-space:pre-wrap;word-break:break-word;color:var(--ink);background:var(--surface-2);
+}
+.dlg-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--rule)}
+.dlg-f .msg{font-size:12px;color:var(--ok);min-height:18px}
+.dlg-f .msg.err{color:var(--danger)}
+.dlg-f .sp{margin-left:auto;display:flex;gap:10px}
+
+/* ---------- 閲覧の画面（文書・ソース・動作中の画面） ---------- */
+.doc-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}
+.doc-path{font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.doc-title{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.02em;width:100%}
+.doc-meta{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.meta-chip{font-size:11px;border:1px solid var(--rule);background:var(--surface-2);padding:1px 8px;color:var(--ink-2)}
+.meta-chip b{font-weight:400;color:var(--muted);margin-right:5px}
+.meta-chip.st-approved{border-color:var(--ok);color:var(--ok)}
+.meta-chip.st-draft,.meta-chip.st-review{border-color:var(--cond);color:var(--cond)}
+.docbox{background:var(--surface);border:1px solid var(--rule);box-shadow:var(--shadow);padding:24px 28px 30px;min-width:0}
+@media (max-width:560px){.docbox{padding:18px 16px 22px}}
+.docbox > .empty:only-child{margin:0}
+.md{font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+.md > :first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{font-family:var(--serif);letter-spacing:.02em;line-height:1.45;margin:1.6em 0 .6em;scroll-margin-top:16px}
+.md h1{font-size:22px}
+.md h2{font-size:18px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.md h3{font-size:15.5px}
+.md h4,.md h5,.md h6{font-size:14px}
+.md p{margin:.7em 0}
+.md ul,.md ol{margin:.5em 0;padding-left:1.6em}
+.md li{margin:.15em 0}
+.md li > ul,.md li > ol{margin:.15em 0}
+.md code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);border:1px solid var(--rule);padding:0 4px}
+.md pre{margin:.9em 0;padding:12px 14px;background:var(--surface-2);border:1px solid var(--rule);overflow-x:auto;line-height:1.6}
+.md pre code{border:0;padding:0;background:transparent;font-size:12px;white-space:pre}
+.md blockquote{margin:.9em 0;padding:4px 14px;border-left:3px solid var(--rule-strong);color:var(--ink-2);background:var(--surface-2)}
+.md hr{border:0;border-top:1px solid var(--rule);margin:1.6em 0}
+.md a{color:var(--accent)}
+.md .md-badlink{color:var(--muted);text-decoration:underline dotted}
+.md-table{overflow-x:auto;margin:.9em 0}
+.md table{border-collapse:collapse;font-size:12.5px;line-height:1.6;min-width:100%}
+.md th,.md td{border:1px solid var(--rule);padding:6px 9px;vertical-align:top;text-align:left}
+.md th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+.srcview{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:860px){.srcview{grid-template-columns:minmax(180px,260px) minmax(0,1fr)}}
+.src-tree{font-family:var(--mono);font-size:12px;border:1px solid var(--rule);background:var(--surface-2);padding:8px 6px;max-height:70vh;overflow:auto}
+.tree{list-style:none;margin:0;padding-left:12px}
+.src-tree > .tree{padding-left:0}
+.tree li{margin:1px 0;white-space:nowrap}
+.tree summary{cursor:pointer;color:var(--ink-2)}
+.tree a{color:var(--ink);text-decoration:none;padding:0 3px}
+.tree a:hover{color:var(--accent)}
+.tree a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.tree .folded{color:var(--muted)}
+.src-pane{min-width:0}
+.src-code{margin:8px 0 0;padding:12px 14px;background:var(--surface-2);border:1px solid var(--rule);overflow:auto;max-height:70vh;font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre;tab-size:4}
+.live-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.live-bar input{flex:1 1 240px;width:auto}
+.live-bar a{font-size:12.5px}
+.live-frame{display:block;width:100%;height:min(72vh,760px);margin-top:14px;border:1px solid var(--rule-strong);background:#fff}
+.live-frame:not([src]){display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<body>
+<header class="masthead">
+  <div class="masthead-in">
+    <div>
+      <div class="mast-title">プロジェクトの成果物</div>
+      <div class="mast-sub">AI駆動開発ドキュメントフレームワーク &nbsp;/&nbsp; プロジェクト定義書の作成と、工程ごとの成果物の閲覧</div>
+    </div>
+    <div class="ws">
+      <span class="ws-name none" id="wsName">ワークスペース：未選択</span>
+      <button type="button" class="small" id="wsReopen" hidden>前回のフォルダを開き直す</button>
+      <button type="button" class="small" id="wsReload" hidden>再読み込み</button>
+      <button type="button" class="small primary" id="wsOpen">ワークスペースを開く</button>
+      <input type="file" id="wsInput" webkitdirectory multiple hidden>
+      <div class="ws-msg" id="wsMsg" role="status"></div>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="rail1" id="rail1" aria-label="工程"></nav>
+
+  <nav class="rail2" id="rail2" aria-label="節・文書">
+    <button type="button" class="rail2-toggle" id="rail2Toggle" aria-expanded="false" aria-controls="rail2Body"><small id="rail2Kind">節</small><span id="rail2Current"></span><i>▾</i></button>
+    <div class="rail2-body" id="rail2Body">
+      <div id="rail2Def">
+        <div class="meter">
+          <div class="meter-label">入力済みの節</div>
+          <div class="meter-val"><span id="mDone">0</span><small> / <span id="mTotal">11</span></small></div>
+          <div class="meter-bar"><i id="mBar"></i></div>
+        </div>
+        <div id="railList"></div>
+      </div>
+      <div id="rail2Bg" hidden>
+        <div class="r2-h">背景情報から定義書を作る</div>
+        <ol class="r2-steps">
+          <li>ここに、分かる所だけ書く</li>
+          <li>「背景情報.md を出力」で、<code>docs/00_ProjectInfo/01_Overview/</code> に置く（ワークスペースを開いていれば「ワークスペースに保存」で直接置ける）</li>
+          <li>Claude Code で <code>/00-project-draft</code> を起動し、質問に答える（定義書の下書きができる）</li>
+          <li>「プロジェクト定義」の画面で、ワークスペースを開いて下書きを読み込み、手直しする</li>
+        </ol>
+        <div class="r2-note">背景情報を書かずに、「プロジェクト定義」の画面へ直接書いてもよい。</div>
+      </div>
+      <div id="rail2Doc" hidden>
+        <div class="r2-h" id="r2DocTitle"></div>
+        <div class="r2-note" id="r2DocNote" hidden></div>
+        <div id="r2DocList"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+  <div id="viewDef">
+  <div class="view-head">
+    <h1 class="view-title">プロジェクト定義書ビルダー</h1>
+    <div class="view-sub">§1.1 – §1.12（1.11 は出力時に自動で作る） &nbsp;/&nbsp; 出力先 <code>docs/00_ProjectInfo/プロジェクト定義書.md</code>（固定）</div>
+  </div>
+  <div class="draft-bar" id="draftBar">
+    <div class="draft-bar-h">
+      <span>下書き（<code>/00-project-draft</code> が置く <code>docs/00_ProjectInfo/01_Overview/定義書の下書き.json</code>）</span>
+      <button type="button" class="small" id="draftLoad">下書きを読み込む</button>
+    </div>
+    <div class="draft-msg" id="draftMsg" role="status"></div>
+    <ul class="draft-problems" id="draftProblems" hidden></ul>
+    <div class="draft-notes" id="draftNotes" hidden></div>
+  </div>
+  <form class="sheet" id="form" autocomplete="off">
+
+    <!-- 1.1 -->
+    <section id="s1-1">
+      <div class="sec-head"><span class="sec-num">1.1</span><h2 class="sec-title">プロジェクト基本情報</h2><span class="sec-kind">記述入力</span></div>
+      <p class="sec-note">未確定の項目は空欄のままで構いません。出力時に <code>未定</code> と記載されます。</p>
+      <div class="fgrid">
+        <div><label class="f" for="pjName">プロジェクト名 <span>必須</span></label><input type="text" id="pjName" placeholder="設備点検デジタル化"></div>
+        <div><label class="f" for="pjOwner">プロジェクト責任者</label><input type="text" id="pjOwner" placeholder="製造本部 設備管理部"></div>
+        <div><label class="f" for="pjTeam">開発担当</label><input type="text" id="pjTeam" placeholder="個人、チームまたは組織"></div>
+        <div class="w6"><label class="f" for="pjSummary">プロジェクト概要</label><input type="text" id="pjSummary" placeholder="何を行うプロジェクトかを簡潔に"></div>
+        <div class="w6"><label class="f" for="pjBg">背景・課題</label><textarea id="pjBg" placeholder="開始する理由と、現在抱えている課題"></textarea></div>
+        <div class="w6"><label class="f" for="pjOutcome">期待する成果</label><textarea id="pjOutcome" placeholder="完了後に実現したい状態"></textarea></div>
+        <div><label class="f" for="pjStart">開始予定日</label><input type="text" id="pjStart" placeholder="2026-10-01 または 未定"></div>
+        <div><label class="f" for="pjEnd">完了予定日</label><input type="text" id="pjEnd" placeholder="2027-03-31 または 未定"></div>
+      </div>
+    </section>
+
+    <!-- 1.2 -->
+    <section id="s1-2">
+      <div class="sec-head"><span class="sec-num">1.2</span><h2 class="sec-title">開発種別</h2><span class="sec-kind">選択</span></div>
+      <p class="sec-note">主となる開発種別を1つ選びます。複数の性質を持つ場合は副区分を追加できます。</p>
+      <div class="stack">
+        <div>
+          <label class="f">主区分 <span>必須</span></label>
+          <div class="opts" id="kindMain"></div>
+        </div>
+        <div>
+          <label class="f">副区分（任意・複数可）</label>
+          <div class="opts opts-tight" id="kindSub"></div>
+        </div>
+        <div class="unsup" id="kindUnsupported" hidden></div>
+      </div>
+    </section>
+
+    <!-- 1.3 -->
+    <section id="s1-3">
+      <div class="sec-head"><span class="sec-num">1.3</span><h2 class="sec-title">開発対象</h2><span class="sec-kind">チェックボックス</span></div>
+      <p class="sec-note">ここでの選択が <b>1.10 の条件付き成果物</b> の候補を決めます。選ぶたび 1.10 の一覧が変わります。<span style="color:var(--danger)">必須（1件以上）</span></p>
+      <div class="opts" id="targets"></div>
+      <div id="targetOtherWrap" hidden style="margin-top:14px">
+        <label class="f" for="targetOther">その他の開発対象</label>
+        <input type="text" id="targetOther" placeholder="上記に当てはまらない開発対象">
+      </div>
+    </section>
+
+    <!-- 1.4 -->
+    <section id="s1-4">
+      <div class="sec-head"><span class="sec-num">1.4</span><h2 class="sec-title">プロジェクトの目的</h2><span class="sec-kind">記述入力</span></div>
+      <p class="sec-note">実装する機能ではなく、<b>利用者や業務がどう変わるか</b>を書きます。</p>
+      <label class="f" for="purpose">達成したい状態 <span>必須</span></label>
+      <textarea id="purpose" placeholder="紙で管理している設備点検結果をデジタル化し、&#10;点検状況をリアルタイムに確認できるようにする。"></textarea>
+    </section>
+
+    <!-- 1.5 -->
+    <section id="s1-5">
+      <div class="sec-head"><span class="sec-num">1.5</span><h2 class="sec-title">スコープ</h2><span class="sec-kind">記述入力</span></div>
+      <p class="sec-note">スコープ外を明示すると、AIが要求されていない機能や成果物を足すのを防げます。</p>
+      <div class="fgrid">
+        <div class="w6"><label class="f" for="scopeIn">スコープ内</label><textarea id="scopeIn" placeholder="・点検結果の登録／照会&#10;・点検実績の日次集計"></textarea></div>
+        <div class="w6"><label class="f" for="scopeOut">スコープ外</label><textarea id="scopeOut" placeholder="・設備マスタの刷新&#10;・会計システムとの連携"></textarea></div>
+      </div>
+    </section>
+
+    <!-- 1.6 -->
+    <section id="s1-6">
+      <div class="sec-head"><span class="sec-num">1.6</span><h2 class="sec-title">利用者・ステークホルダー</h2><span class="sec-kind">明細</span></div>
+      <p class="sec-note">必要に応じて複数登録します。</p>
+      <div class="rows" id="stkRows"></div>
+      <div style="margin-top:12px"><button type="button" class="btn-add" id="stkAdd">＋ 関係者を追加</button></div>
+    </section>
+
+    <!-- 1.7 -->
+    <section id="s1-7">
+      <div class="sec-head"><span class="sec-num">1.7</span><h2 class="sec-title">技術構成</h2><span class="sec-kind">記述入力</span></div>
+      <p class="sec-note">現時点の決定事項のみ。選定理由や詳細構成は後続の設計文書で扱います。空欄は <code>未定</code> で出力されます。</p>
+      <label class="f">コンポーネント</label>
+      <p class="sec-note">作るものの単位（API・画面・バッチなど、テストや検査のコマンドを分ける単位）ごとに1行。</p>
+      <p class="sec-sub">名前は <code>project_scope.yaml</code> のキーになるため、英字で始まる英数字・<code>_</code>・<code>-</code> で書きます。役割は 1.3 で選んだ開発対象から選びます。<code>python tools/ledger.py init-scope</code> が、この表から <code>project_scope.yaml</code> の雛形を作ります。</p>
+      <div class="rows" id="compRows"></div>
+      <div style="margin-top:12px"><button type="button" class="btn-add" id="compAdd">＋ コンポーネントを追加</button></div>
+      <datalist id="fwList"></datalist>
+      <div id="dbWrap" hidden style="margin-top:22px">
+        <div class="fgrid"><div><label class="f" for="dbKind">データベースの種類</label><select id="dbKind"></select><input type="text" id="dbOther" class="fother" placeholder="その他の種類" hidden></div></div>
+      </div>
+      <label class="f" style="margin-top:22px">その他の技術構成</label>
+      <div class="fgrid">
+        <div class="techField w6" id="techField_techInfra" data-targets="infra"><label class="f" for="techInfra">Infrastructure</label><textarea id="techInfra" placeholder="AWS&#10;Docker"></textarea><div class="techHint" hidden>対象外（1.3 で Infrastructure を選択すると入力できます）</div></div>
+        <div class="techField w6" id="techField_techAi" data-targets="aiml"><label class="f" for="techAi">AI / ML</label><textarea id="techAi" placeholder="Claude API&#10;scikit-learn"></textarea><div class="techHint" hidden>対象外（1.3 で AI / ML を選択すると入力できます）</div></div>
+        <div class="techField w6" id="techField_techEtc"><label class="f" for="techEtc">その他</label><textarea id="techEtc" placeholder="GitHub Actions"></textarea></div>
+      </div>
+    </section>
+
+    <!-- 1.8 -->
+    <section id="s1-8">
+      <div class="sec-head"><span class="sec-num">1.8</span><h2 class="sec-title">技術・開発上の制約</h2><span class="sec-kind">記述入力</span></div>
+      <p class="sec-note">実行環境、ネットワーク、セキュリティ、契約、予算、納期、ライセンスなど、判断を制限する条件。</p>
+      <label class="f" for="constraints">制約</label>
+      <textarea id="constraints" placeholder="・AWS上で稼働させる&#10;・Python 3.12を使用する&#10;・社内ネットワークからのみアクセス可能とする&#10;・外部SaaSへの業務データ送信は禁止する"></textarea>
+    </section>
+
+    <!-- 1.9 -->
+    <section id="s1-9">
+      <div class="sec-head"><span class="sec-num">1.9</span><h2 class="sec-title">実施工程</h2><span class="sec-kind">チェックボックス</span></div>
+      <p class="sec-note">選択した工程だけが 1.10 に表示されます。<span style="color:var(--danger)">必須（1件以上）</span></p>
+      <div class="opts opts-tight" id="phases"></div>
+      <div class="unsup" id="phaseUnsupported" hidden></div>
+      <div style="margin-top:18px">
+        <label class="f">スケルトン作成</label>
+        <p class="sec-note">要件定義の前に、使い捨てのスケルトン（画面・シナリオのたたき台）を作って全体像を合わせるか。工程の表には入れません（正式成果物を持たないため）。未定なら <code>/00-project-setup</code> が聞きます。</p>
+        <div class="opts opts-tight" id="skeleton"></div>
+        <div class="unsup" id="skeletonNote" hidden></div>
+      </div>
+      <div id="screenChecksWrap" hidden style="margin-top:18px">
+        <label class="f">画面の自動検査 <span>必須</span></label>
+        <p class="sec-note">1.3 で Web画面 / Mobile を選んだときだけ表示します。結合テストで画面を確かめる道具を、許可するかどうかを選びます。許可しないものは、ほかの確かめ方に替えます（どちらも許可しない確認は、利用者が確かめて記録します）。</p>
+        <div id="screenChecks"></div>
+      </div>
+    </section>
+
+    <!-- 1.10 -->
+    <section id="s1-10">
+      <div class="sec-head"><span class="sec-num">1.10</span><h2 class="sec-title">作成ドキュメント</h2><span class="sec-kind">正式成果物</span></div>
+      <p class="sec-note">
+        1.3 と 1.9 の選択から候補を提示しています。<b class="chip std" style="display:inline;padding:1px 6px">標準</b> は既定で作成、<b class="chip cnd" style="display:inline;padding:1px 6px">条件付き</b> は該当する開発対象があるものだけを既定で作成します。候補は追加・除外できます。<b>ここで選んだ文書だけが正式成果物</b>となり、選ばれなかった文書をAIが独自判断で追加することはありません。<span style="color:var(--danger)">必須（1件以上）</span>
+      </p>
+      <div class="catalog-note" id="catalogNote"></div>
+      <div id="docList"></div>
+
+      <div style="margin-top:22px">
+        <label class="f">その他の成果物（標準候補に含まれないもの）</label>
+        <div class="rows" id="extRows"></div>
+        <div style="margin-top:12px"><button type="button" class="btn-add" id="extAdd">＋ 成果物を追加</button></div>
+      </div>
+    </section>
+
+    <!-- 1.12（1.11 はフォームが自動で作る） -->
+    <section id="s1-12">
+      <div class="sec-head"><span class="sec-num">1.12</span><h2 class="sec-title">開発の基盤</h2><span class="sec-kind">選択・記入</span></div>
+      <p class="sec-note">開発に使うリポジトリ・チケット管理・開発の記録の送信。<b>秘密（アクセストークン・接続文字列）と、チケット管理の組織名・プロジェクト名は書きません</b>（本書はリポジトリに入るため。置き場所はワークスペースの外の <code>.env.telemetry</code>）。</p>
+      <p class="sec-sub"><code>ledger.py init-scope</code> が、主ブランチ・通信の許可の宛先・送信の有無を <code>project_scope.yaml</code> に写します。</p>
+      <div class="fgrid">
+        <div><label class="f" for="repoHost">リポジトリの置き場所</label><select id="repoHost"></select><input type="text" id="repoHostOther" class="fother" placeholder="その他の置き場所" hidden></div>
+        <div><label class="f" for="repoUrl">リポジトリのURL</label><input type="text" id="repoUrl" placeholder="https://github.com/組織/リポジトリ"><div class="fhint">非公開のリポジトリの名前を書いてよいかは、案件の情報管理の扱い次第です（実案件では、情報管理の担当に確かめます）。</div></div>
+        <div><label class="f" for="mainBranch">主ブランチ名</label><input type="text" id="mainBranch" placeholder="main"><div class="fhint">書くと、<code>ledger.py run</code> はこのブランチの上でだけ動きます。</div></div>
+        <div><label class="f" for="ticket">チケット管理</label><select id="ticket"></select><input type="text" id="ticketOther" class="fother" placeholder="その他のチケット管理" hidden></div>
+        <div><label class="f" for="ticketHost">チケット管理のホスト名</label><input type="text" id="ticketHost" placeholder="dev.azure.com"><div class="fhint">ホスト名だけ（組織・プロジェクト・<code>https://</code> は含めない）。</div></div>
+        <div><label class="f" for="telemetry">開発の記録の送信（Application Insights）</label><select id="telemetry"></select><div class="fhint" id="telemetryNote"></div></div>
+      </div>
+    </section>
+
+  </form>
+  <div class="pager">
+    <button type="button" id="pgPrev"></button>
+    <button type="button" class="next" id="pgNext"></button>
+  </div>
+  </div>
+
+  <div id="viewDoc" hidden>
+    <div class="doc-head" id="docHead"></div>
+    <div class="docbox"><div class="md" id="docBody"></div></div>
+  </div>
+
+  <div id="viewBg" hidden>
+  <div class="view-head">
+    <h1 class="view-title">背景情報</h1>
+    <div class="view-sub">定義書の前に書く「何をしたいか」 &nbsp;/&nbsp; 出力先 <code>docs/00_ProjectInfo/01_Overview/背景情報.md</code>（固定）</div>
+  </div>
+  <form class="sheet" id="bgForm" autocomplete="off">
+    <section>
+      <div class="sec-head"><h2 class="sec-title">何をしたいか</h2><span class="sec-kind">記述入力</span></div>
+      <p class="sec-note">分かる所だけ書きます（空の欄は、Claude Code が質問します）。業務の言葉でなくても構いません。作るものが、誰に・何に、どう使われるかを書きます。</p>
+      <p class="sec-sub">この文書は、立ち上げのときの声を残す参考資料です。決定の正本はプロジェクト定義書で、食い違ったら定義書を採ります。後から直しません。</p>
+      <div class="fgrid">
+        <div class="w6"><label class="f" for="bgWhat">何をしたいか</label><textarea id="bgWhat" placeholder="例：点検の結果を、その場で記録して共有できるようにしたい&#10;例：各システムが使う認証の部品を、1つにまとめたい"></textarea></div>
+        <div class="w6"><label class="f" for="bgWhy">きっかけ・困っていること</label><textarea id="bgWhy" placeholder="例：月末に紙から表計算へ打ち直していて、間違いと手間が多い"></textarea></div>
+        <div class="w6"><label class="f" for="bgWho">使う人・使うもの</label><textarea id="bgWho" placeholder="人に限りません。例：現場の点検員、点検を管理する担当&#10;例：この部品を組み込む開発者、夜間の集計処理"></textarea></div>
+        <div class="w6"><label class="f" for="bgScenes">使われる場面</label><textarea id="bgScenes" placeholder="1〜数本。きっかけ → すること → 結果&#10;例：点検が終わったら → 結果を入れる → 管理者が状況を見られる&#10;例：ビルドの中で呼ぶ → 設定を検証する → 誤りがあれば止まる"></textarea></div>
+        <div class="w6"><label class="f" for="bgNow">今はどうしているか</label><textarea id="bgNow" placeholder="代わりの手段と、その資料の有無・置き場所。新しく生まれるものなら「無い」&#10;例：紙の点検表に書いている（台帳は共有フォルダにある）"></textarea></div>
+        <div class="w6"><label class="f" for="bgFixed">決まっていること</label><textarea id="bgFixed" placeholder="期限・使う技術・やらないこと など&#10;例：来年3月までに使い始める。会計の処理はやらない"></textarea></div>
+        <div class="w6"><label class="f" for="bgOther">そのほか</label><textarea id="bgOther" placeholder="上に当てはまらないこと"></textarea></div>
+      </div>
+      <div class="bg-acts">
+        <span class="buildhint" id="bgHint" hidden></span>
+        <button type="button" class="ghost" id="bgReset">入力をクリア</button>
+        <button type="button" class="primary" id="bgBuild">背景情報.md を出力</button>
+      </div>
+    </section>
+  </form>
+  </div>
+  </main>
+</div>
+
+<div class="actionbar" id="actionbar">
+  <div class="actionbar-in">
+    <div class="tally">
+      <div><span>実施工程</span><strong id="tPhase">0</strong></div>
+      <div><span>開発対象</span><strong id="tTarget">0</strong></div>
+      <div><span>正式成果物</span><strong id="tDoc">0</strong></div>
+    </div>
+    <div class="acts">
+      <button type="button" class="ghost" id="btnReset">入力をクリア</button>
+      <button type="button" class="primary" id="btnBuild">プロジェクト定義書.md を出力</button>
+    </div>
+    <div class="buildhint" id="buildHint" hidden></div>
+  </div>
+</div>
+
+<dialog id="out">
+  <div class="dlg">
+    <div class="dlg-h">
+      <h2 id="outTitle">プロジェクト定義書.md</h2>
+      <code id="outPath">docs/00_ProjectInfo/プロジェクト定義書.md</code>
+      <button type="button" class="dlg-x" id="btnClose">閉じる</button>
+    </div>
+    <div class="dlg-b">
+      <pre id="md"></pre>
+    </div>
+    <div class="dlg-f">
+      <span class="msg" id="msg"></span>
+      <div class="sp">
+        <button type="button" class="ghost" id="btnCopy">Markdownをコピー</button>
+        <button type="button" class="ghost" id="btnSave">.md をダウンロード</button>
+        <button type="button" class="primary" id="btnWsSave" hidden>ワークスペースに保存</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script id="viewer-lib">
+/* =========================================================================
+   閲覧の部品 — DOM を使わない関数だけを置く（tools/tests/test_form_viewer_lib.py が node で読み込んで確かめる）。
+   ここの関数は、文字列・配列を受けて文字列・配列を返す。ブラウザでは下の script から呼ぶ。
+   ========================================================================= */
+/* 中を読まないフォルダ（スケルトンの src/ の依存・生成物） */
+const SKIP_DIRS = ['node_modules', '.venv', 'venv', '__pycache__', '.git', 'dist', 'build', '.next', '.pytest_cache', '.mypy_cache'];
+/* これより大きいファイルは表示しない */
+const TEXT_LIMIT = 256 * 1024;
+
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/* リンク先の種類。http(s) は外部、スキームの無いものは相対（ワークスペースの中）、# は文書の中。ほかのスキームは使わない（null） */
+function classifyHref(raw) {
+  const h = String(raw == null ? '' : raw).trim();
+  if (!h) return null;
+  if (h.startsWith('#')) return { kind: 'anchor', href: h };
+  if (/^https?:\/\//i.test(h)) return { kind: 'external', href: h };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(h) || h.startsWith('//') || h.startsWith('\\')) return null;
+  return { kind: 'local', href: h };
+}
+
+/* 文書のパスから見た相対パスを、ワークスペースの中のパスにする。ワークスペースの外を指すときは null */
+function resolvePath(fromPath, rel) {
+  const clean = String(rel).split('#')[0].split('?')[0];
+  if (!clean) return fromPath;
+  const parts = clean.startsWith('/') ? [] : String(fromPath).split('/').slice(0, -1);
+  for (const seg of clean.replace(/^\/+/, '').split('/')) {
+    if (seg === '' || seg === '.') continue;
+    if (seg === '..') {
+      if (!parts.length) return null;
+      parts.pop();
+      continue;
+    }
+    let name = seg;
+    try { name = decodeURIComponent(seg); } catch (e) { if (!(e instanceof URIError)) throw e; }
+    parts.push(name);
+  }
+  return parts.join('/');
+}
+
+/* 見出しの文字から、文書の中のリンク（#…）の宛先を作る */
+const slugify = s => String(s).trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
+
+/* 先頭の Front Matter（--- で囲んだ key: value）を取り出す。値の続きの「  - x」は配列にする */
+function parseFrontMatter(text) {
+  const t = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const lines = t.split('\n');
+  if (lines[0] !== '---') return { meta: [], body: t };
+  const end = lines.findIndex((l, i) => i > 0 && /^---\s*$/.test(l));
+  if (end < 0) return { meta: [], body: t };
+  const meta = [];
+  lines.slice(1, end).forEach(line => {
+    const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+    if (kv) { meta.push([kv[1], kv[2].trim()]); return; }
+    const item = line.match(/^\s+-\s+(.*)$/);
+    if (item && meta.length) {
+      const last = meta[meta.length - 1];
+      if (!Array.isArray(last[1])) last[1] = (last[1] === '' || last[1] === '[]') ? [] : [last[1]];
+      last[1].push(item[1].trim());
+    }
+  });
+  return { meta, body: lines.slice(end + 1).join('\n') };
+}
+
+/* 行内の書式。必ずエスケープしてから組み立てる（生の HTML は通さない） */
+function renderInline(src) {
+  const keep = [];
+  const hold = html => '\u0000' + (keep.push(html) - 1) + '\u0000';
+  const fmt = t => escapeHtml(t)
+    .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*(?=[^\s*])([^*]*?[^\s*])\*(?![*\w])/g, '$1<em>$2</em>');
+  let s = String(src).replace(/\u0000/g, '');
+  s = s.replace(/`([^`]+)`/g, (_, c) => hold('<code>' + escapeHtml(c) + '</code>'));
+  s = s.replace(/\\([\\`*_{}\[\]()#+\-.!|<>~])/g, (_, c) => hold(escapeHtml(c)));
+  s = s.replace(/\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))*)(?:\s+"[^"]*")?\)/g, (_, text, href) => {
+    const inner = fmt(text);
+    const c = classifyHref(href);
+    if (!c) return hold('<span class="md-badlink">' + inner + '</span>');
+    if (c.kind === 'external') return hold('<a href="' + escapeHtml(c.href) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>');
+    return hold('<a href="#" data-local="' + escapeHtml(c.href) + '">' + inner + '</a>');
+  });
+  s = fmt(s);
+  for (let n = 0; n < 5 && s.includes('\u0000'); n++) s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
+  return s;
+}
+
+/* 表の1行をセルに分ける。\| はセルの区切りにしない（行内の書式で | に戻す） */
+function splitTableRow(line) {
+  let s = String(line).trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  const cells = [];
+  let cur = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && s[i + 1] === '|') { cur += '\\|'; i++; continue; }
+    if (s[i] === '|') { cells.push(cur.trim()); cur = ''; continue; }
+    cur += s[i];
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+const isTableSep = line => /\|/.test(line) && /-/.test(line) && splitTableRow(line).every(c => /^:?-+:?$/.test(c));
+const isTableStart = (lines, i) => /^\s*\|/.test(lines[i]) && i + 1 < lines.length && isTableSep(lines[i + 1]);
+
+const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const FENCE_RE = /^\s*(`{3,}|~{3,})(.*)$/;
+const HEADING_RE = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
+const HR_RE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
+const indentOf = s => s.replace(/\t/g, '    ').match(/^ */)[0].length;
+const isBlank = s => /^\s*$/.test(s);
+const isBlockStart = s => HEADING_RE.test(s) || FENCE_RE.test(s) || /^\s*>/.test(s) || LIST_RE.test(s) || HR_RE.test(s) || /^\s*\|/.test(s);
+const taskMark = html => html.replace(/^\[ \] /, '☐ ').replace(/^\[[xX]\] /, '☑ ');
+
+function parseList(lines, start, base, ctx) {
+  const ordered = /\d/.test(lines[start].match(LIST_RE)[2]);
+  const first = ordered ? parseInt(lines[start].match(LIST_RE)[2], 10) : 1;
+  const items = [];
+  let i = start;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isBlank(line)) {
+      let j = i + 1;
+      while (j < lines.length && isBlank(lines[j])) j++;
+      if (j < lines.length && items.length && (LIST_RE.test(lines[j]) ? indentOf(lines[j]) >= base : indentOf(lines[j]) > base)) { i = j; continue; }
+      break;
+    }
+    const m = line.match(LIST_RE);
+    const ind = indentOf(line);
+    if (m && ind === base) {
+      if (/\d/.test(m[2]) !== ordered) break;
+      items.push({ text: [m[3]], children: [] });
+      i++;
+      continue;
+    }
+    if (m && ind > base && items.length) {
+      const r = parseList(lines, i, ind, ctx);
+      items[items.length - 1].children.push(r.html);
+      i = r.next;
+      continue;
+    }
+    if (!m && ind > base && items.length && !isBlockStart(line)) {
+      items[items.length - 1].text.push(line.trim());
+      i++;
+      continue;
+    }
+    break;
+  }
+  const tag = ordered ? 'ol' : 'ul';
+  const open = ordered && first !== 1 ? '<ol start="' + first + '">' : '<' + tag + '>';
+  const html = open + items.map(it => '<li>' + taskMark(renderInline(it.text.join('\n'))) + it.children.join('') + '</li>').join('') + '</' + tag + '>';
+  return { html, next: i };
+}
+
+function renderBlocks(lines, ctx) {
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isBlank(line)) { i++; continue; }
+    const fence = line.match(FENCE_RE);
+    if (fence) {
+      const mark = fence[1];
+      const lang = fence[2].trim();
+      const buf = [];
+      i++;
+      while (i < lines.length && !new RegExp('^\\s*' + mark[0] + '{' + mark.length + ',}\\s*$').test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push('<pre' + (lang ? ' data-lang="' + escapeHtml(lang) + '"' : '') + '><code>' + escapeHtml(buf.join('\n')) + '</code></pre>');
+      continue;
+    }
+    const h = line.match(HEADING_RE);
+    if (h) {
+      const level = h[1].length;
+      const plain = h[2].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
+      const base = 'md-' + (slugify(plain) || 'h');
+      const n = ctx.slugs.get(base) || 0;
+      ctx.slugs.set(base, n + 1);
+      const id = n ? base + '-' + n : base;
+      ctx.headings.push({ level, text: plain, id });
+      out.push('<h' + level + ' id="' + escapeHtml(id) + '">' + renderInline(h[2]) + '</h' + level + '>');
+      i++;
+      continue;
+    }
+    if (HR_RE.test(line)) { out.push('<hr>'); i++; continue; }
+    if (isTableStart(lines, i)) {
+      const head = splitTableRow(lines[i]);
+      const aligns = splitTableRow(lines[i + 1]).map(c => c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : c.startsWith(':') ? 'left' : '');
+      const rows = [];
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(splitTableRow(lines[i++]));
+      const cellHtml = (tag, c, k) => '<' + tag + (aligns[k] ? ' style="text-align:' + aligns[k] + '"' : '') + '>'
+        + renderInline(c).replace(/&lt;br\s*\/?&gt;/gi, '<br>') + '</' + tag + '>';
+      out.push('<div class="md-table"><table><thead><tr>' + head.map((c, k) => cellHtml('th', c, k)).join('') + '</tr></thead><tbody>'
+        + rows.map(r => '<tr>' + head.map((_, k) => cellHtml('td', r[k] == null ? '' : r[k], k)).join('') + '</tr>').join('')
+        + '</tbody></table></div>');
+      continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*> ?/, ''));
+      out.push('<blockquote>' + renderBlocks(buf, ctx) + '</blockquote>');
+      continue;
+    }
+    if (LIST_RE.test(line)) {
+      const r = parseList(lines, i, indentOf(line), ctx);
+      out.push(r.html);
+      i = r.next;
+      continue;
+    }
+    const buf = [line];
+    i++;
+    while (i < lines.length && !isBlank(lines[i]) && !isBlockStart(lines[i])) buf.push(lines[i++]);
+    out.push('<p>' + renderInline(buf.join('\n')) + '</p>');
+  }
+  return out.join('\n');
+}
+
+/* Markdown を HTML にする。headings は文書の中の見出し（2段目のサイドバーに出す） */
+function renderMarkdown(text) {
+  const ctx = { slugs: new Map(), headings: [] };
+  const html = renderBlocks(String(text).replace(/\r\n?/g, '\n').split('\n'), ctx);
+  return { html, headings: ctx.headings };
+}
+
+/* プロジェクト定義書から、閲覧に使う2つを読む：1.11 の正式成果物（作成 = Yes の行）と、1.9 のスケルトン作成の値。
+   見出し・列名は、下の script の buildMarkdown が出す表と同じ（テストが突き合わせる） */
+function parseDefinition(text, skeletonHeading) {
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  const section = re => {
+    const s = lines.findIndex(l => re.test(l));
+    if (s < 0) return [];
+    const e = lines.findIndex((l, i) => i > s && /^## /.test(l));
+    return lines.slice(s + 1, e < 0 ? lines.length : e);
+  };
+  const unescape = c => c.replace(/\\\|/g, '|');
+  const tables = ls => {
+    const out = [];
+    for (let i = 0; i < ls.length; i++) {
+      if (!isTableStart(ls, i)) continue;
+      const header = splitTableRow(ls[i]).map(unescape);
+      const rows = [];
+      i += 2;
+      while (i < ls.length && /^\s*\|/.test(ls[i])) rows.push(splitTableRow(ls[i++]).map(unescape));
+      out.push({ header, rows });
+    }
+    return out;
+  };
+  const docTable = tables(section(/^## 1\.11(\s|$)/)).find(t => t.header.includes('正本パス'));
+  let docs = null;
+  if (docTable) {
+    const col = name => docTable.header.indexOf(name);
+    docs = docTable.rows
+      .map(r => ({ id: r[col('Document ID')], name: r[col('ドキュメント')], phase: r[col('工程')], created: r[col('作成')],
+        path: (r[col('正本パス')] || '').replace(/^`|`$/g, '') }))
+      .filter(d => d.created === 'Yes' && d.path);
+  }
+  let skeleton = null;
+  const s19 = section(/^## 1\.9(\s|$)/);
+  const h = s19.findIndex(l => l.trim() === '### ' + skeletonHeading);
+  if (h >= 0) {
+    const rest = s19.slice(h + 1);
+    const e = rest.findIndex(l => /^### /.test(l));
+    const t = tables(e < 0 ? rest : rest.slice(0, e))[0];
+    const row = t && t.rows.find(r => r[0] === skeletonHeading);
+    skeleton = row ? row[1] : null;
+  }
+  return { docs, skeleton };
+}
+
+/* 文字として読めるか。NUL を含むもの、UTF-8 として正しくないものは null（表示しない） */
+function decodeText(bytes) {
+  if (bytes.subarray(0, 8192).includes(0)) return null;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^﻿/, '');
+  } catch (e) {
+    if (e && e.name === 'TypeError') return null;   /* 正しくない UTF-8（TextDecoder を別の実行環境から渡すと instanceof が一致しないため、名前で見る） */
+    throw e;
+  }
+}
+
+/* ファイルの木。dirs・files・folded（中を読まないフォルダ）を名前順に並べる */
+function buildTree(paths, folded) {
+  const node = () => ({ dirs: new Map(), files: [], folded: [] });
+  const root = node();
+  const dirOf = parts => parts.reduce((n, p) => { if (!n.dirs.has(p)) n.dirs.set(p, node()); return n.dirs.get(p); }, root);
+  paths.forEach(p => { const parts = p.split('/'); dirOf(parts.slice(0, -1)).files.push(parts[parts.length - 1]); });
+  (folded || []).forEach(p => { const parts = p.split('/'); dirOf(parts.slice(0, -1)).folded.push(parts[parts.length - 1]); });
+  const plain = n => ({
+    dirs: [...n.dirs.keys()].sort().map(k => Object.assign({ name: k }, plain(n.dirs.get(k)))),
+    files: n.files.slice().sort(),
+    folded: n.folded.slice().sort(),
+  });
+  return plain(root);
+}
+</script>
+
+<script src="document-catalog.js"></script>
+<script src="../成果物の候補.js" onload="window.DOC_CATALOG_LOCAL_LOADED = true"></script>
+<script>
+/* =========================================================================
+   カタログ — フレームワーク 1.2 / 1.3 / 1.9 / 1.10 の機械可読版
+   ========================================================================= */
+const KINDS = [
+  ['新規開発','新しいシステムや機能群を開発する'],
+  ['機能追加','既存システムへ新しい機能を追加する'],
+  ['機能改修','既存機能の仕様や実装を変更する'],
+  ['リプレイス','既存システムを再構築する'],
+  ['PoC','技術検証またはプロトタイプ開発を行う'],
+  ['移行','システム、データまたは基盤を移行する'],
+];
+
+const TARGETS = [
+  ['web','Web画面','ブラウザ上で利用するUI'],
+  ['api','API','REST、GraphQL等のAPI'],
+  ['batch','Batch','定期処理または一括処理'],
+  ['worker','Worker','非同期処理、キュー処理'],
+  ['db','Database','DB、テーブル、スキーマ'],
+  ['etl','データ処理','ETL、ELT、データパイプライン'],
+  ['aiml','AI / ML','生成AI、機械学習、予測・最適化等の機能'],
+  ['cli','CLI','コマンドラインツール'],
+  ['lib','Library','共通ライブラリ、SDK'],
+  ['infra','Infrastructure','クラウド、サーバ、ネットワーク、IaC'],
+  ['ext','外部システム連携','他システム、SaaS、外部APIとの連携'],
+  ['mobile','Mobile','モバイルアプリ'],
+  ['other','その他','上記以外。自由入力する'],
+];
+
+const PHASES = [
+  ['req','F1','要件定義','docs/03_Requirements'],
+  ['bd','F2','基本設計','docs/04_Design/01_Basic'],
+  ['dd','F3','詳細設計','docs/04_Design/02_Detail'],
+  ['code','F4','コーディング','docs/05_Development'],
+  ['ut','F5','単体テスト','docs/06_Testing/01_Unit'],
+  ['it','F6','結合テスト','docs/06_Testing/02_Integration'],
+  ['st','F7','総合テスト','docs/06_Testing/03_System'],
+  ['rel','F8','リリース','docs/07_Release'],
+  ['ops','F9','運用設計','docs/08_Operation'],
+];
+
+/* 1.10 の成果物の候補。標準は tools/document-catalog.js の window.DOC_CATALOG（項目の意味は同書の冒頭）。
+   読めないとき（HTML だけを持ち出した等）は候補が空になり、出力を止める（warnings）。
+   会社・案件の候補は、ワークスペース直下の 成果物の候補.js の window.DOC_CATALOG_LOCAL（{exclude, add}。書き方は
+   tools/templates/成果物の候補.js）。無ければ標準だけ。誤りは画面に出し、出力を止める（誤りのある追加は候補に入れない） */
+const STANDARD_DOCS = window.DOC_CATALOG || [];
+const LOCAL_PHASES = ['req', 'bd', 'dd', 'code'];                 /* 足せる工程（単体・結合テストの文書は台帳が作る） */
+const LOCAL_KEYS = ['id', 'phase', 'kind', 'name', 'targets', 'role', 'outline', 'review'];
+const STANDARD_ONLY_KEYS = ['ledger', 'perFeature', 'subdir'];
+const LOCAL_FILE = '成果物の候補.js';
+
+function mergeCatalog(standard, local, loaded) {
+  const problems = [];
+  if (local === undefined || local === null) {
+    if (loaded) problems.push(LOCAL_FILE + ' は読めたが、window.DOC_CATALOG_LOCAL が無い（書き方の誤り）');
+    return { docs: standard, problems, added: 0, excluded: 0, present: !!loaded };
+  }
+  if (typeof local !== 'object' || Array.isArray(local)) {
+    return { docs: standard, problems: ['window.DOC_CATALOG_LOCAL は { exclude: [...], add: [...] } の形で書く'], added: 0, excluded: 0, present: true };
+  }
+  const exclude = local.exclude === undefined ? [] : local.exclude;
+  const add = local.add === undefined ? [] : local.add;
+  if (!Array.isArray(exclude)) problems.push('exclude は ID の配列で書く');
+  if (!Array.isArray(add)) problems.push('add は文書の配列で書く');
+  Object.keys(local).filter(k => k !== 'exclude' && k !== 'add').forEach(k => problems.push('知らない項目 ' + k + '（exclude・add だけを書く）'));
+  const ex = Array.isArray(exclude) ? exclude : [];
+  ex.forEach(id => {
+    if (!standard.some(d => d.id === id)) problems.push('exclude の ' + id + ' は標準の候補に無い');
+  });
+  const kept = standard.filter(d => !ex.includes(d.id));
+  const targetValues = TARGETS.map(t => t[0]);
+  const nonEmptyList = v => Array.isArray(v) && v.length > 0 && v.every(s => typeof s === 'string' && s.trim());
+  const accepted = [];
+  (Array.isArray(add) ? add : []).forEach((d, i) => {
+    const label = 'add の ' + (i + 1) + ' 件目' + (d && typeof d.id === 'string' ? '（' + d.id + '）' : '');
+    const errs = [];
+    if (!d || typeof d !== 'object' || Array.isArray(d)) { problems.push(label + '：{ id: …, … } の形で書く'); return; }
+    const phase = PHASES.find(p => p[0] === d.phase);
+    if (!LOCAL_PHASES.includes(d.phase)) errs.push('phase は ' + LOCAL_PHASES.join('・') + ' のどれか');
+    else if (!new RegExp('^DOC-' + phase[1] + '-1\\d\\d$').test(d.id || '')) errs.push('id は DOC-' + phase[1] + '-101〜199 の形');
+    else if (standard.some(s => s.id === d.id) || accepted.some(s => s.id === d.id)) errs.push('id が重なっている');
+    if (d.kind !== '標準' && d.kind !== '条件付き') errs.push('kind は 標準 か 条件付き');
+    else if (d.kind === '条件付き' && !(nonEmptyList(d.targets) && d.targets.every(t => targetValues.includes(t)))) {
+      errs.push('条件付きの targets は、開発対象の値（' + targetValues.join('・') + '）の配列');
+    } else if (d.kind === '標準' && d.targets !== undefined) errs.push('標準には targets を書かない');
+    if (typeof d.name !== 'string' || !d.name.trim()) errs.push('name が無い');
+    else if (/[\\/:*?"<>|]/.test(d.name)) errs.push('name にファイル名に使えない文字（/ \\ : * ? " < > |）を入れない（工程のフォルダの直下に <name>.md で置く）');
+    else if ([...kept, ...accepted].some(s => s.phase === d.phase && s.name === d.name.trim())) errs.push('同じ工程に、同じ name の文書がある');
+    if (typeof d.role !== 'string' || !d.role.trim()) errs.push('role（主な内容）が無い');
+    if (!nonEmptyList(d.outline)) errs.push('outline（章立て）を、文字列の配列で書く');
+    if (!nonEmptyList(d.review)) errs.push('review（レビューの観点）を、文字列の配列で書く');
+    Object.keys(d).filter(k => STANDARD_ONLY_KEYS.includes(k)).forEach(k => errs.push(k + ' は標準の候補だけが持つ'));
+    Object.keys(d).filter(k => !LOCAL_KEYS.includes(k) && !STANDARD_ONLY_KEYS.includes(k)).forEach(k => errs.push('知らない項目 ' + k));
+    if (errs.length) { errs.forEach(e => problems.push(label + '：' + e)); return; }
+    accepted.push({ ...d, name: d.name.trim(), added: true });
+  });
+  /* 足した文書は、同じ工程の標準の候補の後に並べる */
+  const docs = [];
+  PHASES.forEach(([pid]) => {
+    kept.filter(d => d.phase === pid).forEach(d => docs.push(d));
+    accepted.filter(d => d.phase === pid).forEach(d => docs.push(d));
+  });
+  return { docs, problems, added: accepted.length, excluded: ex.filter(id => standard.some(d => d.id === id)).length, present: true };
+}
+const CATALOG = mergeCatalog(STANDARD_DOCS, window.DOC_CATALOG_LOCAL, window.DOC_CATALOG_LOCAL_LOADED);
+const DOCS = CATALOG.docs;
+/* 台帳の文書（ledger）の正本パスの、Feature の ID の置き場所（perFeature の文書） */
+const FEATURE_PLACEHOLDER = '<FUNC>';
+
+/* 1.9 画面の自動検査（1.3 で画面を持つ開発対象を選んだときだけ聞く）。項目名・値・見出しは、
+   .claude/skills/integration-test-analysis（確かめ方の選び方）と .claude/skills/00-project-setup（Step 1 の追記）が
+   同じ言葉で書いている（変えるときは3か所を直す） */
+const SCREEN_TARGETS = ['web', 'mobile'];
+const SCREEN_CHECKS = [
+  ['browser_automation', 'Playwright等による画面の自動テスト', '操作と期待結果が決まっている画面の確認を、テストコードにする'],
+  ['browser_agent', 'エージェントによる実ブラウザの操作（Claude in Chrome等）', '目で見て判断する確認と、テストを書く前の下見を、エージェントがブラウザを操作して行う'],
+];
+const SCREEN_CHECK_VALUES = [['allowed', '許可する'], ['denied', '許可しない']];
+
+/* 1.7 コンポーネントの表。見出し・列名は tools/ledgerlib/scope_init.py（ledger.py init-scope）が読む取り決め
+   （変えるときは両方を直す。突き合わせは tools/tests/test_definition_form_contract.py） */
+const COMPONENTS_HEADING = 'コンポーネント';
+const COMPONENT_COLUMNS = ['コンポーネント', '役割', '言語', 'フレームワーク'];
+const COMPONENT_NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
+const OTHER = 'その他';
+const LANGUAGES = ['Python', 'TypeScript', 'JavaScript', 'Java', 'C#', 'Go', 'Kotlin', 'PHP', 'Ruby', 'Rust', 'Swift', 'Dart'];
+/* 言語プロファイル（tools/env_profiles/*.yaml の language）がある言語。init-scope は、これらの言語だけ検証コマンドの雛形を写す。
+   プロファイルを足したら、ここにも足す（テストが突き合わせる） */
+const PROFILE_LANGUAGES = ['Python', 'TypeScript'];
+const FRAMEWORKS = ['FastAPI', 'Django', 'Flask', 'Next.js', 'React', 'Vue', 'Angular', 'Express', 'NestJS', 'Spring Boot', 'ASP.NET Core', 'Ruby on Rails', 'Laravel', 'Flutter'];
+const DATABASE_HEADING = 'データベース';
+const DB_KINDS = ['PostgreSQL', 'MySQL', 'SQLite', 'SQL Server', 'Oracle'];
+
+/* 1.12 開発の基盤。項目名は init-scope が読む取り決め（同上） */
+const FOUNDATION_ITEMS = ['リポジトリの置き場所', 'リポジトリのURL', '主ブランチ名', 'チケット管理', 'チケット管理のホスト名', '開発の記録の送信'];
+const REPO_HOSTS = ['GitHub', 'Azure Repos', 'GitLab'];
+const TICKET_NOT_USED = '使わない';
+const TICKETS = ['Azure DevOps', 'GitHub Issues', 'Jira', 'Backlog', TICKET_NOT_USED];
+const TELEMETRY_CHOICES = ['送る', '送らない'];
+/* 送る作業ツリーの印（tools/export_telemetry.py の SEND_FROM_HERE_KEY と同じ。突き合わせは test_definition_form_contract.py） */
+const SEND_FROM_HERE_KEY = 'TELEMETRY_SEND_FROM_HERE';
+
+/* 仕組みが対応していない選択肢（構想 6節の 12：残して、選んだら表示する）。番号つきの Skill（.claude/skills/NN-*）が増えたら見直す
+   （テストが、番号つきの Skill の一覧の変化で落ちる） */
+const UNSUPPORTED_KINDS = ['機能追加', '機能改修', 'リプレイス', '移行'];
+const UNSUPPORTED_KIND_NOTE = '既存の要件・設計・実装を取り込んで、要件定義より後の工程から始める案件は、この仕組みは未対応です（/00-project-setup の Step 1b が止めます）。要件定義（またはスケルトン作成）から作る場合は進められます。';
+const UNSUPPORTED_PHASES = ['st', 'rel', 'ops'];
+const UNSUPPORTED_PHASE_NOTE = 'を進める手順（Skill）は、この仕組みにありません（結合テストまで）。これらの工程は人が進めます。';
+
+/* 1.9 スケルトン作成。「作らない」の3点の正本は .claude/skills/00-project-setup の Step 1b（ここは要約。要となる語句をテストが突き合わせる） */
+const SKELETON_HEADING = 'スケルトン作成';
+const SKELETON_CHOICES = ['作る', '作らない'];
+const SKELETON_SKIP_POINTS = [
+  '画面やシナリオの具体物が無いため、要件の抜けは、要件定義の観点と立場ごとのレビューで拾う。スケルトンを作る場合より、抜けが出やすい。',
+  '要件定義は、ヒアリングと現行業務の資料から始める。',
+  '要件定義に着手した後で、スケルトンを作る工程には戻さない。',
+];
+
+const SECTIONS = [
+  ['s1-1','1.1','プロジェクト基本情報'],['s1-2','1.2','開発種別'],['s1-3','1.3','開発対象'],
+  ['s1-4','1.4','プロジェクトの目的'],['s1-5','1.5','スコープ'],['s1-6','1.6','利用者・ステークホルダー'],
+  ['s1-7','1.7','技術構成'],['s1-8','1.8','技術・開発上の制約'],['s1-9','1.9','実施工程'],
+  ['s1-10','1.10','作成ドキュメント'],['s1-12','1.12','開発の基盤'],
+];
+
+const phaseName = id => (PHASES.find(p => p[0] === id) || [,,'',''])[2];
+const phaseDir  = id => (PHASES.find(p => p[0] === id) || [,,'',''])[3];
+const targetName = id => (TARGETS.find(t => t[0] === id) || [,''])[1];
+const $ = s => document.querySelector(s);
+const el = (t, a = {}, kids = []) => {
+  const n = document.createElement(t);
+  for (const [k, v] of Object.entries(a)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'html') n.innerHTML = v;
+    else if (k === 'text') n.textContent = v;
+    else if (v === true) n.setAttribute(k, '');
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const c of [].concat(kids)) n.append(c);
+  return n;
+};
+
+/* =========================================================================
+   状態
+   ========================================================================= */
+const KEY = 'adf.projectdef.v1';
+const state = {
+  kindMain: '新規開発',
+  kindSub: [],
+  targets: ['web', 'api', 'db'],
+  phases: ['req', 'bd', 'dd', 'code', 'ut', 'it'],
+  docs: {},          // docId -> bool（ユーザーが明示操作したものだけ保持）
+  screenChecks: {},  // SCREEN_CHECKS の id -> 'allowed' | 'denied'（既定値は置かない。意識して選んでもらう）
+  stakeholders: [],
+  extras: [],        // { id, phase, name, why, body }。id は extraId が初めて呼ばれたときに決めて、変えない
+  extraSeq: {},      // 工程の番号（F1 など）-> 「その他の成果物」で使った最大の番号（消した行の番号を使い直さない）
+  components: [],    // { name, role, lang, langOther, fw }
+  dbKind: '',
+  skeleton: '',      // SKELETON_CHOICES のどれか（既定値は置かない。未定なら /00-project-setup が聞く）
+  repoHost: '',
+  ticket: '',
+  telemetry: '',
+  draftMarks: {},      // 下書きから入り、人がまだ確かめていない欄：欄の名前 -> 根拠（1.6 の行は、行の draftBasis に持つ）
+  draftProposals: {},  // 値のある欄への下書きの案：欄の名前 -> { value, basis }（採るか、採らないかを人が選ぶ）
+  draftNotes: [],      // 下書きで決め切れなかったこと：{ section, text }
+  choiceSet: {},       // 人が選んだか、下書きで入れた選択の欄：欄の名前 -> true（下書きは、ここに無い選択の欄だけを書き換える）
+};
+const CHOICE_KEYS = ['kindMain', 'kindSub', 'targets'];
+
+const TEXT_IDS = ['pjName','pjOwner','pjSummary','pjBg','pjOutcome','pjTeam','pjStart','pjEnd',
+  'targetOther','purpose','scopeIn','scopeOut','techInfra','techAi','techEtc','constraints',
+  'dbOther','repoHostOther','repoUrl','mainBranch','ticketOther','ticketHost'];
+
+function save() {
+  try {
+    const text = {};
+    TEXT_IDS.forEach(id => { const n = document.getElementById(id); if (n) text[id] = n.value; });
+    localStorage.setItem(KEY, JSON.stringify({ state, text }));
+  } catch (e) { /* プライベートウィンドウ等では保存しない */ }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d && d.state) {
+      Object.assign(state, d.state);
+      /* choiceSet の無い保存（足す前の版）は、人が選んだかを区別できない。下書きが選択を書き換えないよう、すべて選んだ扱いにする */
+      if (!d.state.choiceSet) state.choiceSet = Object.fromEntries(CHOICE_KEYS.map(k => [k, true]));
+    }
+    if (d && d.text) queueMicrotask(() => {
+      for (const [id, v] of Object.entries(d.text)) { const n = document.getElementById(id); if (n) n.value = v; }
+      syncAll();
+    });
+  } catch (e) { /* 壊れた保存データは無視して初期状態で開く */ }
+}
+
+/* =========================================================================
+   描画
+   ========================================================================= */
+function buildOption(type, name, value, label, desc, checked, onchange) {
+  const input = el('input', { type, name, value });
+  input.checked = checked;
+  input.addEventListener('change', onchange);
+  return el('label', { class: 'opt' }, [input, el('div', {}, [
+    el('b', { text: label }),
+    desc ? el('em', { text: desc }) : '',
+  ])]);
+}
+
+function renderKinds() {
+  const main = $('#kindMain'); main.textContent = '';
+  KINDS.forEach(([name, desc]) => {
+    main.append(buildOption('radio', 'kindMain', name, name, desc, state.kindMain === name, e => {
+      state.kindMain = e.target.value;
+      state.choiceSet.kindMain = true;
+      clearDraftMark('kindMain');
+      state.kindSub = state.kindSub.filter(k => k !== state.kindMain);
+      renderKinds(); renderUnsupported(); syncAll();
+    }));
+  });
+  const sub = $('#kindSub'); sub.textContent = '';
+  KINDS.filter(([n]) => n !== state.kindMain).forEach(([name]) => {
+    sub.append(buildOption('checkbox', 'kindSub', name, name, '', state.kindSub.includes(name), e => {
+      toggle(state.kindSub, name, e.target.checked); state.choiceSet.kindSub = true; clearDraftMark('kindSub'); renderUnsupported(); syncAll();
+    }));
+  });
+}
+
+function toggle(arr, v, on) {
+  const i = arr.indexOf(v);
+  if (on && i < 0) arr.push(v);
+  if (!on && i >= 0) arr.splice(i, 1);
+}
+
+function renderTargets() {
+  const box = $('#targets'); box.textContent = '';
+  TARGETS.forEach(([id, name, desc]) => {
+    box.append(buildOption('checkbox', 'target', id, name, desc, state.targets.includes(id), e => {
+      toggle(state.targets, id, e.target.checked);
+      state.choiceSet.targets = true;
+      clearDraftMark('targets');
+      $('#targetOtherWrap').hidden = !state.targets.includes('other');
+      renderDocs(); updateTechGate(); renderScreenChecks(); renderComponents(); renderDb(); syncAll();
+    }));
+  });
+  $('#targetOtherWrap').hidden = !state.targets.includes('other');
+}
+
+/* 1.3 開発対象の選択に応じて 1.7 のその他の技術構成（Infrastructure・AI / ML）を活性・非活性にする。
+   非活性の欄は、入力が残っていても出力に使わない（techEnabled） */
+const techFieldOn = field => {
+  const reqs = field.dataset.targets ? field.dataset.targets.split(',') : null;
+  return !reqs || reqs.some(t => state.targets.includes(t));
+};
+const techEnabled = id => { const field = document.getElementById('techField_' + id); return !field || techFieldOn(field); };
+
+function updateTechGate() {
+  document.querySelectorAll('.techField').forEach(field => {
+    const enabled = techFieldOn(field);
+    const textarea = field.querySelector('textarea');
+    const hint = field.querySelector('.techHint');
+    field.classList.toggle('is-disabled', !enabled);
+    if (textarea) textarea.disabled = !enabled;
+    if (hint) hint.hidden = enabled;
+  });
+}
+
+function renderPhases() {
+  const box = $('#phases'); box.textContent = '';
+  PHASES.forEach(([id, num, name]) => {
+    box.append(buildOption('checkbox', 'phase', id, name, num, state.phases.includes(id), e => {
+      toggle(state.phases, id, e.target.checked);
+      renderDocs(); renderExtras(); renderUnsupported(); syncAll();
+    }));
+  });
+}
+
+/* 1.9 画面の自動検査：1.3 で画面を持つ開発対象を選んだときだけ表示する */
+const hasScreen = () => SCREEN_TARGETS.some(t => state.targets.includes(t));
+const missingScreenChecks = () => hasScreen() ? SCREEN_CHECKS.filter(([id]) => !state.screenChecks[id]) : [];
+
+function renderScreenChecks() {
+  $('#screenChecksWrap').hidden = !hasScreen();
+  const box = $('#screenChecks'); box.textContent = '';
+  SCREEN_CHECKS.forEach(([id, name, desc]) => {
+    const opts = el('div', { class: 'opts opts-tight' });
+    SCREEN_CHECK_VALUES.forEach(([v, label]) => {
+      opts.append(buildOption('radio', 'screen-' + id, v, label, '', state.screenChecks[id] === v, () => {
+        state.screenChecks[id] = v; syncAll();
+      }));
+    });
+    box.append(el('div', { style: 'margin-top:10px' }, [el('b', { text: name }), el('em', { text: '　' + desc }), opts]));
+  });
+}
+
+/* 条件付き成果物の該当判定 — cond が null なら工程選択だけで該当 */
+const condMet = cond => cond === null || cond.some(t => state.targets.includes(t));
+const defaultOn = d => d.kind === '標準' || condMet(d.targets || null);
+/* 条件付き成果物は、該当する開発対象が 1.3 で選ばれていない間は強制的に非活性・OFF にする */
+const isOn = d => {
+  if (d.kind === '条件付き' && !condMet(d.targets || null)) return false;
+  return (d.id in state.docs) ? state.docs[d.id] : defaultOn(d);
+};
+
+function docPath(d) {
+  const sub = d.subdir ? '/' + d.subdir : '';
+  return phaseDir(d.phase) + sub + '/' + d.name + (d.perFeature ? '_' + FEATURE_PLACEHOLDER : '') + '.md';
+}
+const fileName = path => path.split('/').pop();
+/* 1.10・1.11 の区分の欄。足した文書は「追加」と付ける（Skill が既定の作成順に無い文書と見分ける） */
+const docClass = d => (d.added ? '追加・' : '') + d.kind;
+const ADDED_DOCS_HEADING = '足した文書の書き方';
+
+function renderCatalogNote() {
+  const box = $('#catalogNote'); box.textContent = '';
+  box.append(CATALOG.present
+    ? '会社・案件の候補（ワークスペース直下の ' + LOCAL_FILE + '）から、' + CATALOG.added + ' 件を足し、標準の候補を ' + CATALOG.excluded + ' 件外しています。'
+    : '会社・案件で決まって作る文書は、ワークスペース直下の ' + LOCAL_FILE + ' に書くと候補に出ます（雛形は tools/templates/' + LOCAL_FILE + '）。');
+  if (CATALOG.problems.length) box.append(el('ul', {}, CATALOG.problems.map(p => el('li', { text: p }))));
+}
+
+function renderDocs() {
+  const box = $('#docList'); box.textContent = '';
+  const active = PHASES.filter(p => state.phases.includes(p[0]));
+  if (!active.length) {
+    box.append(el('div', { class: 'empty', text: '1.9 で実施工程を選択すると、作成する成果物の候補がここに表示されます。' }));
+    return;
+  }
+  active.forEach(([pid, num, pname, pdir]) => {
+    const list = DOCS.filter(d => d.phase === pid);
+    if (!list.length) return;
+    const on = list.filter(isOn).length;
+    const group = el('div', { class: 'pgroup' }, [
+      el('div', { class: 'pgroup-h' }, [
+        el('b', { text: pname }), el('code', { text: num + ' · ' + pdir }),
+        el('span', { class: 'cnt', text: on + ' / ' + list.length }),
+      ]),
+    ]);
+    list.forEach(d => {
+      const met = condMet(d.targets || null);
+      const locked = d.kind === '条件付き' && !met;
+      const checked = isOn(d);
+      const input = el('input', { type: 'checkbox', id: 'doc_' + d.id });
+      input.checked = checked;
+      input.disabled = locked;
+      if (locked) delete state.docs[d.id];
+      input.addEventListener('change', e => { state.docs[d.id] = e.target.checked; renderDocs(); syncAll(); });
+      const right = el('div', { style: 'min-width:0' }, [
+        el('div', { class: 'dname', text: fileName(docPath(d)) }),
+        el('div', { class: 'drole', text: d.role }),
+        el('div', { class: 'dpath' + (checked ? '' : ' dim'), text: checked ? docPath(d) : '（作成しない）' }),
+      ]);
+      if (locked) {
+        right.append(el('div', { class: 'dwhy', text: '1.3 で該当する開発対象が選ばれていないため非活性です（選択すると自動的に有効になります）' }));
+      }
+      const row = el('label', { class: 'drow' + (checked ? '' : ' off') + (locked ? ' locked' : ''), for: 'doc_' + d.id }, [
+        input,
+        d.added
+          ? el('span', { class: 'chip add', text: '追加', title: LOCAL_FILE + ' で足した文書（' + d.kind + '）' })
+          : el('span', { class: 'chip ' + (d.kind === '標準' ? 'std' : 'cnd'), text: d.kind }),
+        right,
+      ]);
+      group.append(row);
+    });
+    box.append(group);
+  });
+}
+
+/* ---- 1.6 ステークホルダー ---- */
+const STK_FIELDS = [
+  ['name', '利用者・関係者名', '現場点検員', 'text'],
+  ['kind', '区分', '', 'select'],
+  ['role', '役割', 'システムまたはプロジェクトにおける役割', 'text'],
+  ['freq', '利用・関与頻度', '毎日 / 月次 / レビュー時のみ', 'text'],
+  ['care', '主な関心事', 'その関係者が重視すること', 'text'],
+  ['note', '備考', '', 'text'],
+];
+const STK_KINDS = ['利用者', '意思決定者', '開発者', '運用者', '関係者'];
+/* STK の番号。名前のある行だけを、上から数える（出力の 1.6 と、画面の行の見出しで同じ番号にする） */
+const stkId = n => 'STK-' + String(n).padStart(3, '0');
+const stkNumbers = list => { let n = 0; return list.map(s => ((s.name || '').trim() ? stkId(++n) : '')); };
+function refreshStkNumbers() {
+  const ids = stkNumbers(state.stakeholders);
+  document.querySelectorAll('#stkRows .row-no').forEach((span, i) => { span.textContent = ids[i] || 'STK-（名前を入れると付く）'; });
+}
+
+function renderStakeholders() {
+  const box = $('#stkRows'); box.textContent = '';
+  if (!state.stakeholders.length) {
+    box.append(el('div', { class: 'empty', text: '登録された関係者はありません。出力では「未登録」と記載されます。' }));
+    return;
+  }
+  state.stakeholders.forEach((s, i) => {
+    const row = el('div', { class: 'row' });
+    const del = el('button', { type: 'button', class: 'row-del', text: '削除' });
+    del.addEventListener('click', () => { state.stakeholders.splice(i, 1); renderStakeholders(); syncAll(); });
+    const head = el('div', { class: 'row-head' }, [el('span', { class: 'row-no' })]);
+    /* 下書きから足した行：人が行を直すか「このままでよい」を押すまで札を出す */
+    const mark = [];
+    const unmark = () => { if (!s.draftBasis) return; delete s.draftBasis; mark.forEach(n => n.remove()); updateBuildGate(); };
+    if (s.draftBasis) {
+      const ok = el('button', { type: 'button', class: 'draft-ok', text: 'このままでよい' });
+      ok.addEventListener('click', () => { unmark(); syncAll(); });
+      mark.push(el('span', { class: 'chip-draft', text: '下書き', title: '根拠：' + s.draftBasis }), ok);
+      head.append(...mark);
+    }
+    head.append(del);
+    row.append(head);
+    if (s.draftBasis) { const why = el('div', { class: 'fhint', text: '下書きの根拠：' + s.draftBasis }); mark.push(why); row.append(why); }
+    const grid = el('div', { class: 'fgrid' });
+    STK_FIELDS.forEach(([k, label, ph, type]) => {
+      const fid = 'stk' + i + '_' + k;
+      let input;
+      if (type === 'select') {
+        input = el('select', { id: fid });
+        STK_KINDS.forEach(o => { const opt = el('option', { value: o, text: o }); if (s[k] === o) opt.selected = true; input.append(opt); });
+      } else {
+        input = el('input', { type: 'text', id: fid, placeholder: ph, value: s[k] || '' });
+      }
+      input.addEventListener('input', e => { s[k] = e.target.value; unmark(); if (k === 'name') refreshStkNumbers(); syncAll(); });
+      input.addEventListener('change', e => { s[k] = e.target.value; unmark(); syncAll(); });
+      grid.append(el('div', {}, [el('label', { class: 'f', for: fid, text: label }), input]));
+    });
+    row.append(grid);
+    box.append(row);
+  });
+  refreshStkNumbers();
+}
+
+/* 選択式の欄：先頭は「未定」（値は空）。options は [値, 表示] か 値 */
+function fillSelect(sel, options, current) {
+  sel.textContent = '';
+  [['', TBD], ...options.map(o => Array.isArray(o) ? o : [o, o])].forEach(([v, label]) => {
+    const opt = el('option', { value: v, text: label });
+    if (v === (current || '')) opt.selected = true;
+    sel.append(opt);
+  });
+}
+
+/* ---- 1.7 コンポーネント ---- */
+/* 役割の選択肢：1.3 で選んだ開発対象の名前（Database は別の表で書くので除く）。1.3 から外した役割は「未定」に戻す */
+const roleOptions = () => TARGETS.filter(([id]) => id !== 'db' && state.targets.includes(id)).map(([, name]) => name);
+const componentLang = c => c.lang === OTHER ? ((c.langOther || '').trim() || OTHER) : (c.lang || TBD);
+const namedComponents = () => state.components.filter(c => (c.name || '').trim());
+
+function componentNameProblems() {
+  const names = namedComponents().map(c => c.name.trim());
+  const bad = names.filter(n => !COMPONENT_NAME_RE.test(n));
+  const dupes = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+  return [...bad.map(n => '「' + n + '」は英字で始まる英数字・_・- にする'), ...dupes.map(n => '「' + n + '」が重なっている')];
+}
+
+function langNote(c) {
+  if (!c.lang) return '言語が未定：init-scope は commands を作らない（決めたら手で書く）';
+  if (PROFILE_LANGUAGES.includes(c.lang)) return '言語プロファイルあり：init-scope が検証コマンドの雛形を写す';
+  return '言語プロファイルなし：init-scope は commands を作らない。手で書く（tools/env_profiles/README.md）';
+}
+
+function renderComponents() {
+  const box = $('#compRows'); box.textContent = '';
+  const fw = $('#fwList'); fw.textContent = '';
+  FRAMEWORKS.forEach(f => fw.append(el('option', { value: f })));
+  const roles = roleOptions();
+  if (!state.components.length) {
+    box.append(el('div', { class: 'empty', text: '登録されたコンポーネントはありません。出力では表の見出しだけになり、init-scope は行を足すよう案内して止まります。' }));
+    return;
+  }
+  state.components.forEach((c, i) => {
+    if (c.role && !roles.includes(c.role)) c.role = '';
+    const row = el('div', { class: 'row' });
+    const del = el('button', { type: 'button', class: 'row-del', text: '削除' });
+    del.addEventListener('click', () => { state.components.splice(i, 1); renderComponents(); syncAll(); });
+    row.append(el('div', { class: 'row-head' }, [el('span', { class: 'row-no', text: 'コンポーネント ' + (i + 1) }), del]));
+    const grid = el('div', { class: 'fgrid' });
+    const name = el('input', { type: 'text', id: 'comp' + i + '_name', placeholder: 'backend', value: c.name || '' });
+    const nameHint = el('div', { class: 'fhint' });
+    const showName = () => {
+      const n = (c.name || '').trim();
+      const ok = !n || COMPONENT_NAME_RE.test(n);
+      nameHint.className = 'fhint' + (ok ? '' : ' bad');
+      nameHint.textContent = ok ? 'project_scope.yaml のキーになる' : '英字で始まる英数字・_・- にしてください';
+    };
+    showName();
+    name.addEventListener('input', e => { c.name = e.target.value; showName(); syncAll(); });
+    grid.append(el('div', {}, [el('label', { class: 'f', for: 'comp' + i + '_name', text: '名前' }), name, nameHint]));
+    const role = el('select', { id: 'comp' + i + '_role' });
+    fillSelect(role, roles, c.role);
+    role.addEventListener('change', e => { c.role = e.target.value; syncAll(); });
+    grid.append(el('div', {}, [el('label', { class: 'f', for: 'comp' + i + '_role', text: '役割' }), role]));
+    const lang = el('select', { id: 'comp' + i + '_lang' });
+    fillSelect(lang, [...LANGUAGES, [OTHER, OTHER + '（記入）']], c.lang);
+    const langOther = el('input', { type: 'text', id: 'comp' + i + '_langOther', placeholder: 'その他の言語', value: c.langOther || '' });
+    langOther.hidden = c.lang !== OTHER;
+    const langHint = el('div', { class: 'fhint', text: langNote(c) });
+    lang.addEventListener('change', e => { c.lang = e.target.value; langOther.hidden = c.lang !== OTHER; langHint.textContent = langNote(c); syncAll(); });
+    langOther.addEventListener('input', e => { c.langOther = e.target.value; save(); });
+    grid.append(el('div', {}, [el('label', { class: 'f', for: 'comp' + i + '_lang', text: '言語' }), lang, langOther, langHint]));
+    const fwInput = el('input', { type: 'text', id: 'comp' + i + '_fw', placeholder: 'FastAPI', list: 'fwList', value: c.fw || '' });
+    fwInput.addEventListener('input', e => { c.fw = e.target.value; save(); });
+    grid.append(el('div', {}, [el('label', { class: 'f', for: 'comp' + i + '_fw', text: 'フレームワーク' }), fwInput]));
+    row.append(grid);
+    box.append(row);
+  });
+}
+
+function renderDb() {
+  $('#dbWrap').hidden = !state.targets.includes('db');
+  fillSelect($('#dbKind'), [...DB_KINDS, [OTHER, OTHER + '（記入）']], state.dbKind);
+  $('#dbOther').hidden = state.dbKind !== OTHER;
+}
+
+/* ---- 1.2・1.9 仕組みが対応していない選択肢 ---- */
+function renderUnsupported() {
+  const kinds = [state.kindMain, ...state.kindSub].filter(k => UNSUPPORTED_KINDS.includes(k));
+  $('#kindUnsupported').hidden = !kinds.length;
+  $('#kindUnsupported').textContent = kinds.length ? '「' + kinds.join('・') + '」：' + UNSUPPORTED_KIND_NOTE : '';
+  const phases = UNSUPPORTED_PHASES.filter(id => state.phases.includes(id)).map(phaseName);
+  $('#phaseUnsupported').hidden = !phases.length;
+  $('#phaseUnsupported').textContent = phases.length ? phases.join('・') + UNSUPPORTED_PHASE_NOTE : '';
+}
+
+/* ---- 1.9 スケルトン作成 ---- */
+function renderSkeleton() {
+  const box = $('#skeleton'); box.textContent = '';
+  [...SKELETON_CHOICES, ''].forEach(v => {
+    box.append(buildOption('radio', 'skeleton', v, v || TBD, '', state.skeleton === v, () => {
+      state.skeleton = v; renderSkeleton(); syncAll();
+    }));
+  });
+  const note = $('#skeletonNote');
+  note.hidden = state.skeleton !== '作らない';
+  note.textContent = '';
+  if (!note.hidden) {
+    note.append(el('div', { text: '作らない場合に了承すること（詳細は /00-project-setup の Step 1b）：' }));
+    const ul = el('ul');
+    SKELETON_SKIP_POINTS.forEach(p => ul.append(el('li', { text: p })));
+    note.append(ul);
+  }
+}
+
+/* ---- 1.12 開発の基盤 ---- */
+function renderFoundation() {
+  fillSelect($('#repoHost'), [...REPO_HOSTS, [OTHER, OTHER + '（記入）']], state.repoHost);
+  $('#repoHostOther').hidden = state.repoHost !== OTHER;
+  fillSelect($('#ticket'), [...TICKETS, [OTHER, OTHER + '（記入）']], state.ticket);
+  $('#ticketOther').hidden = state.ticket !== OTHER;
+  $('#ticketHost').disabled = !state.ticket || state.ticket === TICKET_NOT_USED;
+  fillSelect($('#telemetry'), TELEMETRY_CHOICES, state.telemetry);
+  $('#telemetryNote').textContent = {
+    '送る': '接続文字列は、ここにも本書にも書かず、各自の端末のホーム直下の .env.telemetry に置きます。送る作業ツリーの直下の .env.telemetry には ' + SEND_FROM_HERE_KEY + '=true を書きます。ledger.py check-env が、揃っているかを確かめます（値は出しません）。',
+    '送らない': '接続文字列が端末にあっても送りません（別の案件の宛先へ送らないため）。',
+  }[state.telemetry] || '未定の間は、接続文字列が端末にあり、作業ツリーの直下の .env.telemetry に ' + SEND_FROM_HERE_KEY + '=true と書いた作業ツリーからだけ送ります。送らないなら「送らない」を選びます。';
+}
+
+/* ---- 1.10 その他の成果物 ---- */
+/* 「その他の成果物」の ID は DOC-<工程番号>-201 から。行に持たせ、行を消しても他の行の ID は変わらない。
+   使った番号は state.extraSeq に残し、消した行の番号を使い直さない（文書フレームワークの「ID は再利用しない」）。
+   ID を持たない行（前の版で保存した行）と、工程を変えた行は、ここで新しい番号を決める */
+const EXTRA_FIRST = 201;
+function extraId(x) {
+  const num = (PHASES.find(p => p[0] === x.phase) || [, 'F0'])[1];
+  const prefix = 'DOC-' + num + '-';
+  if (typeof x.id === 'string' && x.id.startsWith(prefix)) return x.id;
+  const inUse = state.extras.filter(y => typeof y.id === 'string' && y.id.startsWith(prefix)).map(y => Number(y.id.slice(prefix.length)));
+  const n = Math.max(EXTRA_FIRST - 1, state.extraSeq[num] || 0, ...inUse) + 1;
+  state.extraSeq[num] = n;
+  x.id = prefix + String(n).padStart(3, '0');
+  return x.id;
+}
+
+function renderExtras() {
+  const box = $('#extRows'); box.textContent = '';
+  const active = PHASES.filter(p => state.phases.includes(p[0]));
+  if (!state.extras.length) {
+    box.append(el('div', { class: 'empty', text: '標準候補で足りる場合は追加不要です。' }));
+    return;
+  }
+  state.extras.forEach((x, i) => {
+    if (!active.some(p => p[0] === x.phase)) x.phase = active.length ? active[0][0] : 'req';
+    const row = el('div', { class: 'row' });
+    const del = el('button', { type: 'button', class: 'row-del', text: '削除' });
+    del.addEventListener('click', () => { state.extras.splice(i, 1); renderExtras(); syncAll(); });
+    row.append(el('div', { class: 'row-head' }, [
+      el('span', { class: 'row-no', text: extraId(x) }), del,
+    ]));
+    const grid = el('div', { class: 'fgrid' });
+    const sel = el('select', { id: 'ext' + i + '_phase' });
+    (active.length ? active : PHASES).forEach(p => {
+      const o = el('option', { value: p[0], text: p[2] }); if (x.phase === p[0]) o.selected = true; sel.append(o);
+    });
+    sel.addEventListener('change', e => { x.phase = e.target.value; renderExtras(); syncAll(); });
+    grid.append(el('div', {}, [el('label', { class: 'f', for: 'ext' + i + '_phase', text: 'フェーズ' }), sel]));
+    [['name', 'ドキュメント名', '移行計画書'], ['why', '追加理由', '既存データ移行が契約範囲のため'], ['body', '主な内容', '移行対象、手順、検証、切戻し']]
+      .forEach(([k, label, ph]) => {
+        const fid = 'ext' + i + '_' + k;
+        const input = el('input', { type: 'text', id: fid, placeholder: ph, value: x[k] || '' });
+        input.addEventListener('input', e => { x[k] = e.target.value; save(); syncTally(); });
+        grid.append(el('div', k === 'body' ? { class: 'w6' } : {}, [el('label', { class: 'f', for: fid, text: label }), input]));
+      });
+    row.append(grid);
+    box.append(row);
+  });
+}
+
+/* ---- 2段目：定義の節の一覧 ---- */
+function renderRail() {
+  const box = $('#railList'); box.textContent = '';
+  SECTIONS.forEach(([id, num, name]) => {
+    box.append(el('a', { href: '#def/' + id, 'data-sec': id }, [
+      el('b', { text: num }), el('span', { text: name }), el('i', {}),
+    ]));
+  });
+}
+
+/* =========================================================================
+   充足判定・集計
+   ========================================================================= */
+const val = id => (document.getElementById(id)?.value || '').trim();
+/* 決まった値が入っているか。空欄と、手で「未定」と書いたものは、どちらも未定（必須を満たさず、未決事項に載る） */
+const filled = id => { const v = val(id); return !!v && v !== TBD; };
+
+function sectionDone(id) {
+  switch (id) {
+    case 's1-1': return filled('pjName');
+    case 's1-2': return !!state.kindMain;
+    case 's1-3': return state.targets.length > 0;
+    case 's1-4': return filled('purpose');
+    case 's1-5': return filled('scopeIn') || filled('scopeOut');
+    case 's1-6': return state.stakeholders.some(s => (s.name || '').trim());
+    case 's1-7': return namedComponents().length > 0 || ['techInfra','techAi','techEtc'].some(id => techEnabled(id) && val(id));
+    case 's1-8': return filled('constraints');
+    case 's1-9': return state.phases.length > 0 && missingScreenChecks().length === 0;
+    case 's1-10': return selectedDocs().length > 0;
+    case 's1-12': return !!(state.repoHost || val('repoUrl') || val('mainBranch') || state.ticket || state.telemetry);
+  }
+  return false;
+}
+
+function selectedDocs() {
+  const out = [];
+  PHASES.filter(p => state.phases.includes(p[0])).forEach(([pid]) => {
+    DOCS.filter(d => d.phase === pid && isOn(d)).forEach(d => out.push({
+      id: d.id, phase: pid, cls: docClass(d), name: d.name, role: d.role, path: docPath(d), ledger: !!d.ledger, added: d.added ? d : null,
+    }));
+    state.extras.filter(x => x.phase === pid && (x.name || '').trim()).forEach(x => out.push({
+      id: extraId(x), phase: pid, cls: 'その他', name: x.name.trim(),
+      role: (x.body || '').trim(), why: (x.why || '').trim(),
+      path: phaseDir(pid) + '/' + x.name.trim() + '.md',
+    }));
+  });
+  return out;
+}
+
+function candidateDocs() {
+  const out = [];
+  PHASES.filter(p => state.phases.includes(p[0])).forEach(([pid]) => {
+    DOCS.filter(d => d.phase === pid).forEach(d => out.push({
+      id: d.id, phase: pid, cls: docClass(d), name: d.name, role: d.role, path: docPath(d), on: isOn(d),
+    }));
+    state.extras.filter(x => x.phase === pid && (x.name || '').trim()).forEach(x => out.push({
+      id: extraId(x), phase: pid, cls: 'その他', name: x.name.trim(),
+      role: (x.body || '').trim(), why: (x.why || '').trim(),
+      path: phaseDir(pid) + '/' + x.name.trim() + '.md', on: true,
+    }));
+  });
+  return out;
+}
+
+function syncTally() {
+  $('#tPhase').textContent = state.phases.length;
+  $('#tTarget').textContent = state.targets.length;
+  $('#tDoc').textContent = selectedDocs().length;
+  let done = 0;
+  SECTIONS.forEach(([id]) => {
+    const ok = sectionDone(id);
+    if (ok) done++;
+    const a = document.querySelector('#railList a[data-sec="' + id + '"]');
+    if (a) a.dataset.done = ok ? '1' : '0';
+  });
+  $('#mDone').textContent = done;
+  $('#mTotal').textContent = SECTIONS.length;
+  $('#mBar').style.width = (done / SECTIONS.length * 100) + '%';
+  updateBuildGate();
+}
+
+function updateBuildGate() {
+  const w = warnings();
+  const btn = $('#btnBuild');
+  const hint = $('#buildHint');
+  btn.disabled = w.length > 0;
+  if (w.length) {
+    btn.title = '未入力の必須項目があります: ' + w.join('、');
+    hint.hidden = false;
+    hint.textContent = '必須項目が未入力のため出力できません: ' + w.join('、');
+  } else if (draftUnconfirmed().length) {
+    /* 札の残る欄があっても出力はできる（定義書の最後に一覧が出て、/00-project-setup・init-scope が止まる） */
+    btn.removeAttribute('title');
+    hint.hidden = false;
+    hint.textContent = '下書きから入り、確かめていない欄が ' + draftUnconfirmed().length + ' 件あります（出力はできますが、定義書の最後に一覧が出て、/00-project-setup が止まります）。';
+  } else {
+    btn.removeAttribute('title');
+    hint.hidden = true;
+    hint.textContent = '';
+  }
+}
+
+function syncAll() { syncTally(); save(); }
+
+/* =========================================================================
+   定義書の下書き（/00-project-draft が置く JSON）の読み込みと、下書きから入った欄の札
+   形の正本は tools/schemas/definition_draft.schema.json（欄の名前・選べる値の突き合わせは
+   tools/tests/test_definition_form_contract.py）。ここでも形を確かめ、読めない所は読まずに示す。
+   札（draftMarks）は、人が欄を直すか「このままでよい」を押すと外れる。札が残ったまま出力すると、定義書の最後に
+   DRAFT_UNCONFIRMED_HEADING の表が出て、/00-project-setup と ledger.py init-scope が止まる（値のセルには印を入れない）。
+   ========================================================================= */
+const DRAFT_PATH = 'docs/00_ProjectInfo/01_Overview/定義書の下書き.json';
+const DRAFT_UNCONFIRMED_HEADING = '下書きから入り、確かめていない欄';
+const DRAFT_TEXT_FIELDS = [
+  ['pjName', '1.1', 'プロジェクト名'], ['pjOwner', '1.1', 'プロジェクト責任者'], ['pjTeam', '1.1', '開発担当'],
+  ['pjSummary', '1.1', 'プロジェクト概要'], ['pjBg', '1.1', '背景・課題'], ['pjOutcome', '1.1', '期待する成果'],
+  ['pjStart', '1.1', '開始予定日'], ['pjEnd', '1.1', '完了予定日'], ['targetOther', '1.3', 'その他の開発対象'],
+  ['purpose', '1.4', '達成したい状態'], ['scopeIn', '1.5', 'スコープ内'], ['scopeOut', '1.5', 'スコープ外'],
+  ['techInfra', '1.7', 'Infrastructure'], ['techAi', '1.7', 'AI / ML'], ['techEtc', '1.7', 'その他の技術構成'],
+  ['constraints', '1.8', '制約'],
+];
+const DRAFT_CHOICE_FIELDS = [['kindMain', '1.2', '主区分', '#kindMain'], ['kindSub', '1.2', '副区分', '#kindSub'], ['targets', '1.3', '開発対象', '#targets']];
+const DRAFT_STK_KINDS = STK_KINDS.filter(k => k !== '意思決定者');   // 意思決定者は人が決める（下書きでは書けない）
+const DRAFT_KEYS = ['version', 'fields', 'stakeholders', 'notes'];
+const DRAFT_NOTE_SECTION = /^1\.(?:[1-9]|1[02])$/;
+
+/* 下書きの JSON から、読める所だけを取り出す。{ fields: 欄 -> {value, basis}, stakeholders, notes, problems } */
+function readDraft(d) {
+  const problems = [], fields = {}, stakeholders = [], notes = [];
+  const text = v => typeof v === 'string' && /\S/.test(v);
+  const unique = v => new Set(v).size === v.length;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { fields, stakeholders, notes, problems: ['最上位が { … } の形でない'] };
+  if (d.version !== 1) problems.push('version が 1 でない（読めるか分からないので、何も読まない）');
+  Object.keys(d).filter(k => !DRAFT_KEYS.includes(k)).forEach(k => problems.push('知らない項目 ' + k));
+  if (d.version !== 1) return { fields, stakeholders, notes, problems };
+  const kindNames = KINDS.map(k => k[0]), targetIds = TARGETS.map(t => t[0]);
+  const f = d.fields && typeof d.fields === 'object' && !Array.isArray(d.fields) ? d.fields : null;
+  if (!f) problems.push('fields が { … } の形でない');
+  Object.entries(f || {}).forEach(([k, e]) => {
+    const isText = DRAFT_TEXT_FIELDS.some(x => x[0] === k);
+    if (!isText && !DRAFT_CHOICE_FIELDS.some(x => x[0] === k)) { problems.push('fields の ' + k + '：下書きでは書けない欄'); return; }
+    if (!e || typeof e !== 'object' || !text(e.basis)) { problems.push('fields の ' + k + '：basis（根拠）が無い'); return; }
+    if (Object.keys(e).some(x => x !== 'value' && x !== 'basis')) { problems.push('fields の ' + k + '：value・basis のほかの項目がある'); return; }
+    const v = e.value;
+    const ok = isText ? text(v)
+      : k === 'kindMain' ? kindNames.includes(v)
+      : k === 'kindSub' ? Array.isArray(v) && unique(v) && v.every(x => kindNames.includes(x))
+      : Array.isArray(v) && v.length > 0 && unique(v) && v.every(x => targetIds.includes(x));
+    if (!ok) { problems.push('fields の ' + k + '：値が、この欄に書ける値でない'); return; }
+    fields[k] = { value: isText ? v.trim() : JSON.parse(JSON.stringify(v)), basis: e.basis.trim() };
+  });
+  if (d.stakeholders !== undefined && !Array.isArray(d.stakeholders)) problems.push('stakeholders が [ … ] の形でない');
+  (Array.isArray(d.stakeholders) ? d.stakeholders : []).forEach((s, i) => {
+    const label = 'stakeholders の ' + (i + 1) + ' 件目';
+    if (!s || typeof s !== 'object' || Array.isArray(s)) { problems.push(label + '：{ … } の形でない'); return; }
+    const unknown = Object.keys(s).filter(k => k !== 'basis' && !STK_FIELDS.some(([f]) => f === k));
+    if (unknown.length) { problems.push(label + '：知らない項目 ' + unknown.join('・')); return; }
+    if (!text(s.name) || !text(s.basis)) { problems.push(label + '：name・basis（根拠）が無い'); return; }
+    if (!DRAFT_STK_KINDS.includes(s.kind)) { problems.push(label + '：kind は ' + DRAFT_STK_KINDS.join('・') + ' のどれか'); return; }
+    if (STK_FIELDS.some(([k]) => s[k] !== undefined && typeof s[k] !== 'string')) { problems.push(label + '：値が文字でない'); return; }
+    const row = {};
+    STK_FIELDS.forEach(([k]) => { row[k] = (s[k] || '').trim(); });
+    stakeholders.push({ row, basis: s.basis.trim() });
+  });
+  if (d.notes !== undefined && !Array.isArray(d.notes)) problems.push('notes が [ … ] の形でない');
+  (Array.isArray(d.notes) ? d.notes : []).forEach((n, i) => {
+    if (n && typeof n === 'object' && DRAFT_NOTE_SECTION.test(n.section) && text(n.text)) notes.push({ section: n.section, text: n.text.trim() });
+    else problems.push('notes の ' + (i + 1) + ' 件目：section（1.1〜1.12）・text が無い');
+  });
+  return { fields, stakeholders, notes, problems };
+}
+
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function setChoice(k, v) {
+  if (k === 'kindMain') { state.kindMain = v; state.kindSub = state.kindSub.filter(x => x !== v); }
+  else if (k === 'kindSub') state.kindSub = v.filter(x => x !== state.kindMain);
+  else state.targets = [...v];
+}
+function setDraftValue(k, v) {
+  if (DRAFT_TEXT_FIELDS.some(x => x[0] === k)) document.getElementById(k).value = v;
+  else setChoice(k, v);
+}
+
+/* 読めた所を当てる。空の欄（選択は、人が選んでも下書きで入れてもいない欄＝choiceSet に無い欄）には値を入れて札を付け、値のある欄には案として並べる。
+   1.6 は、同じ名前の行が無いものだけを、札を付けて足す。戻り値は件数 */
+function applyDraft(r) {
+  const res = { filled: 0, proposed: 0, rows: 0, same: 0 };
+  DRAFT_TEXT_FIELDS.forEach(([k]) => {
+    const e = r.fields[k]; if (!e) return;
+    const cur = val(k);
+    if (!cur) { setDraftValue(k, e.value); state.draftMarks[k] = e.basis; delete state.draftProposals[k]; res.filled++; }
+    else if (cur !== e.value) { state.draftProposals[k] = e; res.proposed++; }
+    else res.same++;
+  });
+  DRAFT_CHOICE_FIELDS.forEach(([k]) => {
+    const e = r.fields[k]; if (!e) return;
+    if (sameValue(state[k], e.value)) { res.same++; return; }
+    if (!state.choiceSet[k]) { setChoice(k, e.value); state.choiceSet[k] = true; state.draftMarks[k] = e.basis; delete state.draftProposals[k]; res.filled++; }
+    else { state.draftProposals[k] = e; res.proposed++; }
+  });
+  r.stakeholders.forEach(({ row, basis }) => {
+    if (state.stakeholders.some(s => (s.name || '').trim() === row.name)) { res.same++; return; }
+    state.stakeholders.push({ ...row, draftBasis: basis });
+    res.rows++;
+  });
+  state.draftNotes = r.notes;
+  return res;
+}
+
+function clearDraftMark(k) {
+  if (!(k in state.draftMarks)) return;
+  delete state.draftMarks[k];
+  renderDraftMarks();
+  updateBuildGate();
+  save();   // 「このままでよい」は欄を変えないので、入力の保存が走らない。外した札をここで保存する
+}
+function takeDraftProposal(k) {
+  const e = state.draftProposals[k]; if (!e) return;
+  setDraftValue(k, e.value);
+  state.draftMarks[k] = e.basis;
+  delete state.draftProposals[k];
+  renderAfterDraft();
+}
+
+/* 下書きから入った、人がまだ確かめていない欄：[章, 欄, 根拠]（出力の表と、出力の帯の知らせに使う） */
+function draftUnconfirmed() {
+  const rows = [];
+  [...DRAFT_TEXT_FIELDS, ...DRAFT_CHOICE_FIELDS].forEach(([k, sec, label]) => {
+    /* 1.3 の選択で出力に使わない欄（「その他」の無い間のその他の開発対象、非活性の Infrastructure・AI / ML）は、
+       札を残したまま一覧に載せない。1.3 で選び直すと、一覧へ戻る */
+    if (k === 'targetOther' ? !state.targets.includes('other') : !techEnabled(k)) return;
+    if (k in state.draftMarks) rows.push([sec, label, state.draftMarks[k]]);
+  });
+  state.stakeholders.forEach(s => { if (s.draftBasis && (s.name || '').trim()) rows.push(['1.6', '利用者・関係者「' + s.name.trim() + '」', s.draftBasis]); });
+  return rows.sort((a, b) => Number(a[0].split('.')[1]) - Number(b[0].split('.')[1]));
+}
+
+const choiceText = (k, v) => k === 'targets' ? v.map(targetName).join('・') : Array.isArray(v) ? (v.join('・') || '（なし）') : v;
+function draftBox(k, anchor) {
+  let box = document.getElementById('draft_' + k);
+  if (!box || !box.isConnected) {
+    box = el('div', { class: 'draft-box', id: 'draft_' + k });
+    anchor.after(box);
+  }
+  return box;
+}
+function renderDraftMarks() {
+  [...DRAFT_TEXT_FIELDS, ...DRAFT_CHOICE_FIELDS].forEach(([k, , , sel]) => {
+    const anchor = sel ? $(sel) : document.getElementById(k);
+    if (!anchor) return;
+    const mark = state.draftMarks[k], prop = state.draftProposals[k];
+    if (mark === undefined && !prop) { const b = document.getElementById('draft_' + k); if (b) b.hidden = true; return; }
+    const box = draftBox(k, anchor);
+    box.textContent = '';
+    box.hidden = false;
+    if (mark !== undefined) {
+      const ok = el('button', { type: 'button', text: 'このままでよい' });
+      ok.addEventListener('click', () => clearDraftMark(k));
+      box.append(el('div', {}, [el('span', { class: 'chip-draft', text: '下書き' }), '根拠：' + mark]),
+                 el('div', { class: 'acts-d' }, [ok]));
+    }
+    if (prop) {
+      const take = el('button', { type: 'button', text: '採る' });
+      take.addEventListener('click', () => takeDraftProposal(k));
+      const drop = el('button', { type: 'button', text: '採らない' });
+      drop.addEventListener('click', () => { delete state.draftProposals[k]; renderDraftMarks(); syncAll(); });
+      const shown = Array.isArray(prop.value) || k === 'kindMain' ? choiceText(k, prop.value) : prop.value;
+      box.append(el('div', {}, [el('span', { class: 'chip-draft', text: '下書きの案' }), el('span', { class: 'val', text: shown })]),
+                 el('div', {}, ['根拠：' + prop.basis]), el('div', { class: 'acts-d' }, [take, drop]));
+    }
+  });
+  renderDraftNotes();
+}
+function renderDraftNotes() {
+  const box = $('#draftNotes');
+  box.textContent = '';
+  box.hidden = !state.draftNotes.length;
+  if (!state.draftNotes.length) return;
+  box.append(el('b', { text: '下書きで決め切れなかったこと（確かめてください）' }),
+             el('ul', {}, state.draftNotes.map(n => el('li', { text: n.section + '：' + n.text }))));
+}
+function renderAfterDraft() {
+  $('#targetOtherWrap').hidden = !state.targets.includes('other');
+  renderKinds(); renderTargets(); renderDocs(); updateTechGate(); renderScreenChecks(); renderComponents(); renderDb();
+  renderStakeholders(); renderUnsupported(); renderDraftMarks(); syncAll(); updateBuildGate();
+}
+
+async function loadDraft() {
+  const msg = $('#draftMsg'), list = $('#draftProblems');
+  list.hidden = true; list.textContent = '';
+  if (!ws) { msg.textContent = '先に「ワークスペースを開く」で、案件のフォルダを選んでください。'; return; }
+  ws.cache.delete(DRAFT_PATH);
+  let r;
+  try { r = await readText(DRAFT_PATH); } catch (e) { msg.textContent = '下書きを読めませんでした（' + errText(e) + '）。'; return; }
+  if (r.state === 'missing') { msg.textContent = '下書きがありません。Claude Code で /00-project-draft を起動すると、' + DRAFT_PATH + ' に置かれます（開いたフォルダが古ければ、開き直してください）。'; return; }
+  if (r.state !== 'ok') { msg.textContent = '下書きを文字として読めません。'; return; }
+  let data;
+  try { data = JSON.parse(r.text); } catch (e) { msg.textContent = '下書きが JSON として読めません（' + e.message + '）。何も変えていません。'; return; }
+  const got = readDraft(data);
+  const res = applyDraft(got);
+  renderAfterDraft();
+  msg.textContent = '読み込みました：' + res.filled + ' 欄に入れ、' + res.proposed + ' 欄は案として並べ、1.6 に ' + res.rows + ' 行を足しました'
+    + (res.same ? '（同じ値の ' + res.same + ' 件はそのまま）' : '') + '。「下書き」の札の付いた欄を、根拠と見比べて確かめてください。';
+  if (got.problems.length) {
+    list.hidden = false;
+    list.append(...got.problems.map(p => el('li', { text: '読まなかった：' + p })));
+  }
+}
+
+/* =========================================================================
+   Markdown 生成
+   ========================================================================= */
+const TBD = '未定';
+const cell = s => String(s == null ? '' : s).replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>').trim();
+const orTbd = s => { s = (s || '').trim(); return s ? s : TBD; };
+const today = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const block = s => {
+  s = (s || '').trim();
+  return s ? s : TBD;
+};
+/* 決定者はSTK-*で記録する（requirements-authoring等の規則）。1.6で「意思決定者」区分の最初の1件を参照する。
+   stkList は 1.6 の出力と同じ番号付け（名前ありでフィルタ後の配列）を渡すこと。 */
+const decisionMakerRef = stkList => {
+  const i = stkList.findIndex(s => s.kind === '意思決定者');
+  return i >= 0 ? stkId(i + 1) + '（' + stkList[i].name.trim() + '）' : TBD;
+};
+
+function warnings() {
+  const w = [];
+  if (!filled('pjName')) w.push('1.1 プロジェクト名');
+  if (!filled('purpose')) w.push('1.4 プロジェクトの目的');
+  if (!state.targets.length) w.push('1.3 開発対象（1件以上）');
+  if (!state.phases.length) w.push('1.9 実施工程（1件以上）');
+  missingScreenChecks().forEach(([, name]) => w.push('1.9 画面の自動検査（' + name + '）'));
+  componentNameProblems().forEach(p => w.push('1.7 コンポーネントの名前（' + p + '）'));
+  if (!STANDARD_DOCS.length) w.push('1.10 成果物の候補（tools/document-catalog.js を読めない）');
+  CATALOG.problems.forEach(p => w.push('1.10 ' + LOCAL_FILE + '（' + p + '）'));
+  if (!selectedDocs().length) w.push('1.10 作成ドキュメント（1件以上）');
+  return w;
+}
+
+function buildMarkdown() {
+  const sel = selectedDocs();
+  const cand = candidateDocs();
+  const L = [];
+
+  /* --- Front Matter (3.1) --- */
+  L.push('---');
+  L.push('document_id: DOC-F0-001');
+  L.push('title: プロジェクト定義書');
+  L.push('phase: project');
+  L.push('status: draft');
+  L.push('version: 0.1');
+  L.push('owner: ' + orTbd(val('pjOwner')));
+  L.push('reviewers: []');
+  L.push('last_updated: ' + today());
+  L.push('related_documents:');
+  if (sel.length) sel.forEach(d => L.push('  - ' + d.id));
+  else L.push('  []');
+  L.push('related_items: []');
+  L.push('---');
+  L.push('');
+  L.push('# プロジェクト定義書');
+  L.push('');
+  L.push('本書は AI駆動開発ドキュメントフレームワーク §1 に基づくプロジェクトの最上位文書である。');
+  L.push('本書に記載された決定事項と制約は、後続のすべての成果物に優先して適用される。');
+  L.push('');
+
+  /* --- 1.1 --- */
+  L.push('## 1.1 プロジェクト基本情報');
+  L.push('');
+  L.push('| 項目 | 内容 |');
+  L.push('|---|---|');
+  [['プロジェクト名','pjName'],['プロジェクト概要','pjSummary'],['背景・課題','pjBg'],
+   ['期待する成果','pjOutcome'],['プロジェクト責任者','pjOwner'],['開発担当','pjTeam'],
+   ['開始予定日','pjStart'],['完了予定日','pjEnd']]
+    .forEach(([label, id]) => L.push('| ' + label + ' | ' + cell(orTbd(val(id))) + ' |'));
+  L.push('');
+
+  /* --- 1.2 --- */
+  L.push('## 1.2 開発種別');
+  L.push('');
+  L.push('| 区分 | 開発種別 |');
+  L.push('|---|---|');
+  L.push('| 主区分 | ' + cell(state.kindMain || TBD) + ' |');
+  L.push('| 副区分 | ' + cell(state.kindSub.length ? state.kindSub.join('、') : 'なし') + ' |');
+  L.push('');
+  const unsupportedKinds = [state.kindMain, ...state.kindSub].filter(k => UNSUPPORTED_KINDS.includes(k));
+  if (unsupportedKinds.length) {
+    L.push('> 仕組みの対応：「' + unsupportedKinds.join('・') + '」について。' + UNSUPPORTED_KIND_NOTE);
+    L.push('');
+  }
+
+  /* --- 1.3 --- */
+  L.push('## 1.3 開発対象');
+  L.push('');
+  if (state.targets.length) {
+    L.push('| 開発対象 | 内容 |');
+    L.push('|---|---|');
+    TARGETS.filter(t => state.targets.includes(t[0])).forEach(([id, name, desc]) => {
+      const d = (id === 'other') ? orTbd(val('targetOther')) : desc;
+      L.push('| ' + cell(name) + ' | ' + cell(d) + ' |');
+    });
+  } else L.push(TBD);
+  L.push('');
+
+  /* --- 1.4 --- */
+  L.push('## 1.4 プロジェクトの目的');
+  L.push('');
+  L.push(block(val('purpose')));
+  L.push('');
+
+  /* --- 1.5 --- */
+  L.push('## 1.5 スコープ');
+  L.push('');
+  L.push('### スコープ内');
+  L.push('');
+  L.push(block(val('scopeIn')));
+  L.push('');
+  L.push('### スコープ外');
+  L.push('');
+  L.push(block(val('scopeOut')));
+  L.push('');
+  L.push('> スコープ外に記載された内容は、本プロジェクトでは実施しない。AIはこれらに関する機能や成果物を独自判断で追加しない。');
+  L.push('');
+
+  /* --- 1.6 --- */
+  L.push('## 1.6 利用者・ステークホルダー');
+  L.push('');
+  const stk = state.stakeholders.filter(s => (s.name || '').trim());
+  if (stk.length) {
+    L.push('| ID | 利用者・関係者名 | 区分 | 役割 | 利用・関与頻度 | 主な関心事 | 備考 |');
+    L.push('|---|---|---|---|---|---|---|');
+    stk.forEach((s, i) => L.push('| ' + stkId(i + 1) + ' | ' +
+      [orTbd(s.name), orTbd(s.kind), orTbd(s.role), orTbd(s.freq), orTbd(s.care), (s.note || '').trim() || '-']
+        .map(cell).join(' | ') + ' |'));
+  } else L.push('未登録');
+  L.push('');
+
+  /* --- 1.7 --- */
+  L.push('## 1.7 技術構成');
+  L.push('');
+  L.push('現時点の決定事項のみを記録する。選定理由と詳細構成は基本設計で扱う。');
+  L.push('');
+  L.push('### ' + COMPONENTS_HEADING);
+  L.push('');
+  L.push('| ' + COMPONENT_COLUMNS.join(' | ') + ' |');
+  L.push('|' + COMPONENT_COLUMNS.map(() => '---').join('|') + '|');
+  namedComponents().forEach(c => L.push('| ' +
+    [c.name.trim(), c.role || TBD, componentLang(c), orTbd(c.fw)].map(cell).join(' | ') + ' |'));
+  L.push('');
+  L.push('コンポーネントは、テスト・検査のコマンドを分ける単位（`project_scope.yaml` の `test_runner.components` のキー）。`python tools/ledger.py init-scope` が、この表から `project_scope.yaml` の雛形を作る。');
+  L.push('');
+  if (state.targets.includes('db')) {
+    L.push('### ' + DATABASE_HEADING);
+    L.push('');
+    L.push('| 種類 |');
+    L.push('|---|');
+    L.push('| ' + cell(state.dbKind === OTHER ? (val('dbOther') || OTHER) : (state.dbKind || TBD)) + ' |');
+    L.push('');
+  }
+  L.push('### その他の技術構成');
+  L.push('');
+  L.push('| 区分 | 内容 |');
+  L.push('|---|---|');
+  [['Infrastructure','techInfra'],['AI / ML','techAi'],['その他','techEtc']]
+    .forEach(([label, id]) => L.push('| ' + label + ' | ' + cell(techEnabled(id) ? orTbd(val(id)) : '-') + ' |'));
+  L.push('');
+  L.push('> ライブラリの正確なバージョンはパッケージ管理ファイルおよびロックファイルを正とし、本書には重複して記載しない。');
+  L.push('');
+
+  /* --- 1.8 --- */
+  L.push('## 1.8 技術・開発上の制約');
+  L.push('');
+  L.push(block(val('constraints')));
+  L.push('');
+
+  /* --- 1.9 --- */
+  L.push('## 1.9 実施工程');
+  L.push('');
+  L.push('| 工程 | 実施 |');
+  L.push('|---|---|');
+  PHASES.forEach(([id, num, name]) => L.push('| ' + name + ' | ' + (state.phases.includes(id) ? 'Yes' : 'No') + ' |'));
+  L.push('');
+  L.push('単体テストは、独立した工程（フェーズ）にせず、コーディング工程の中で機能ごとに行う。「単体テスト」がYesであることは、単体テストの文書を作ることを表す。総合テストを実施しない場合、業務シナリオは結合テスト工程の中で確かめる。');
+  L.push('');
+  const unsupportedPhases = UNSUPPORTED_PHASES.filter(id => state.phases.includes(id)).map(phaseName);
+  if (unsupportedPhases.length) {
+    L.push('> 仕組みの対応：' + unsupportedPhases.join('・') + UNSUPPORTED_PHASE_NOTE);
+    L.push('');
+  }
+  L.push('### ' + SKELETON_HEADING);
+  L.push('');
+  L.push('| 項目 | 値 |');
+  L.push('|---|---|');
+  L.push('| ' + SKELETON_HEADING + ' | ' + (state.skeleton || TBD) + ' |');
+  L.push('');
+  if (state.skeleton === '作らない') {
+    L.push('スケルトン（使い捨ての画面・シナリオのたたき台）を作らない。次の3点を了承した（詳細は `/00-project-setup` の Step 1b）。');
+    L.push('');
+    SKELETON_SKIP_POINTS.forEach(p => L.push('- ' + p));
+  } else if (state.skeleton === '作る') {
+    L.push('要件定義の前に、スケルトン作成を行う（`/00-project-setup` が始める）。正式成果物は持たない。');
+  } else {
+    L.push('未定。`/00-project-setup` が、作るかを聞いて、この表を直す。');
+  }
+  L.push('');
+  if (hasScreen()) {
+    L.push('### 画面の自動検査');
+    L.push('');
+    L.push('| 項目 | 許可 |');
+    L.push('|---|---|');
+    SCREEN_CHECKS.forEach(([id, name]) => {
+      const v = SCREEN_CHECK_VALUES.find(([k]) => k === state.screenChecks[id]);
+      L.push('| ' + name + ' | ' + (v ? v[1] : TBD) + ' |');
+    });
+    L.push('');
+    L.push('結合テストで画面を確かめる道具の許可。「' + SCREEN_CHECKS[0][1] + '」を許可すると、操作と期待結果が決まっている画面の確認をテストコード（`browser_automation`）にする。「' + SCREEN_CHECKS[1][1] + '」を許可すると、目で見て判断する確認と、テストを書く前の下見を、エージェントがブラウザを操作して行う（`browser_agent`）。許可しないものは、ほかの確かめ方に替え、どちらでも確かめられない確認は、利用者が確かめて記録する（`user_check`）。許可は途中で変えてよい。変えたときは、この表を直し、意思決定として記録する。');
+    L.push('');
+  }
+
+  /* --- 1.10 --- */
+  L.push('## 1.10 作成ドキュメント');
+  L.push('');
+  L.push('1.3 の開発対象と 1.9 の実施工程から提示した候補と、その採否は以下のとおり。');
+  L.push('');
+  if (cand.length) {
+    L.push('| 工程 | 区分 | ドキュメント | 作成 | 主な内容・役割 |');
+    L.push('|---|---|---|---|---|');
+    cand.forEach(d => L.push('| ' + [phaseName(d.phase), d.cls, fileName(d.path), d.on ? 'Yes' : 'No', d.role]
+      .map(cell).join(' | ') + ' |'));
+  } else L.push('未選択');
+  L.push('');
+  const extras = state.extras.filter(x => (x.name || '').trim() && state.phases.includes(x.phase));
+  if (extras.length) {
+    L.push('### その他の成果物を追加した理由');
+    L.push('');
+    L.push('| ドキュメント | フェーズ | 追加理由 |');
+    L.push('|---|---|---|');
+    extras.forEach(x => L.push('| ' + [x.name.trim() + '.md', phaseName(x.phase), orTbd(x.why)].map(cell).join(' | ') + ' |'));
+    L.push('');
+  }
+  /* 足した文書（成果物の候補.js）の章立て・観点。後の工程の Skill は候補のファイルを読まず、ここを読んで作る・確かめる */
+  const added = sel.filter(d => d.added);
+  if (added.length) {
+    L.push('### ' + ADDED_DOCS_HEADING);
+    L.push('');
+    L.push('会社・案件の候補から足した文書。作る工程の Skill は、下の章立てで下書きし、レビューの観点で抜けを確かめる。');
+    added.forEach(d => {
+      L.push('');
+      L.push('#### ' + d.id + ' ' + d.name);
+      L.push('');
+      L.push('- 工程：' + phaseName(d.phase));
+      L.push('- 主な内容：' + d.role);
+      L.push('- 章立て：');
+      d.added.outline.forEach((s, i) => L.push('  ' + (i + 1) + '. ' + s.trim()));
+      L.push('- レビューの観点：');
+      d.added.review.forEach(s => L.push('  - ' + s.trim()));
+    });
+    L.push('');
+  }
+  L.push('> 上表で `作成 = No` の文書は本プロジェクトの正式成果物ではない。参考資料として作成することはあっても、正式成果物としては扱わない。');
+  L.push('');
+
+  /* --- 1.11 --- */
+  L.push('## 1.11 正式成果物と正本の管理');
+  L.push('');
+  L.push('| Document ID | ドキュメント | 工程 | 区分 | 作成 | 正本パス |');
+  L.push('|---|---|---|---|---|---|');
+  L.push('| DOC-F0-001 | プロジェクト定義書 | プロジェクト定義 | 標準 | Yes | `docs/00_ProjectInfo/プロジェクト定義書.md` |');
+  sel.forEach(d => L.push('| ' + [d.id, d.name, phaseName(d.phase), d.cls, 'Yes'].map(cell).join(' | ') + ' | `' + d.path + '` |'));
+  L.push('');
+  L.push('| 項目 | ルール |');
+  L.push('|---|---|');
+  L.push('| 正式成果物 | 1.10 で `作成 = Yes` とした文書 |');
+  L.push('| 正本 | 上表の正本パスにあるファイル |');
+  L.push('| 未選択文書 | 参考資料として作成する場合があっても、正式成果物とは扱わない |');
+  L.push('| 重複情報 | 原則として一つの正本だけに記載し、他文書からはIDまたはリンクで参照する |');
+  L.push('| 変更 | 正本を更新し、関連文書への影響を確認する |');
+  L.push('| 承認 | 文書のステータスを `approved` に変更し、版を更新する |');
+  L.push('');
+  if (sel.some(d => d.ledger)) {
+    L.push('> 単体テスト・結合テストの仕様書と結果は、Task Ledger（`ledger/`）が正本で、`ledger.py` が生成・保存する（手で書かない）。'
+      + '単体テストの文書は Feature ごとの別ファイルで、正本パスの `' + FEATURE_PLACEHOLDER + '` は Feature の ID（`FUNC-XXX` の形）。');
+    L.push('');
+  }
+
+  /* --- 生成対象ディレクトリ --- */
+  L.push('### 生成対象ディレクトリ');
+  L.push('');
+  L.push('選択されなかった成果物の空ファイルおよびディレクトリは生成しない。');
+  L.push('');
+  L.push('```text');
+  L.push('docs/');
+  L.push('└─ 00_ProjectInfo/');
+  L.push('   └─ プロジェクト定義書.md');
+  const byDir = {};
+  sel.forEach(d => { const dir = d.path.slice(0, d.path.lastIndexOf('/')); (byDir[dir] = byDir[dir] || []).push(d.path.split('/').pop()); });
+  Object.keys(byDir).forEach(dir => {
+    L.push('');
+    L.push(dir + '/');
+    byDir[dir].forEach((f, i, a) => L.push((i === a.length - 1 ? '└─ ' : '├─ ') + f));
+  });
+  L.push('```');
+  L.push('');
+
+  /* --- 1.12 --- */
+  const otherOr = (choice, otherId) => choice === OTHER ? (val(otherId) || OTHER) : (choice || TBD);
+  const ticketUsed = state.ticket && state.ticket !== TICKET_NOT_USED;
+  L.push('## 1.12 開発の基盤');
+  L.push('');
+  L.push('| 項目 | 内容 |');
+  L.push('|---|---|');
+  [otherOr(state.repoHost, 'repoHostOther'), orTbd(val('repoUrl')), orTbd(val('mainBranch')),
+   otherOr(state.ticket, 'ticketOther'), ticketUsed ? orTbd(val('ticketHost')) : '-', state.telemetry || TBD]
+    .forEach((v, i) => L.push('| ' + FOUNDATION_ITEMS[i] + ' | ' + cell(v) + ' |'));
+  L.push('');
+  L.push('> 秘密（アクセストークン・接続文字列）と、チケット管理の組織名・プロジェクト名は、本書に書かない（本書はリポジトリに入る）。置き場所は、ワークスペースの外（ホーム直下）の `.env.telemetry`。`python tools/ledger.py init-scope` が、主ブランチ・通信の許可の宛先・開発の記録の送信の有無を `project_scope.yaml` に写す。');
+  L.push('');
+
+  /* --- 未決事項・意思決定・変更履歴 (3.3 / 3.2) --- */
+  L.push('## 未決事項');
+  L.push('');
+  L.push('| ID | 内容 | 担当 | 期限 | 状態 | 関連項目 |');
+  L.push('|---|---|---|---|---|---|');
+  const tbds = [];
+  [['プロジェクト名','pjName','1.1'],['プロジェクト概要','pjSummary','1.1'],['背景・課題','pjBg','1.1'],['期待する成果','pjOutcome','1.1'],
+   ['プロジェクト責任者','pjOwner','1.1'],['開発担当','pjTeam','1.1'],['開始予定日','pjStart','1.1'],['完了予定日','pjEnd','1.1'],
+   ['プロジェクトの目的','purpose','1.4'],['スコープ内','scopeIn','1.5'],['スコープ外','scopeOut','1.5'],['技術・開発上の制約','constraints','1.8']]
+    .forEach(([label, id, section]) => { if (!filled(id)) tbds.push([label + ' が未確定', section]); });
+  if (!stk.length) tbds.push(['利用者・ステークホルダーが未登録', '1.6']);
+  const decisionMaker = decisionMakerRef(stk);
+  if (decisionMaker === TBD) tbds.push(['1.6に「意思決定者」区分の関係者が未登録のため、意思決定の決定者が未定', '1.6']);
+  if (tbds.length) tbds.forEach(([t, section], i) => L.push('| TBD-' + String(i + 1).padStart(3, '0') + ' | ' + cell(t) + ' |  |  | Open | ' + section + ' |'));
+  else L.push('| TBD-001 |  |  |  | Open |  |');
+  L.push('');
+  L.push('## 意思決定');
+  L.push('');
+  L.push('| ID | 決定内容 | 理由 | 検討した他の案 | 決定日 | 決定者 | 関連項目 | 状態 | 置き換え先／元 |');
+  L.push('|---|---|---|---|---|---|---|---|---|');
+  L.push('| DEC-001 | 主区分を「' + cell(state.kindMain || TBD) + '」とする | 1.2 で選択 |  | ' + today() + ' | ' + cell(decisionMaker) + ' | 1.2 | 有効 |  |');
+  L.push('| DEC-002 | 正式成果物を ' + (sel.length + 1) + ' 文書とする | 1.3 の開発対象と 1.9 の実施工程に基づき 1.10 で確定 |  | ' + today() + ' | ' + cell(decisionMaker) + ' | 1.10、1.11 | 有効 |  |');
+  if (state.skeleton === '作らない') {
+    L.push('| DEC-003 | スケルトン作成を行わない | 1.9 で選択。抜けが出やすいことなど3点（1.9 の「' + SKELETON_HEADING + '」）を了承した | スケルトン作成を行う | ' + today() + ' | ' + cell(decisionMaker) + ' | 1.9 | 有効 |  |');
+  }
+  L.push('');
+  /* --- 下書きから入り、人がまだ確かめていない欄（あるときだけ）。/00-project-setup と ledger.py init-scope がこの見出しを読んで止まる --- */
+  const unconfirmed = draftUnconfirmed();
+  if (unconfirmed.length) {
+    L.push('## ' + DRAFT_UNCONFIRMED_HEADING);
+    L.push('');
+    L.push('> 定義書フォームで、下書き（`/00-project-draft`）から入り、人がまだ確かめていない欄。フォームで直すか「このままでよい」を押してから、出力し直す。この表に行がある間は、`/00-project-setup` と `ledger.py init-scope` が止まる。');
+    L.push('');
+    L.push('| 章 | 欄 | 下書きの根拠 |');
+    L.push('|---|---|---|');
+    unconfirmed.forEach(([sec, label, basis]) => L.push('| ' + sec + ' | ' + cell(label) + ' | ' + cell(basis) + ' |'));
+    L.push('');
+  }
+  L.push('## 変更履歴');
+  L.push('');
+  L.push('| Version | 日付 | 更新者 | 変更内容 | 承認者 |');
+  L.push('|---|---|---|---|---|');
+  L.push('| 0.1 | ' + today() + ' | ' + cell(orTbd(val('pjTeam'))) + ' | 初版作成（プロジェクト定義書ビルダーより出力） |  |');
+  L.push('');
+
+  return L.join('\n');
+}
+
+/* =========================================================================
+   出力
+   ========================================================================= */
+let downloads = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(ns => {
+    downloads = ns;
+    if (!ns) $('#btnSave').hidden = true;
+  }).catch(() => { $('#btnSave').hidden = true; });
+}
+
+/* 出力のダイアログは、定義書と背景情報で共用する（開くときに、どちらを出すかを決める） */
+const OUT_DEFINITION = { name: 'プロジェクト定義書.md', path: 'docs/00_ProjectInfo/プロジェクト定義書.md' };
+const OUT_BACKGROUND = { name: '背景情報.md', path: 'docs/00_ProjectInfo/01_Overview/背景情報.md' };
+let outDoc = OUT_DEFINITION;
+const outDir = () => outDoc.path.slice(0, outDoc.path.lastIndexOf('/') + 1);
+function filename() {
+  return outDoc.name;
+}
+function openOut(doc, text) {
+  outDoc = doc;
+  $('#outTitle').textContent = doc.name;
+  $('#outPath').textContent = doc.path;
+  $('#md').textContent = text;
+  const direct = canWriteWorkspace();
+  $('#btnWsSave').hidden = !direct;
+  $('#btnSave').className = direct ? 'ghost' : 'primary';
+  if (direct) $('#btnWsSave').title = ws.name + '/' + doc.path + ' に書きます';
+  setMsg('');
+  $('#out').showModal();
+}
+
+/* ワークスペース（「ワークスペースを開く」で選んだフォルダ）の固定の置き場所へ、直接書く。
+   書けるのは、フォルダの扱い（showDirectoryPicker）で開いたときだけ（<input> で開いたときは、コピーかダウンロード）。
+   開くときは読むだけの許可で、書くときに書き込みの許可を取る。既にあるファイルは、上書きしてよいかを聞いてから書く。
+   戻り値の state：written（書いた）・kept（上書きをやめた）・denied（書き込みが許可されなかった） */
+const canWriteWorkspace = () => !!(ws && ws.handle && typeof ws.handle.requestPermission === 'function');
+async function writeWorkspaceFile(root, path, text, confirmOverwrite) {
+  if (await root.requestPermission({ mode: 'readwrite' }) !== 'granted') return { state: 'denied' };
+  const parts = path.split('/');
+  const name = parts.pop();
+  let dir = root;
+  for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
+  let exists = true;
+  try { await dir.getFileHandle(name); } catch (e) { if (e && e.name === 'NotFoundError') exists = false; else throw e; }
+  if (exists && !confirmOverwrite()) return { state: 'kept' };
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  try {
+    await w.write(text);
+    await w.close();
+  } catch (e) {
+    try { await w.abort(); } catch (ignored) { /* 元の失敗を伝える */ }
+    throw e;
+  }
+  return { state: 'written', handle: fh, overwrote: exists };
+}
+/* 書いたファイルを、開いているワークスペースの一覧に反映する（閲覧の画面・下書きの読み込みが、書いた後の中身を読むように） */
+function rememberWritten(path, handle, text) {
+  ws.files.set(path, { file: () => handle.getFile() });
+  ws.cache.delete(path);
+  if (path === DEFINITION_PATH) ws.def = parseDefinition(text, SKELETON_HEADING);
+}
+
+function setMsg(text, isErr) {
+  const m = $('#msg');
+  m.textContent = text;
+  m.className = 'msg' + (isErr ? ' err' : '');
+}
+
+$('#btnBuild').addEventListener('click', () => {
+  const w = warnings();
+  if (w.length) { updateBuildGate(); return; } /* 必須項目が未入力の場合は出力しない */
+  openOut(OUT_DEFINITION, buildMarkdown());
+});
+
+/* ---- 背景情報（定義書の前に書く「何をしたいか」）----
+   見出しは固定（/00-project-draft・skeleton-interview・requirements-authoring が、この見出しで読む）。
+   定義書の入力とは別のキーに保存する。決定の正本は定義書で、背景情報は参考資料（後から直さない） */
+const BG_KEY = KEY + '.background';
+const BG_TITLE = '背景情報';
+const BG_FIELDS = [
+  ['bgWhat', '何をしたいか'],
+  ['bgWhy', 'きっかけ・困っていること'],
+  ['bgWho', '使う人・使うもの'],
+  ['bgScenes', '使われる場面'],
+  ['bgNow', '今はどうしているか'],
+  ['bgFixed', '決まっていること'],
+  ['bgOther', 'そのほか'],
+];
+const BG_EMPTY = '未記入';
+const BG_NOTE = 'プロジェクト定義書を作る前に書いた、立ち上げのときの声（参考資料）。決定の正本はプロジェクト定義書で、食い違ったら定義書を採る。後から直さない。';
+const bgFilled = () => BG_FIELDS.some(([id]) => val(id));
+/* 書いた行が「#」で始まると見出しになり、読む側が節を取り違えるので、先頭の # を逃がす */
+const bgText = s => s.replace(/^(\s*)#/gm, '$1\\#');
+
+function buildBackground() {
+  const L = ['# ' + BG_TITLE, '', '> ' + BG_NOTE, '', '作成日：' + today(), ''];
+  BG_FIELDS.forEach(([id, head]) => { L.push('## ' + head, '', val(id) ? bgText(val(id)) : BG_EMPTY, ''); });
+  return L.join('\n').replace(/\n+$/, '\n');
+}
+function saveBackground() {
+  try {
+    const t = {};
+    BG_FIELDS.forEach(([id]) => { const n = document.getElementById(id); if (n) t[id] = n.value; });
+    localStorage.setItem(BG_KEY, JSON.stringify(t));
+  } catch (e) { /* プライベートウィンドウ等では保存しない */ }
+}
+function loadBackground() {
+  try {
+    const raw = localStorage.getItem(BG_KEY);
+    if (!raw) return;
+    const t = JSON.parse(raw);
+    BG_FIELDS.forEach(([id]) => { const n = document.getElementById(id); if (n && typeof t[id] === 'string') n.value = t[id]; });
+  } catch (e) { /* 壊れた保存は読まない */ }
+}
+BG_FIELDS.forEach(([id]) => {
+  const n = document.getElementById(id);
+  if (n) n.addEventListener('input', () => { saveBackground(); $('#bgHint').hidden = true; });
+});
+$('#bgBuild').addEventListener('click', () => {
+  if (!bgFilled()) {
+    const h = $('#bgHint');
+    h.textContent = 'どれか1つの欄を書いてから出力します。';
+    h.hidden = false;
+    return;
+  }
+  openOut(OUT_BACKGROUND, buildBackground());
+});
+$('#bgReset').addEventListener('click', () => {
+  if (!confirm('背景情報の入力をすべて消します。よろしいですか（プロジェクト定義の入力は残ります）。')) return;
+  BG_FIELDS.forEach(([id]) => { const n = document.getElementById(id); if (n) n.value = ''; });
+  try { localStorage.removeItem(BG_KEY); } catch (e) { /* 保存していなければ何もしない */ }
+});
+
+$('#btnClose').addEventListener('click', () => $('#out').close());
+
+$('#btnWsSave').addEventListener('click', async () => {
+  if (!canWriteWorkspace()) return;
+  const doc = outDoc, text = $('#md').textContent;
+  try {
+    const r = await writeWorkspaceFile(ws.handle, doc.path, text, () => confirm(doc.path + ' は既にあります。上書きしますか。'));
+    if (r.state === 'denied') { setMsg('書き込みが許可されませんでした。「Markdownをコピー」か「.md をダウンロード」をお使いください。', true); return; }
+    if (r.state === 'kept') { setMsg('上書きをやめました（' + doc.path + ' はそのままです）。'); return; }
+    rememberWritten(doc.path, r.handle, text);
+    setMsg((r.overwrote ? '上書きしました：' : '保存しました：') + ws.name + '/' + doc.path);
+  } catch (e) {
+    setMsg('保存できませんでした（' + errText(e) + '）。「Markdownをコピー」か「.md をダウンロード」をお使いください。', true);
+  }
+});
+
+$('#btnCopy').addEventListener('click', async () => {
+  const text = $('#md').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    setMsg('コピーしました。' + outDoc.path + ' に貼り付けてください。');
+  } catch (e) {
+    const range = document.createRange();
+    range.selectNodeContents($('#md'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+    setMsg('コピーできませんでした。選択した本文を Ctrl+C でコピーしてください。', true);
+  }
+});
+
+$('#btnSave').addEventListener('click', async () => {
+  const text = $('#md').textContent;
+  if (downloads) {
+    try {
+      await downloads.save({ filename: filename(), data: text });
+      setMsg('保存しました。' + outDir() + ' に置いてください。');
+    } catch (err) {
+      const code = err && err.code;
+      if (code === 'declined') setMsg('保存を中止しました。');
+      else if (code === 'rate_limited') setMsg('保存の確認が表示中です。少し待ってからもう一度押してください。', true);
+      else setMsg('この画面ではダウンロードを利用できません。「Markdownをコピー」をお使いください。', true);
+    }
+    return;
+  }
+  /* ローカルHTMLとして開いている場合 */
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    const a = el('a', { href: url, download: filename() });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setMsg('ダウンロードしました。' + outDir() + ' に置いてください。');
+  } catch (e) {
+    setMsg('ダウンロードできませんでした。「Markdownをコピー」をお使いください。', true);
+  }
+});
+
+$('#btnReset').addEventListener('click', () => {
+  if (!confirm('入力内容をすべて消して、初期状態に戻します。よろしいですか。')) return;
+  try { localStorage.removeItem(KEY); } catch (e) { /* 保存していなければ何もしない */ }
+  location.reload();
+});
+
+/* =========================================================================
+   工程の切り替え（1段目）と、定義の節の切り替え
+   ========================================================================= */
+/* 工程の画面。req・bd・dd は PHASES の id（置き場所・工程名を PHASES から引く） */
+const VIEWS = [
+  ['bg', '背景情報', '入力'],
+  ['def', 'プロジェクト定義', '入力'],
+  ['skel', 'スケルトン', '閲覧'],
+  ['req', '要件定義', '閲覧'],
+  ['bd', '基本設計', '閲覧'],
+  ['dd', '詳細設計', '閲覧'],
+];
+const viewName = id => (VIEWS.find(v => v[0] === id) || [, ''])[1];
+const DEFINITION_PATH = 'docs/00_ProjectInfo/プロジェクト定義書.md';
+const SKELETON_DIR = 'skeleton/';
+const SRC_DIR = 'skeleton/src/';
+const LIVE_KEY = 'adf.viewer.skeletonUrl';
+const LIVE_ITEM = '@live';
+const SRC_ITEM = '@src';
+const DOC_META_KEYS = [['document_id', 'ID'], ['status', '状態'], ['version', '版'], ['last_updated', '更新日'], ['owner', '担当']];
+
+let route = { view: 'def', key: '' };
+let renderToken = 0;
+let currentDocPath = '';
+
+/* 場所は location.hash に持つ（#<工程>/<節・文書のパス>）。再読み込み・戻るで同じ所に戻る */
+function parseHash() {
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch (e) { if (!(e instanceof URIError)) throw e; }
+  const i = h.indexOf('/');
+  const view = i < 0 ? h : h.slice(0, i);
+  const key = i < 0 ? '' : h.slice(i + 1);
+  return VIEWS.some(v => v[0] === view) ? { view, key } : { view: 'def', key: '' };
+}
+const hrefFor = (view, key) => '#' + view + (key ? '/' + encodeURIComponent(key) : '');
+function go(view, key) {
+  const h = hrefFor(view, key);
+  if (location.hash === h) renderView(); else location.hash = h;
+}
+
+function renderRail1() {
+  const box = $('#rail1'); box.textContent = '';
+  VIEWS.forEach(([id, name, kind]) => box.append(el('a', { href: hrefFor(id, ''), 'data-view': id }, [el('small', { text: kind }), name])));
+}
+
+function renderView() {
+  route = parseHash();
+  const isDef = route.view === 'def';
+  const isBg = route.view === 'bg';
+  document.querySelectorAll('#rail1 a').forEach(a => a.setAttribute('aria-current', a.dataset.view === route.view ? 'page' : 'false'));
+  $('#viewDef').hidden = !isDef;
+  $('#viewBg').hidden = !isBg;
+  $('#viewDoc').hidden = isDef || isBg;
+  $('#rail2Def').hidden = !isDef;
+  $('#rail2Bg').hidden = !isBg;
+  $('#rail2Doc').hidden = isDef || isBg;
+  $('#actionbar').hidden = !isDef;
+  document.body.classList.toggle('with-actionbar', isDef);
+  $('#rail2Kind').textContent = isDef ? '節' : isBg ? '手順' : '文書';
+  setRail2Open(false);
+  if (isDef) showSection(route.key);
+  else if (isBg) $('#rail2Current').textContent = BG_TITLE;
+  else renderDocView();
+}
+
+function showSection(key) {
+  const idx = Math.max(0, SECTIONS.findIndex(s => s[0] === key));
+  const [id, num, name] = SECTIONS[idx];
+  const changed = !document.getElementById(id).classList.contains('is-active');
+  document.querySelectorAll('#form > section').forEach(s => s.classList.toggle('is-active', s.id === id));
+  document.querySelectorAll('#railList a').forEach(a => a.setAttribute('aria-current', a.dataset.sec === id ? 'page' : 'false'));
+  $('#rail2Current').textContent = num + ' ' + name;
+  const pager = (btn, s, label) => {
+    btn.hidden = !s;
+    btn.textContent = s ? label(s) : '';
+    btn.onclick = s ? () => go('def', s[0]) : null;
+  };
+  pager($('#pgPrev'), SECTIONS[idx - 1], s => '← ' + s[1] + ' ' + s[2]);
+  pager($('#pgNext'), SECTIONS[idx + 1], s => s[1] + ' ' + s[2] + ' →');
+  if (changed) window.scrollTo(0, 0);
+}
+
+function setRail2Open(open) {
+  $('#rail2').classList.toggle('open', open);
+  $('#rail2Toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+/* =========================================================================
+   ワークスペースの読み込み（docs/ と skeleton/ の下を読む。書くのは、出力のダイアログの「ワークスペースに保存」が、
+   定義書・背景情報を固定の置き場所へ書くときだけ。writeWorkspaceFile）
+   ========================================================================= */
+let ws = null;   // { name, files: Map<パス, { file: () => Promise<File> }>, folded: Set<パス>, handle, def, cache }
+const WS_ROOTS = ['docs', 'skeleton'];
+
+function wsMessage(text, isErr) {
+  const m = $('#wsMsg');
+  m.textContent = text;
+  m.className = 'ws-msg' + (isErr ? ' err' : '');
+}
+const errText = e => (e && e.name ? e.name + '：' : '') + (e && e.message ? e.message : String(e));
+
+async function walkHandle(dir, prefix, files, folded) {
+  for await (const [name, h] of dir.entries()) {
+    const path = prefix + name;
+    if (h.kind === 'directory') {
+      if (SKIP_DIRS.includes(name)) { folded.add(path); continue; }
+      await walkHandle(h, path + '/', files, folded);
+    } else {
+      files.set(path, { file: () => h.getFile() });
+    }
+  }
+}
+
+/* フォルダの扱い（showDirectoryPicker の戻り値）から読む。見つからないのは NotFoundError だけ。ほかの失敗は外へ出す */
+async function loadFromHandle(handle) {
+  const files = new Map(), folded = new Set();
+  let found = 0;
+  for (const root of WS_ROOTS) {
+    let sub;
+    try {
+      sub = await handle.getDirectoryHandle(root);
+    } catch (e) {
+      if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) continue;
+      throw e;
+    }
+    found++;
+    await walkHandle(sub, root + '/', files, folded);
+  }
+  return { name: handle.name, files, folded, handle, found };
+}
+
+/* <input webkitdirectory> のファイルの一覧から読む（showDirectoryPicker の無いブラウザ） */
+function loadFromFileList(list) {
+  const files = new Map(), folded = new Set();
+  const roots = new Set();
+  let name = '';
+  for (const f of list) {
+    const rel = f.webkitRelativePath || f.name;
+    const cut = rel.indexOf('/');
+    if (cut < 0) continue;
+    name = rel.slice(0, cut);
+    const path = rel.slice(cut + 1);
+    const parts = path.split('/');
+    if (!WS_ROOTS.includes(parts[0])) continue;
+    roots.add(parts[0]);
+    const skip = parts.slice(0, -1).findIndex(p => SKIP_DIRS.includes(p));
+    if (skip >= 0) { folded.add(parts.slice(0, skip + 1).join('/')); continue; }
+    files.set(path, { file: async () => f });
+  }
+  return { name, files, folded, handle: null, found: roots.size };
+}
+
+async function readText(path) {
+  if (ws.cache.has(path)) return ws.cache.get(path);
+  const entry = ws.files.get(path);
+  if (!entry) return { state: 'missing' };
+  const f = await entry.file();
+  let r;
+  if (f.size > TEXT_LIMIT) r = { state: 'large', size: f.size };
+  else {
+    const text = decodeText(new Uint8Array(await f.arrayBuffer()));
+    r = text == null ? { state: 'binary', size: f.size } : { state: 'ok', text, size: f.size };
+  }
+  ws.cache.set(path, r);
+  return r;
+}
+
+async function useWorkspace(loaded) {
+  if (!loaded.found) {
+    wsMessage('「' + loaded.name + '」には docs/ も skeleton/ もありません。ワークスペース（案件のフォルダ）を選んでください。', true);
+    return false;
+  }
+  const next = Object.assign(loaded, { cache: new Map(), def: null });
+  const prev = ws;
+  ws = next;
+  try {
+    const d = await readText(DEFINITION_PATH);
+    if (d.state === 'ok') ws.def = parseDefinition(d.text, SKELETON_HEADING);
+  } catch (e) {
+    ws = prev;
+    throw e;
+  }
+  renderWorkspaceBar();
+  wsMessage('読み込みました（' + ws.files.size + ' ファイル）。');
+  if (route.view !== 'def') renderView();
+  return true;
+}
+
+/* 開いたフォルダの扱いを、次に開いたとき開き直せるよう IndexedDB に持つ（持てないブラウザ・画面では持たない） */
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('adf-viewer', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      let r;
+      try {
+        const tx = db.transaction('kv', mode);
+        tx.oncomplete = () => { db.close(); resolve(r && r.result); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+        r = fn(tx.objectStore('kv'));   /* 保存できない値（DataCloneError）は、ここで同期に投げる */
+      } catch (e) {
+        db.close();
+        reject(e);
+      }
+    };
+  });
+}
+const savedHandle = () => idb('readonly', st => st.get('workspace')).catch(() => null);
+const saveHandle = h => idb('readwrite', st => st.put(h, 'workspace')).catch(() => null);
+
+async function openHandle(handle) {
+  try {
+    if (await useWorkspace(await loadFromHandle(handle))) saveHandle(handle);   /* 持てなくても表示は続ける（待たない） */
+  } catch (e) {
+    wsMessage('読み込めませんでした（' + errText(e) + '）。', true);
+  }
+}
+
+async function openWorkspace() {
+  if (typeof window.showDirectoryPicker !== 'function') { $('#wsInput').click(); return; }
+  let handle;
+  try {
+    handle = await window.showDirectoryPicker({ id: 'adf-workspace', mode: 'read' });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    wsMessage('フォルダを開けませんでした（' + errText(e) + '）。', true);
+    return;
+  }
+  await openHandle(handle);
+}
+
+async function reopenWorkspace() {
+  const h = await savedHandle();
+  if (!h) { $('#wsReopen').hidden = true; return; }
+  try {
+    const ok = (await h.queryPermission({ mode: 'read' })) === 'granted' || (await h.requestPermission({ mode: 'read' })) === 'granted';
+    if (!ok) { wsMessage('フォルダを読む許可がありません。「ワークスペースを開く」から選び直してください。', true); return; }
+  } catch (e) {
+    wsMessage('前回のフォルダを開けませんでした（' + errText(e) + '）。選び直してください。', true);
+    return;
+  }
+  await openHandle(h);
+}
+
+function renderWorkspaceBar() {
+  const n = $('#wsName');
+  n.textContent = ws ? 'ワークスペース：' + ws.name : 'ワークスペース：未選択';
+  n.classList.toggle('none', !ws);
+  $('#wsReload').hidden = !ws;
+  if (ws) $('#wsReopen').hidden = true;
+}
+
+/* =========================================================================
+   閲覧の画面（スケルトン・要件定義・基本設計・詳細設計）
+   ========================================================================= */
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 保存できない画面では持たない */ } };
+const kb = n => n < 1024 ? n + ' バイト' : (Math.round(n / 102.4) / 10) + ' KB';
+const skipNote = r => r.state === 'large'
+  ? 'ファイルが大きいため表示しません（' + kb(r.size) + '。上限 ' + kb(TEXT_LIMIT) + '）。'
+  : '文字（UTF-8）として読めないため表示しません（' + kb(r.size) + '）。';
+const mdUnder = dir => [...ws.files.keys()].filter(p => p.startsWith(dir) && p.toLowerCase().endsWith('.md')).sort();
+
+function viewForPath(path) {
+  if (path.startsWith(SKELETON_DIR)) return 'skel';
+  const v = VIEWS.find(([id]) => phaseDir(id) && path.startsWith(phaseDir(id) + '/'));
+  return v ? v[0] : null;
+}
+
+/* 工程の文書：定義書 1.11 の正式成果物（無いものは未作成）と、工程のフォルダのほかの .md */
+function phaseGroups(view) {
+  const dir = phaseDir(view) + '/';
+  const official = ((ws.def && ws.def.docs) || []).filter(d => d.phase === phaseName(view))
+    .map(d => ({ path: d.path, label: d.name + '.md', sub: d.id, missing: !ws.files.has(d.path) }));
+  const known = new Set(official.map(o => o.path));
+  const others = mdUnder(dir).filter(p => !known.has(p)).map(p => ({ path: p, label: p.slice(dir.length) }));
+  let note = '';
+  if (!ws.def) note = '定義書（' + DEFINITION_PATH + '）が無いか読めないため、' + dir + ' の .md だけを出しています。';
+  else if (!ws.def.docs) note = '定義書に 1.11 の表が見つからないため、' + dir + ' の .md だけを出しています。';
+  else if (!official.length) note = '定義書 1.11 に、この工程の正式成果物がありません（1.9 で実施しない工程か、1.10 で選んでいない）。';
+  return { groups: [['正式成果物（定義書 1.11）', official], ['その他の文書', others]], note };
+}
+
+function skeletonGroups() {
+  const has = [...ws.files.keys()].some(p => p.startsWith(SKELETON_DIR)) || [...ws.folded].some(p => p.startsWith(SKELETON_DIR));
+  if (!has) {
+    const note = ws.def && ws.def.skeleton === '作らない'
+      ? '定義書 1.9 で、スケルトンを作らないとしています。'
+      : 'skeleton/ がありません（スケルトン作成の前か、作らない案件です）。';
+    return { groups: [], note };
+  }
+  const readme = ws.files.has(SKELETON_DIR + 'README.md') ? [{ path: SKELETON_DIR + 'README.md', label: 'README.md' }] : [];
+  const list = sub => mdUnder(SKELETON_DIR + sub).map(p => ({ path: p, label: p.slice((SKELETON_DIR + sub).length) }));
+  return {
+    groups: [
+      ['概要', readme],
+      ['plan/（ヒアリングで確定した仕様）', list('plan/')],
+      ['doc/（作って分かったこと）', list('doc/')],
+      ['動かして見る', [{ path: LIVE_ITEM, label: '動作中の画面' }, { path: SRC_ITEM, label: 'src/ のソース' }]],
+    ],
+    note: '',
+  };
+}
+
+function renderDocRail(view, groups, note, key) {
+  $('#r2DocTitle').textContent = viewName(view);
+  $('#r2DocNote').textContent = note;
+  $('#r2DocNote').hidden = !note;
+  const box = $('#r2DocList'); box.textContent = '';
+  let current = '';
+  groups.forEach(([label, items]) => {
+    if (!items.length) return;
+    box.append(el('div', { class: 'r2-group', text: label }));
+    items.forEach(it => {
+      const active = it.path === key || (it.path === SRC_ITEM && key.startsWith(SRC_DIR));
+      if (active) current = it.label;
+      box.append(el('a', { class: 'r2-item' + (it.missing ? ' missing' : ''), href: hrefFor(view, it.path), 'aria-current': active ? 'page' : 'false' }, [
+        el('span', { class: 'r2-name', text: it.label }),
+        it.missing ? el('span', { class: 'r2-chip', text: '未作成' }) : el('span', { class: 'r2-sub', text: it.sub || '' }),
+      ]));
+    });
+  });
+  $('#rail2Current').textContent = current || (key && !key.startsWith('@') ? key.split('/').pop() : viewName(view));
+}
+
+/* 開いた文書の見出し（h2・h3）を、2段目の一覧の、その文書の下に出す */
+function setRailHeadings(headings) {
+  document.querySelectorAll('#r2DocList .r2-heads').forEach(n => n.remove());
+  const active = document.querySelector('#r2DocList a[aria-current="page"]');
+  const hs = headings.filter(h => h.level === 2 || h.level === 3);
+  if (!active || !hs.length) return;
+  const ul = el('ul', { class: 'r2-heads' });
+  hs.forEach(h => {
+    const b = el('button', { type: 'button', text: h.text });
+    b.addEventListener('click', () => { const t = document.getElementById(h.id); if (t) t.scrollIntoView({ block: 'start' }); setRail2Open(false); });
+    ul.append(el('li', { class: 'lv' + h.level }, [b]));
+  });
+  active.after(ul);
+}
+
+function docEmpty(text, withOpen) {
+  const box = el('div', { class: 'empty' }, [el('div', { text })]);
+  if (withOpen) {
+    const b = el('button', { type: 'button', class: 'small primary', text: 'ワークスペースを開く', style: 'margin-top:12px' });
+    b.addEventListener('click', openWorkspace);
+    box.append(b);
+  }
+  return box;
+}
+
+async function renderDocView() {
+  const token = ++renderToken;
+  const view = route.view;
+  const head = $('#docHead'), body = $('#docBody');
+  head.textContent = ''; body.textContent = '';
+  currentDocPath = '';
+  if (!ws) {
+    renderDocRail(view, [], 'ワークスペースのフォルダを開くと、この工程の成果物を一覧にします。', '');
+    head.append(el('div', { class: 'doc-title', text: viewName(view) }));
+    body.append(docEmpty('ワークスペース（案件のフォルダ。docs/ と skeleton/ のある所）を開くと、ここに成果物を表示します。ファイルは読むだけで、書き換えません。', true));
+    return;
+  }
+  const { groups, note } = view === 'skel' ? skeletonGroups() : phaseGroups(view);
+  const items = groups.flatMap(g => g[1]);
+  const key = route.key || ((items.find(it => !it.missing && !it.path.startsWith('@')) || items.find(it => !it.missing) || {}).path || '');
+  renderDocRail(view, groups, note, key);
+  if (!key) {
+    head.append(el('div', { class: 'doc-title', text: viewName(view) }));
+    body.append(docEmpty(note || 'この工程の文書は、まだありません。'));
+    return;
+  }
+  if (view === 'skel' && key === LIVE_ITEM) { renderLive(head, body); return; }
+  if (view === 'skel' && (key === SRC_ITEM || key.startsWith(SRC_DIR))) { await renderSrc(key, token, head, body); return; }
+  await renderDoc(key, token, head, body);
+}
+
+async function renderDoc(path, token, head, body) {
+  let r;
+  try { r = await readText(path); } catch (e) { r = { state: 'error', error: e }; }
+  if (token !== renderToken) return;
+  head.append(el('div', { class: 'doc-path', text: path }));
+  if (r.state === 'error') { body.append(docEmpty('読めませんでした（' + errText(r.error) + '）。「再読み込み」を試してください。')); return; }
+  if (r.state === 'missing') { body.append(docEmpty('このファイルはまだありません（' + path + '）。')); return; }
+  if (r.state !== 'ok') { body.append(docEmpty(skipNote(r))); return; }
+  const fm = parseFrontMatter(r.text);
+  const chips = el('div', { class: 'doc-meta' });
+  DOC_META_KEYS.forEach(([k, label]) => {
+    const f = fm.meta.find(m => m[0] === k);
+    const v = f ? (Array.isArray(f[1]) ? f[1].join('、') : f[1]) : '';
+    if (!v) return;
+    const cls = k === 'status' && /^[a-z_]+$/.test(v) ? ' st-' + v : '';
+    chips.append(el('span', { class: 'meta-chip' + cls }, [el('b', { text: label }), v]));
+  });
+  if (chips.childNodes.length) head.append(chips);
+  const md = renderMarkdown(fm.body);
+  body.innerHTML = md.html;   // renderMarkdown は本文をエスケープしてから組み立てる（生の HTML を通さない）
+  currentDocPath = path;
+  setRailHeadings(md.headings);
+}
+
+function renderLive(head, body) {
+  head.append(el('div', { class: 'doc-title', text: '動作中の画面' }));
+  const saved = lsGet(LIVE_KEY) || '';
+  const input = el('input', { type: 'url', id: 'liveUrl', placeholder: 'http://localhost:5173', value: saved, 'aria-label': 'スケルトンの URL' });
+  const open = el('a', { target: '_blank', rel: 'noopener noreferrer', text: '別のタブで開く', hidden: true });
+  const frame = el('iframe', { class: 'live-frame', title: '動作中のスケルトン', sandbox: 'allow-scripts allow-forms allow-same-origin allow-popups allow-modals' });
+  const msg = el('div', { class: 'fhint' });
+  const show = () => {
+    const u = input.value.trim();
+    const c = classifyHref(u);
+    if (!c || c.kind !== 'external') {
+      msg.className = 'fhint bad';
+      msg.textContent = 'http:// か https:// で始まる URL を入れてください。';
+      return;
+    }
+    frame.src = c.href;
+    open.href = c.href;
+    open.hidden = false;
+    lsSet(LIVE_KEY, u);
+    msg.className = 'fhint';
+    msg.textContent = '表示されないときは、スケルトンが起動しているか、埋め込みを拒否していないかを確かめてください（「別のタブで開く」は使えます）。';
+  };
+  const form = el('form', { class: 'live-bar' }, [input, el('button', { type: 'submit', class: 'small primary', text: '表示' }), open]);
+  form.addEventListener('submit', e => { e.preventDefault(); show(); });
+  body.append(el('p', { class: 'sec-note', text: 'スケルトンは、skeleton/README.md の起動手順で別に起動します。起動したら、その URL を入れて「表示」を押します。' }), form, msg, frame);
+  if (saved) show();
+}
+
+function treeList(node, prefix, sel, depth) {
+  const ul = el('ul', { class: 'tree' });
+  node.dirs.forEach(d => {
+    const path = prefix + d.name + '/';
+    ul.append(el('li', {}, [el('details', { open: depth < 1 || sel.startsWith(path) }, [el('summary', { text: d.name + '/' }), treeList(d, path, sel, depth + 1)])]));
+  });
+  node.folded.forEach(n => ul.append(el('li', { class: 'folded', text: n + '/（中は読まない）' })));
+  node.files.forEach(f => {
+    const p = prefix + f;
+    ul.append(el('li', {}, [el('a', { href: hrefFor('skel', SRC_DIR + p), 'aria-current': p === sel ? 'page' : 'false', text: f })]));
+  });
+  return ul;
+}
+
+async function renderSrc(key, token, head, body) {
+  head.append(el('div', { class: 'doc-title', text: 'src/ のソース' }), el('div', { class: 'doc-path', text: SRC_DIR + '（使い捨て。本開発の土台にはしない）' }));
+  const strip = p => p.slice(SRC_DIR.length);
+  const paths = [...ws.files.keys()].filter(p => p.startsWith(SRC_DIR)).map(strip);
+  const folded = [...ws.folded].filter(p => p.startsWith(SRC_DIR)).map(strip);
+  if (!paths.length && !folded.length) { body.append(docEmpty('skeleton/src/ がありません。')); return; }
+  const sel = key.startsWith(SRC_DIR) ? strip(key) : '';
+  const tree = el('div', { class: 'src-tree' }, [treeList(buildTree(paths, folded), '', sel, 0)]);
+  const pane = el('div', { class: 'src-pane' });
+  body.append(el('div', { class: 'srcview' }, [tree, pane]));
+  if (!sel) { pane.append(docEmpty('ファイルを選ぶと、中身をここに表示します。')); return; }
+  let r;
+  try { r = await readText(key); } catch (e) { r = { state: 'error', error: e }; }
+  if (token !== renderToken) return;
+  pane.append(el('div', { class: 'doc-path', text: key }));
+  if (r.state === 'ok') pane.append(el('pre', { class: 'src-code' }, [el('code', { text: r.text })]));
+  else if (r.state === 'error') pane.append(docEmpty('読めませんでした（' + errText(r.error) + '）。'));
+  else pane.append(docEmpty(r.state === 'missing' ? 'ファイルがありません。' : skipNote(r)));
+}
+
+/* 文書の中のリンク：# は文書の中、相対パスはビューアの中で開く */
+$('#docBody').addEventListener('click', e => {
+  const a = e.target.closest('a[data-local]');
+  if (!a) return;
+  e.preventDefault();
+  const raw = a.dataset.local;
+  const frag = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : '';
+  const scrollTo = () => {
+    if (!frag) return;
+    let f = frag;
+    try { f = decodeURIComponent(frag); } catch (err) { if (!(err instanceof URIError)) throw err; }
+    const t = document.getElementById('md-' + slugify(f));
+    if (t) t.scrollIntoView({ block: 'start' });
+  };
+  if (raw.startsWith('#')) { scrollTo(); return; }
+  const target = resolvePath(currentDocPath, raw);
+  if (!target) { wsMessage('ワークスペースの外を指すリンクです（' + raw + '）。', true); return; }
+  go(viewForPath(target) || route.view, target);
+});
+
+/* =========================================================================
+   起動
+   ========================================================================= */
+$('#stkAdd').addEventListener('click', () => {
+  state.stakeholders.push({ name: '', kind: '利用者', role: '', freq: '', care: '', note: '' });
+  renderStakeholders(); syncAll();
+  const last = $('#stkRows').lastElementChild?.querySelector('input');
+  if (last) last.focus();
+});
+$('#compAdd').addEventListener('click', () => {
+  state.components.push({ name: '', role: '', lang: '', langOther: '', fw: '' });
+  renderComponents(); syncAll();
+  const last = $('#compRows').lastElementChild?.querySelector('input');
+  if (last) last.focus();
+});
+$('#dbKind').addEventListener('change', e => { state.dbKind = e.target.value; renderDb(); syncAll(); });
+[['repoHost', 'repoHost'], ['ticket', 'ticket'], ['telemetry', 'telemetry']].forEach(([id, key]) => {
+  $('#' + id).addEventListener('change', e => { state[key] = e.target.value; renderFoundation(); syncAll(); });
+});
+$('#extAdd').addEventListener('click', () => {
+  const active = PHASES.filter(p => state.phases.includes(p[0]));
+  state.extras.push({ phase: active.length ? active[0][0] : 'req', name: '', why: '', body: '' });
+  renderExtras(); syncAll();
+});
+
+TEXT_IDS.forEach(id => {
+  const n = document.getElementById(id);
+  if (n) n.addEventListener('input', () => { clearDraftMark(id); syncAll(); });
+});
+$('#draftLoad').addEventListener('click', () => { loadDraft().catch(e => { $('#draftMsg').textContent = '下書きを読み込めませんでした（' + errText(e) + '）。'; }); });
+
+load();
+loadBackground();
+renderRail();
+renderKinds();
+renderTargets();
+updateTechGate();
+renderPhases();
+renderScreenChecks();
+renderCatalogNote();
+renderDocs();
+renderStakeholders();
+renderExtras();
+renderComponents();
+renderDb();
+renderSkeleton();
+renderFoundation();
+renderUnsupported();
+renderDraftMarks();
+syncTally();
+
+renderRail1();
+$('#rail2Toggle').addEventListener('click', () => setRail2Open(!$('#rail2').classList.contains('open')));
+$('#railList').addEventListener('click', e => { if (e.target.closest('a')) setRail2Open(false); });
+$('#r2DocList').addEventListener('click', e => { if (e.target.closest('a')) setRail2Open(false); });
+$('#wsOpen').addEventListener('click', openWorkspace);
+$('#wsReopen').addEventListener('click', reopenWorkspace);
+$('#wsReload').addEventListener('click', () => { if (ws && ws.handle) openHandle(ws.handle); else $('#wsInput').click(); });
+$('#wsInput').addEventListener('change', async e => {
+  const list = [...e.target.files];
+  e.target.value = '';
+  if (!list.length) return;
+  try { await useWorkspace(loadFromFileList(list)); } catch (err) { wsMessage('読み込めませんでした（' + errText(err) + '）。', true); }
+});
+window.addEventListener('hashchange', renderView);
+renderView();
+if (typeof window.showDirectoryPicker === 'function') {
+  savedHandle().then(h => {
+    if (!h || ws) return;
+    const b = $('#wsReopen');
+    b.textContent = '前回のフォルダ（' + h.name + '）を開き直す';
+    b.hidden = false;
+  });
+}
+</script>
+</body>
+</html>

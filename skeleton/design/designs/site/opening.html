@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刷っています — AI沼診断</title>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<style>
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  .page { flex: 1; display: flex; flex-direction: column; }
+  .stage { flex: 1; display: grid; place-items: center; padding: 10px 16px 40px; }
+  .stage-in { width: min(460px, 100%); text-align: center; }
+  .stage h1 { font-size: clamp(1.3rem, 4vw, 1.7rem); letter-spacing: .24em; margin: 0 0 4px; }
+  .phase { color: var(--ink-2); font-size: .92rem; min-height: 1.7em; margin: 0; }
+  .sheet-p { position: relative; width: min(400px, 86vw); aspect-ratio: 1; margin: 18px auto 16px; background: #F0EDD8; box-shadow: var(--shadow); }
+  .sheet-p::after { /* 和紙のすき目(版の上にも) */
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .16; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 1.6 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+  .sheet-p svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ly { opacity: 0; clip-path: inset(0 0 100% 0); }
+  .ly.on { opacity: 1; clip-path: inset(0 0 0 0); transition: clip-path 1s cubic-bezier(.5,.1,.3,1), opacity .2s, transform .6s ease-out .9s; }
+  .ly.on.shift { transform: translate(2px, -1px); }
+  .ly.on.set { transform: none; }
+  .plates { display: flex; justify-content: center; gap: 6px 16px; flex-wrap: wrap; font-size: .82rem; color: var(--ink-3); margin: 0 0 14px; padding: 0; list-style: none; }
+  .plates li::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1.5px solid var(--ink-3); }
+  .plates li.on { color: var(--ink); }
+  .plates li.on::before { background: var(--dot); border-color: var(--dot); box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 2.5px var(--ink-3); }
+  .done-msg { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; min-height: 1.6em; margin: 0 0 8px; }
+  .skip { font-size: .86rem; }
+  /* 見本で止めて見るとき(#hold)と、動きを減らす設定では、版を一度に置く */
+  .still .ly, .still .ly.on { transition: none; clip-path: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .ly { clip-path: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="site-h">
+    <div class="wrap">
+      <span class="logo"><span class="seal" aria-hidden="true">沼</span>AI沼診断</span>
+      <span class="modetag only-web">公開版</span><span class="modetag only-local">手元版 /numa</span>
+      <button class="themebtn" id="themeBtn" type="button" style="margin-left:auto">☀ 昼の和紙</button>
+    </div>
+  </header>
+  <main class="stage">
+    <div class="stage-in" role="status" aria-live="polite">
+      <h1>刷っています</h1>
+      <p class="phase" id="phase">ログを読んで、集計しています(<span class="only-web">このブラウザの中だけで</span><span class="only-local">このパソコンの中だけで</span>)</p>
+      <div class="sheet-p" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <defs>
+            <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+              <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5" result="n"/>
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+              <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="2" result="n2"/>
+              <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.6 0 0 0 1.75" result="m"/>
+              <feComposite in="d" in2="m" operator="in"/>
+            </filter>
+          </defs>
+          <!-- 1 藍版:水と夜空、枠 -->
+          <g class="ly" id="ly1" filter="url(#ink)">
+            <rect x="26" y="26" width="348" height="348" fill="#22304A"/>
+            <path d="M26 150 C90 138 140 160 200 150 S320 140 374 152 L374 26 L26 26 Z" fill="#3C5378"/>
+          </g>
+          <!-- 2 苔版:岸と水草・蒲 -->
+          <g class="ly" id="ly2" filter="url(#ink)" fill="#6E7848">
+            <path d="M26 374 L26 318 C80 300 130 330 200 322 C270 314 320 296 374 306 L374 374 Z"/>
+            <g fill="none" stroke="#6E7848" stroke-width="5" stroke-linecap="round">
+              <path d="M52 330 C56 260 48 220 62 160"/><path d="M70 330 C72 270 80 230 96 190"/><path d="M40 330 C38 290 30 260 36 220"/>
+              <path d="M338 320 C330 260 340 220 326 170"/><path d="M354 318 C352 270 360 240 352 200"/>
+            </g>
+            <rect x="58" y="150" width="9" height="34" rx="4.5"/><rect x="322" y="160" width="9" height="34" rx="4.5"/>
+          </g>
+          <!-- 3 黄土版:月明かりと砂 -->
+          <g class="ly" id="ly3" filter="url(#ink)">
+            <path d="M252 26 L284 26 L236 250 L214 250 Z" fill="#D8A850" opacity=".18"/>
+            <path d="M160 26 L176 26 L146 220 L136 220 Z" fill="#D8A850" opacity=".14"/>
+            <circle cx="300" cy="80" r="26" fill="#D8A850"/>
+            <path d="M120 352 C170 340 240 346 290 352 C250 362 170 364 120 352 Z" fill="#C09048"/>
+          </g>
+          <!-- 4 白版:流水紋 -->
+          <g class="ly" id="ly4" filter="url(#ink)" fill="none" stroke="#F0EDD8" stroke-width="3.4" stroke-linecap="round">
+            <path d="M60 196 c22 -16 50 -6 50 12 c0 14 -18 16 -23 7 c-3 -7 3 -11 9 -8"/>
+            <path d="M110 230 C150 214 180 244 220 232 S290 220 330 232"/>
+            <path d="M90 262 C130 250 160 276 200 266 S270 254 310 264" opacity=".8"/>
+            <path d="M226 180 c18 -12 40 -4 40 10 c0 10 -14 12 -18 6"/>
+            <path d="M150 300 C180 292 200 306 230 300" opacity=".7"/>
+          </g>
+          <rect x="22" y="22" width="356" height="356" fill="none" stroke="#22304A" stroke-width="4" filter="url(#kasure)" class="ly" id="ly5"/>
+        </svg>
+      </div>
+      <ol class="plates" aria-label="刷りの版">
+        <li id="pl1" style="--dot:#22304A">藍版</li>
+        <li id="pl2" style="--dot:#6E7848">苔版</li>
+        <li id="pl3" style="--dot:#C09048">黄土版</li>
+        <li id="pl4" style="--dot:#B9BCC6">白版</li>
+      </ol>
+      <p class="done-msg" id="doneMsg"></p>
+      <a class="linkbtn skip" href="result.html#s1" id="skip">結果へ進む</a>
+    </div>
+  </main>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // opening.html#hold=2 → 2版目で止める / #hold → 刷り上がりで止める(見本用)
+  const h = location.hash.slice(1), m = h.match(/hold(?:=(\d))?/);
+  const holdAt = m ? (m[1] ? +m[1] : 5) : null;
+  if (holdAt != null) document.documentElement.classList.add("still");
+  const PH = ["藍版を刷っています…", "苔版を刷っています…", "黄土版を刷っています…", "白版を刷っています…"];
+  const step = reduce ? 500 : 1100;
+  const t0 = reduce ? 100 : 500;
+  function put(i) {
+    const ly = $("#ly" + i); ly.classList.add("on", "shift");
+    setTimeout(() => ly.classList.add("set"), 50);
+    if (i <= 4) { $("#pl" + i).classList.add("on"); $("#phase").textContent = PH[i - 1]; }
+  }
+  const last = holdAt != null ? Math.min(holdAt, 5) : 5;
+  for (let i = 1; i <= last; i++) setTimeout(() => put(i), t0 + step * (i - 1));
+  if (last === 5) setTimeout(() => {
+    $("#phase").textContent = "集計が終わりました";
+    $("#doneMsg").textContent = "刷り上がりました";
+    if (holdAt == null) setTimeout(() => { location.href = $("#skip").href; }, reduce ? 600 : 1200);
+  }, t0 + step * 4 + 200);
+});
+</script>
+</body>
+</html>

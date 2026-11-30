@@ -1,0 +1,1281 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>診断結果(見本)— AI沼診断</title>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<style>
+  main.wrap { width: min(980px, 100% - 32px); }
+  [data-stage="1"] .s2, [data-stage="2"] .s1 { display: none !important; }
+
+  /* モック切り替え */
+  .mockbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: .84rem; color: var(--ink-3); padding: 6px 0 0; }
+  .mockbar .sep { opacity: .5; }
+  .localtag { font-size: .8rem; color: var(--ink-3); }
+  .localtag::before { content: "● "; color: var(--moss); }
+
+  .notice { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 26px; padding: 12px 16px; font-size: .9rem; color: var(--ink-2); }
+  .notice b { color: var(--ink); }
+  .notice button { margin-left: auto; font: inherit; background: none; border: 0; color: var(--ink-3); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 2px 6px; }
+
+  /* ---- ヒーロー ---- */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(20px, 4.5vw, 52px); align-items: center; margin-bottom: 30px; }
+  .hero .print { transform: rotate(-1.2deg); }
+  .hero h1 { font-size: clamp(2.4rem, 7vw, 3.9rem); margin: 4px 0 2px; letter-spacing: .1em; }
+  .hero h1 .soak { display: inline-block; font-size: .36em; letter-spacing: .1em; vertical-align: middle; line-height: 1.6; margin-left: .5em; padding: .15em .7em; border: 1.5px solid var(--ink-2); border-radius: 999px; color: var(--ink-2); white-space: nowrap; }
+  .hero .sub { font-family: var(--serif); font-size: clamp(1.15rem, 2.6vw, 1.45rem); font-weight: 700; color: var(--moss); margin: 0 0 14px; letter-spacing: .1em; }
+  .hero .catch { font-family: var(--serif); font-size: clamp(1.1rem, 2.4vw, 1.35rem); padding: 12px 0 12px 18px; border-left: 3px solid var(--ochre-hi); margin: 0 0 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip { font-size: .84rem; border: 1.5px solid color-mix(in srgb, var(--ink-3) 80%, transparent); border-radius: 999px; padding: 1px 12px; color: var(--ink-2); }
+  .chip.code { font-family: var(--mono); letter-spacing: .14em; color: var(--ink); border-color: var(--ink); }
+  .chip.code .q { color: var(--seal); font-weight: 700; }
+  .chip.kisui { border-style: dashed; border-color: var(--water); color: var(--ink); }
+  .observe { font-size: .86rem; color: var(--ink-3); margin: 0; }
+  .stars { color: var(--ochre); letter-spacing: .08em; font-size: 1.02em; }
+
+  /* 段階1:候補の2枚 */
+  .pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  .pair figure { margin: 0; text-align: center; }
+  .pair .print { transform: rotate(-2deg); }
+  .pair figure + .ka + figure .print { transform: rotate(2deg); }
+  .pair figcaption { margin-top: 10px; font-family: var(--serif); font-weight: 700; font-size: 1.1rem; }
+  .pair figcaption small { display: block; font-family: var(--sans); font-weight: 400; font-size: .78rem; color: var(--ink-3); }
+  .pair .ka { font-family: var(--serif); font-size: 1.6rem; color: var(--ink-3); }
+  .hint { background: color-mix(in srgb, var(--ochre-hi) 16%, transparent); padding: 10px 14px; border-radius: 2px; font-size: .94rem; margin: 0 0 14px; }
+  .hero .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* ---- 解説 ---- */
+  .hitokoto { display: grid; grid-template-columns: 84px 1fr; gap: 16px; align-items: center; margin-bottom: 16px; }
+  .hitokoto img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; object-position: 50% 60%; object-fit: cover; box-shadow: var(--shadow); }
+  .hitokoto p { margin: 0; font-family: var(--serif); font-size: 1.12rem; line-height: 1.8; }
+  .gen { font-size: .78rem; color: var(--ink-3); display: inline-block; border: 1px dashed var(--ink-3); padding: 0 8px; border-radius: 2px; margin-bottom: 8px; }
+  .prose p { text-indent: 1em; }
+  .dummy { color: var(--seal); font-size: .82em; }
+
+  /* ---- 4軸スペクトラム ---- */
+  .axrow { padding: 16px 0 14px; border-bottom: 1px dashed color-mix(in srgb, var(--ink-3) 55%, transparent); }
+  .axrow:last-of-type { border-bottom: 0; }
+  .axhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; margin-bottom: 4px; }
+  .axhead .nm { font-family: var(--serif); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+  .axhead .sw { width: 10px; height: 18px; border-radius: 2px; background: var(--c); filter: url(#kasure); }
+  .axhead .st { font-size: .84rem; color: var(--ink-3); }
+  .axline { display: grid; grid-template-columns: 6.2em 1fr 6.2em; gap: 10px; align-items: center; }
+  .pole { font-family: var(--serif); line-height: 1.3; color: var(--ink-3); }
+  .pole b { display: block; font-size: 1.02rem; }
+  .pole small { font-family: var(--mono); }
+  .pole.r { text-align: right; }
+  .pole.on { color: var(--ink); }
+  .track { position: relative; height: 36px; }
+  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--line); opacity: .45; filter: url(#kasure); }
+  .track .mid { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 1.5px; background: var(--ink-3); }
+  .track .fill { position: absolute; top: 50%; height: 8px; margin-top: -4px; background: var(--c); }
+  .track .fill.l { border-radius: 4px 0 0 4px; }
+  .track .fill.r { border-radius: 0 4px 4px 0; }
+  .track .dot { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--c); border: 3px solid var(--paper); box-shadow: 0 0 0 1.5px var(--c); cursor: help; }
+  .track .dot:focus-visible { outline-offset: 2px; }
+  .track .kisui { position: absolute; left: 40%; width: 20%; top: 3px; bottom: 3px; border-radius: 3px;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--water) 32%, transparent) 0 2px, transparent 2px 6px);
+    border: 1px dashed color-mix(in srgb, var(--water) 70%, transparent); }
+  .track.pending::before { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px); opacity: .4; }
+  .track .q { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; color: var(--seal); background: var(--paper); border: 1.5px dashed var(--seal); }
+  .axfoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: .84rem; color: var(--ink-2); margin-top: 2px; padding: 0 7.2em; }
+  .axfoot .k { color: var(--ink); }
+  .tip { position: absolute; z-index: 20; pointer-events: none; background: var(--line); color: var(--paper); font-size: .8rem; line-height: 1.5; padding: 6px 10px; border-radius: 3px; white-space: nowrap; transform: translate(-50%, calc(-100% - 14px)); opacity: 0; transition: opacity .12s; }
+  .tip.on { opacity: 1; }
+  details.tbl { margin-top: 12px; font-size: .88rem; }
+  details summary { cursor: pointer; color: var(--ink-2); }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 40%, transparent); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---- 浸かり具合:量水標 ---- */
+  .soak { display: grid; grid-template-columns: 150px 1fr; gap: 26px; align-items: center; }
+  .gauge { width: 150px; height: 220px; }
+  .soak-steps { list-style: none; padding: 0; margin: 0 0 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .soak-steps li { padding: 4px 14px; border: 1.5px solid color-mix(in srgb, var(--ink-3) 60%, transparent); border-radius: 2px; font-family: var(--serif); color: var(--ink-3); }
+  .soak-steps li.on { background: var(--water); color: var(--paper); border-color: var(--water); font-weight: 700; }
+  .soak-steps small { font-family: var(--sans); margin-left: 6px; font-size: .74rem; }
+  .soak .nums { font-size: .93rem; color: var(--ink-2); }
+  .soak .nums b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .gauge .wv { animation: drift 7s linear infinite; }
+  @keyframes drift { to { transform: translateX(-40px); } }
+
+  /* ---- 称号 ---- */
+  .titles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .ttl { padding: 18px 16px 14px; text-align: center; }
+  .ttl .t { display: inline-block; font-family: var(--serif); font-weight: 700; font-size: 1.12rem; color: var(--seal); border: 2px solid var(--seal); padding: 4px 12px; border-radius: 3px; letter-spacing: .08em; filter: url(#kasure); transform: rotate(-2deg); }
+  .ttl:nth-child(2) .t { transform: rotate(1.5deg); }
+  .ttl .cond { font-size: .84rem; color: var(--ink-2); margin-top: 10px; }
+
+  /* ---- 統計(帳面) ---- */
+  .ledger { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-top: 1.5px solid var(--line); }
+  .ledger > div { padding: 10px 12px 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 45%, transparent); }
+  .ledger .k { font-size: .8rem; color: var(--ink-3); }
+  .ledger .v { font-family: var(--serif); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .ledger .v small { font-family: var(--sans); font-weight: 400; font-size: .74rem; color: var(--ink-3); margin-left: 3px; }
+  .ledger .priv .k::after { content: "画面のみ"; margin-left: 6px; font-size: .9em; border: 1px dashed var(--ink-3); padding: 0 5px; border-radius: 2px; }
+
+  /* ---- 段階1 CTA ---- */
+  .cta { text-align: center; padding: clamp(22px, 4vw, 34px); }
+  .cta h2 { font-size: clamp(1.25rem, 3vw, 1.55rem); margin: 0 0 8px; }
+  .cta .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 14px 0 8px; }
+
+  /* ---- 相性 ---- */
+  .match { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .mcard { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 14px; text-decoration: none; }
+  .mcard img { width: 96px; height: 96px; }
+  .mcard .lab { font-size: .78rem; color: var(--ink-3); letter-spacing: .12em; }
+  .mcard .nm { font-family: var(--serif); font-weight: 700; font-size: 1.15rem; }
+  .mcard .why { font-size: .86rem; color: var(--ink-2); }
+
+  .roam { display: grid; grid-template-columns: auto 160px 1fr; gap: 12px; align-items: center; font-size: .9rem; margin: 14px 0; }
+  .roam .bar { height: 8px; background: color-mix(in srgb, var(--ink-3) 25%, transparent); border-radius: 4px; overflow: hidden; }
+  .roam .bar span { display: block; height: 100%; width: 21%; background: var(--water); border-radius: 0 4px 4px 0; }
+  .again { display: flex; gap: 14px; align-items: center; padding: 12px 16px; background: color-mix(in srgb, var(--moss) 13%, transparent); border-radius: 2px; font-size: .92rem; }
+  .again .cal { flex: none; text-align: center; font-family: var(--serif); line-height: 1.1; border: 1.5px solid var(--ink-2); padding: 4px 10px; border-radius: 2px; }
+  .again .cal b { display: block; font-size: 1.4rem; }
+  .footlinks { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; font-size: .88rem; }
+  /* ---- 使い方の変遷 ---- */
+  .hen-sum { margin-bottom: 26px; }
+  .hen-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .hen-top .stamp { font-size: 1.1rem; }
+  .hen-lead { margin: 0; font-family: var(--serif); font-weight: 700; font-size: clamp(1.15rem, 3vw, 1.45rem); line-height: 1.55; }
+  .hen-lead small { display: block; font-family: var(--sans); font-weight: 400; font-size: .8rem; color: var(--ink-3); }
+  .br-sp { display: none; }
+  .hen-badges { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .hen-badges li { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; padding: 2px 12px 2px 10px; border-radius: 999px; border: 1.5px dashed color-mix(in srgb, var(--ink-3) 80%, transparent); color: var(--ink-2); }
+  .hen-badges li .sw { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+  .hen-badges li .k { font-size: .78em; color: var(--ink-3); letter-spacing: .1em; }
+  .hen-badges li.chg { border-style: solid; border-color: var(--ink); color: var(--ink); font-weight: 700; }
+  .hen-badges li.chg .k { color: var(--ink); }
+  .hen-claude { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; margin-top: 14px; padding-top: 14px; border-top: 1px dashed color-mix(in srgb, var(--ink-3) 55%, transparent); }
+  .hen-claude img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+  .hen-claude p { margin: 0; font-family: var(--serif); }
+  .hen-claude .gen { font-family: var(--sans); }
+  .hen-block { margin: 0 0 30px; }
+  .hen-h { font-size: 1.12rem; margin: 0 0 12px; }
+  .hen-h small { display: block; font-family: var(--sans); font-weight: 400; font-size: .78rem; color: var(--ink-3); letter-spacing: .02em; margin-top: 2px; }
+  .hen-h2row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .hen-h2row .hen-h { margin: 0; }
+  .mini-toggle { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* small multiples */
+  .sm { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .panel { padding: 12px 12px 6px; background: color-mix(in srgb, var(--paper-2) 60%, transparent); }
+  .panel-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .panel-h .nm { font-family: var(--serif); font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
+  .panel-h .sw { width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+  .panel-h .vd { font-size: .76rem; color: var(--ink-3); border: 1px dashed currentColor; border-radius: 999px; padding: 0 8px; }
+  .panel-h .vd.chg { color: var(--ink); border-style: solid; font-weight: 700; }
+  .panel svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .panel svg text { font-family: var(--sans); }
+  .panel .hit { fill: transparent; cursor: crosshair; }
+  .panel .cross { stroke: var(--ink-3); stroke-width: 1; opacity: 0; }
+  .panel .cross.on { opacity: 1; }
+  .panel .line { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .panel .band { fill: var(--c); opacity: .14; }
+  .panel.pending .ph { display: grid; place-items: center; text-align: center; min-height: 150px; color: var(--ink-3); font-size: .88rem; border: 1px dashed color-mix(in srgb, var(--ink-3) 60%, transparent); margin: 8px 0; padding: 10px; }
+  .vd.chg, .hen-badges li.chg .k { font-family: "Segoe UI Symbol", var(--sans); }
+  #henTip { white-space: normal; width: max-content; max-width: 240px; }
+  .marks { list-style: none; padding: 4px 2px; margin: 0; display: grid; gap: 10px; align-content: center; font-size: .88rem; }
+  .marks li { display: grid; grid-template-columns: auto 3.4em 1fr; gap: 10px; align-items: baseline; }
+  .marks .sl { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; font-family: var(--serif); font-weight: 700; font-size: .85rem; color: var(--seal); border: 1.5px solid var(--seal); border-radius: 3px; }
+  .marks .dt { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .marks .mv { display: block; color: var(--ink-2); font-size: .86rem; }
+
+  /* 道のり(川の流れ) */
+  .road { list-style: none; padding: 0; margin: 0; position: relative; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: start; gap: 0 4px; }
+  .road::before { content: ""; position: absolute; left: 6%; right: 6%; top: 44px; height: 34px; background: var(--water); opacity: .4; -webkit-mask: var(--ryusui) repeat-x 0 50% / 150px 34px; mask: var(--ryusui) repeat-x 0 50% / 150px 34px; }
+  .road .stop { position: relative; text-align: center; font-size: .86rem; }
+  .road .th { display: block; width: 104px; margin: 0 auto 8px; position: relative; }
+  .road .th .print { transform: rotate(-1.5deg); }
+  .road .stop:nth-child(4n+3) .th .print { transform: rotate(1.5deg); }
+  .road .ago { display: block; color: var(--ink-3); font-size: .78rem; }
+  .road .nm { display: block; font-family: var(--serif); font-weight: 700; font-size: 1.02rem; }
+  .road .cd { font-family: var(--mono); letter-spacing: .12em; color: var(--ink-2); }
+  .road .cd u { text-decoration: none; border-bottom: 2px solid var(--seal); color: var(--ink); font-weight: 700; }
+  .road .ref .th .print { opacity: .72; filter: saturate(.6); outline: 2px dashed var(--ink-3); outline-offset: 3px; box-shadow: none; }
+  .road .reftag { display: inline-block; font-size: .72rem; border: 1px dashed var(--ink-3); border-radius: 2px; padding: 0 6px; color: var(--ink-3); margin-top: 3px; }
+  .road .now .th .print { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .road .now .ago { color: var(--ink); font-weight: 700; }
+  .road .pair2 { display: flex; gap: 6px; }
+  .road .pair2 .print { width: 50%; }
+  .road .via { align-self: start; margin-top: 30px; width: 84px; text-align: center; font-size: .76rem; color: var(--ink-2); line-height: 1.45; position: relative; z-index: 1; }
+  .road .via .ar { display: block; font-size: 1.2rem; color: var(--ink-3); line-height: 1; }
+  .road .via .tx { background: var(--paper); padding: 0 3px; }
+  .road .via.dash .ar { opacity: .6; }
+  .road .ghost .th { aspect-ratio: 1; border: 2px dashed color-mix(in srgb, var(--ink-3) 70%, transparent); display: grid; place-items: center; color: var(--ink-3); font-family: var(--serif); font-size: 1.4rem; background: color-mix(in srgb, var(--paper) 70%, transparent); }
+  .road.first { grid-template-columns: auto auto auto 1fr; justify-content: start; gap: 0 14px; }
+  .road.first::before { right: auto; width: 50%; }
+  .road.first .via { width: auto; max-width: 240px; margin-top: 28px; font-size: .88rem; text-align: left; }
+
+  .ruler { font-size: .86rem; color: var(--ink-2); margin: 0 0 14px; }
+  .cmp-box { margin-top: 22px; padding: 14px 16px; }
+  .cmp-h { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .cmp-l { font-family: var(--serif); font-weight: 700; }
+  .cmp-sum { margin: 10px 0 6px; font-family: var(--serif); font-weight: 700; }
+  .cmp-sum small { font-family: var(--sans); font-weight: 400; color: var(--ink-3); }
+  .cmp-rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  .cmp-rows li { display: grid; grid-template-columns: 8.5em 6.4em 1fr; gap: 10px; align-items: baseline; font-size: .9rem; padding: 4px 0; border-bottom: 1px dashed color-mix(in srgb, var(--ink-3) 40%, transparent); }
+  .cmp-rows li:last-child { border-bottom: 0; }
+  .cmp-rows .ax { display: inline-flex; gap: 6px; align-items: center; }
+  .cmp-rows .ax i { width: 12px; height: 3px; border-radius: 2px; background: var(--c); }
+  .vb { font-size: .76rem; text-align: center; border-radius: 999px; padding: 0 6px; border: 1px dashed var(--ink-3); color: var(--ink-3); white-space: nowrap; }
+  .vb.chg { border-style: solid; border-color: var(--ink); color: var(--ink); font-weight: 700; font-family: "Segoe UI Symbol", var(--sans); }
+  .vb.ref { border-style: dotted; border-color: var(--ochre); color: var(--ochre); }
+  .road .gap .th { aspect-ratio: 1; display: grid; place-items: center; text-align: center; font-size: .78rem; color: var(--ink-3); border: 2px dashed color-mix(in srgb, var(--ink-3) 60%, transparent); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-3) 16%, transparent) 0 2px, transparent 2px 7px); }
+  .road .gap .nm { color: var(--ink-3); }
+  .panel .gapband { fill: url(#gapHatch); }
+  @media (max-width: 560px) {
+    .cmp-rows li { grid-template-columns: 1fr auto; }
+    .cmp-rows li > span:last-child { grid-column: 1 / -1; }
+  }
+  /* 自分のタイプの情景 */
+  .about { padding: 16px 18px 10px; margin-top: 16px; }
+  .about h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  .about dl { margin: 0; }
+  .about dt { font-size: .76rem; letter-spacing: .2em; color: var(--ink-3); margin-top: 8px; }
+  .about dd { margin: 2px 0 0; font-size: .94rem; }
+  .about .voice { display: flex; flex-wrap: wrap; gap: 6px; }
+  .about .voice span { font-family: var(--serif); background: color-mix(in srgb, var(--ochre-hi) 18%, transparent); padding: 0 10px; border-radius: 2px; }
+
+  @media (max-width: 760px) {
+    .road, .road.first { grid-template-columns: 1fr; gap: 0; }
+    .road::before, .road.first::before { left: 29px; right: auto; top: 16px; bottom: 16px; width: 34px; height: auto; -webkit-mask: none; mask: none; opacity: .16; border-radius: 17px; }
+    .road .stop { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; text-align: left; }
+    .road .th { width: 92px; margin: 0; }
+    .road .via, .road.first .via { width: auto; max-width: none; margin: 4px 0; padding-left: 106px; text-align: left; display: flex; gap: 8px; align-items: center; }
+    .road .via .ar { transform: rotate(90deg); }
+    .br-sp { display: inline; }
+  }
+
+  .numa-steps { text-align: left; max-width: 560px; margin: 12px auto; padding-left: 1.3em; font-size: .94rem; }
+  .numa-steps li { margin-bottom: 6px; }
+  .cmd { display: flex; padding: 8px 12px; background: var(--line); color: var(--paper); border-radius: 3px; margin: 6px 0 2px; }
+  .cmd code { overflow: auto; white-space: nowrap; }
+  .export { display: flex; gap: 14px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 16px; margin-top: 12px; }
+  .export .note { margin: 4px 0 0; }
+  .export > div { flex: 1 1 320px; }
+  .export > .btn { flex: none; }
+  /* ---- 結果カード ---- */
+  .cardframe { box-shadow: var(--shadow); line-height: 0; }
+  .cardframe svg { width: 100%; height: auto; display: block; }
+  .cardopts { display: grid; gap: 10px; margin: 16px 0; font-size: .9rem; }
+  .cardopts .grp { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .cardopts .grp > span:first-child { width: 6.5em; color: var(--ink-3); font-size: .84rem; }
+  .cardopts label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .share { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
+  .cmp { display: flex; gap: 8px; margin: 8px 0; }
+  .cmp input { flex: 1; min-width: 0; font: inherit; font-family: var(--mono); font-size: .84rem; padding: 8px 10px; color: var(--ink); background: var(--paper-2); border: 1.5px solid var(--ink-3); border-radius: 2px; }
+  .postprev { font-size: .88rem; padding: 10px 14px; background: var(--paper-2); border-left: 3px solid var(--ink-3); margin: 8px 0; }
+
+  /* 比較 */
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; text-align: center; }
+  .vs .print { max-width: 200px; margin: 0 auto 8px; }
+  .vs b { font-family: var(--serif); font-size: 1.15rem; }
+  .vs .mid { font-family: var(--serif); }
+  .vs .mid .rel { font-size: 1.3rem; font-weight: 700; color: var(--seal); display: block; }
+
+  /* ---- 送信プレビュー ---- */
+  .dlg-h { padding: 22px 24px 8px; }
+  .dlg-h h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  .dlg-h p { margin: 0; font-size: .88rem; color: var(--ink-2); }
+  .dlg-b { padding: 8px 24px 6px; overflow: auto; }
+  .sumgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; border-top: 1.5px solid var(--line); margin-bottom: 14px; }
+  .sumgrid > div { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 45%, transparent); }
+  .sumgrid .wide { grid-column: 1 / -1; }
+  .sumgrid .k { font-size: .78rem; color: var(--ink-3); }
+  .sumgrid .v { font-weight: 700; }
+  .sumgrid .v small { display: block; font-weight: 400; color: var(--ink-2); font-size: .8rem; }
+  .warn { padding: 12px 14px; background: color-mix(in srgb, var(--ochre-hi) 15%, transparent); font-size: .9rem; margin-bottom: 12px; }
+  .sus { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; align-items: center; }
+  .sus mark { background: var(--mark); color: var(--ink); padding: 0 6px; }
+  .dlg-b details { margin: 8px 0; font-size: .9rem; }
+  .dlg-b details label { display: block; margin: 4px 0; }
+  pre.full { white-space: pre-wrap; font-family: var(--mono); font-size: .8rem; background: var(--paper-2); padding: 10px 12px; max-height: 200px; overflow: auto; }
+  pre.full .m { background: color-mix(in srgb, var(--water) 25%, transparent); }
+  .consent { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin: 12px 0 6px; border: 1.5px solid var(--line); font-size: .92rem; cursor: pointer; }
+  .consent input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: var(--line); }
+  .dlg-f { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 12px 24px 20px; }
+  #dlg[open] { display: flex; flex-direction: column; }
+
+  /* ---- 待ち演出:版を重ねる ---- */
+  .wait { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; color: #ECE7CF; background: #121829; overflow: auto; }
+  .wait[hidden] { display: none; }
+  .wait::before { content: ""; position: absolute; inset: 0; opacity: .5; background: radial-gradient(60% 50% at 50% 40%, rgba(216,168,80,.12), transparent 70%); }
+  .wait-in { position: relative; width: min(460px, 100%); text-align: center; }
+  .wait h2 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: .2em; }
+  .wait .phase { font-size: .9rem; color: #B9BCC6; min-height: 1.6em; }
+  .plate { width: 220px; height: 220px; margin: 18px auto; background: #F0EDD8; padding: 12px; box-shadow: 0 20px 40px -18px rgba(0,0,0,.9); }
+  .plate svg { width: 100%; height: 100%; display: block; }
+  .plate .ly { opacity: 0; transition: opacity .9s ease; }
+  .plate .ly.on { opacity: 1; }
+  .plates { display: flex; justify-content: center; gap: 14px; font-size: .78rem; color: #959AA6; margin-bottom: 12px; }
+  .plates span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; border: 1.5px solid currentColor; vertical-align: -1px; }
+  .plates span.on { color: #ECE7CF; }
+  .plates span.on::before { background: currentColor; }
+  .caught { list-style: none; padding: 0; margin: 0 auto 16px; text-align: left; width: min(320px, 100%); font-size: .92rem; min-height: 9.6em; }
+  .caught li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed rgba(201,195,166,.3); padding: 3px 0; animation: fadein .5s ease; }
+  .caught li b { font-family: var(--serif); color: #E2B866; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } }
+  .wait .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .wait .btn { color: #ECE7CF; --b: #C9C3A6; }
+  .wait .btn:hover { color: #ECE7CF; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero > .print { max-width: 340px; width: 100%; margin: 0 auto; }
+    .titles, .match { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .axline { grid-template-columns: 4.4em 1fr 4.4em; gap: 6px; }
+    .pole b { font-size: .9rem; }
+    .axfoot { padding: 0; }
+    .soak { grid-template-columns: 96px 1fr; gap: 14px; }
+    .gauge { width: 96px; height: 150px; }
+    .sumgrid { grid-template-columns: 1fr; }
+    .roam { grid-template-columns: auto 1fr; }
+    .roam > span:last-child { grid-column: 1 / -1; }
+    .mcard { grid-template-columns: 72px 1fr; }
+    .mcard img { width: 72px; height: 72px; }
+    .dlg-h, .dlg-b, .dlg-f { padding-left: 16px; padding-right: 16px; }
+    .vs { grid-template-columns: 1fr 1fr; }
+    .vs .mid { grid-column: 1 / -1; order: 3; }
+  }
+</style>
+</head>
+<body data-stage="1">
+<div class="page">
+  <header class="site-h">
+    <div class="wrap">
+      <a class="logo" href="index.html"><span class="seal" aria-hidden="true">沼</span>AI沼診断</a>
+      <span class="modetag only-web">公開版</span><span class="modetag only-local">手元版 /numa</span>
+      <nav class="site-nav" aria-label="サイト内">
+        <a href="index.html">はじめに</a>
+        <a href="start.html">診断する</a>
+        <a href="result.html" aria-current="page">結果(見本)</a>
+      </nav>
+      <a class="setbtn" href="settings.html">⚙ 設定</a>
+      <button class="themebtn" id="themeBtn" type="button">☀ 昼の和紙</button>
+    </div>
+    <div class="wrap mockbar" role="group" aria-label="モックの表示切り替え">
+      <span>見本の切り替え:</span>
+      <button class="chipbtn" type="button" data-goto="1" aria-pressed="true">段階1(③未確定)</button>
+      <button class="chipbtn only-local" type="button" data-goto="2" aria-pressed="false">段階2(確定)</button>
+      <a class="chipbtn only-web" data-mode-switch="local" data-keep href="#">段階2は手元版で →</a>
+      <span class="sep">|</span>
+      <span class="localtag only-local">127.0.0.1 でローカル動作中</span>
+      <span class="localtag only-web">このブラウザの中だけで集計しました</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice ink-frame thin soft" id="notice" role="note">
+      <span><b>ログには業務のコードや会話が含まれます。</b>社内規程を確認してください。共有する前に、カードの内容を確かめてください。</span>
+      <button type="button" id="noticeClose" aria-label="注意を閉じる">×</button>
+    </div>
+
+    <!-- ===== 段階1 ヒーロー ===== -->
+    <section class="hero s1" aria-labelledby="h-s1">
+      <div class="pair">
+        <figure><span class="print"><img src="img/DRSW-s.jpg" alt="ナマズのカード" width="400" height="400"></span><figcaption>ナマズ型<small>③が制作なら</small></figcaption></figure>
+        <span class="ka" aria-hidden="true">か</span>
+        <figure><span class="print"><img src="img/DREW-s.jpg" alt="コイのカード" width="400" height="400"></span><figcaption>コイ型<small>③が相談なら</small></figcaption></figure>
+      </div>
+      <div>
+        <p class="kicker">段階1 — ③はまだ未確定</p>
+        <h1 id="h-s1" style="font-size:clamp(1.9rem,5.4vw,2.9rem)">ナマズ型<span style="font-size:.6em;color:var(--ink-3)"> か </span>コイ型</h1>
+        <div class="chips">
+          <span class="chip code">DR<span class="q">?</span>W</span>
+          <span class="chip">浸かり具合:頭まで</span>
+          <span class="chip">使い倒し型</span>
+          <span class="chip kisui">②が汽水域:トノサマガエル寄り</span>
+        </div>
+        <p class="hint">③「相談 ↔ 制作」を確定すると、<b>ナマズ型</b>か<b>コイ型</b>かが決まります。</p>
+        <p class="observe">1,236 発言を観測/観測精度 <span class="stars" aria-label="5段階中1">★☆☆☆☆</span>(②が汽水域のため)</p>
+        <div class="row">
+          <button class="btn btn-main only-local" type="button" data-open-preview>Claude で③を確定する</button>
+          <button class="btn only-local" type="button" data-local>ローカルのみで続ける</button>
+          <a class="btn only-web" href="#h-cta" data-keep>③を確定するには</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 段階2 ヒーロー ===== -->
+    <section class="hero s2" aria-labelledby="h-s2">
+      <span class="print"><img src="img/DRSW.jpg" alt="ナマズのカード。沼の底で小魚たちに囲まれ、どっしり構えるナマズ" width="1024" height="1024"></span>
+      <div>
+        <p class="kicker">あなたの AI 沼タイプは</p>
+        <h1 id="h-s2">ナマズ型<span class="soak">頭まで</span></h1>
+        <p class="sub">AI軍団の総帥</p>
+        <p class="catch">「動かずして、沼ごと動かす」</p>
+        <div class="chips">
+          <span class="chip code">DRSW</span>
+          <span class="chip">水中・湿地の住人</span>
+          <span class="chip">使い倒し型</span>
+          <span class="chip kisui">②が汽水域:トノサマガエル寄り</span>
+        </div>
+        <p class="observe">1,236 発言を観測/観測精度 <span class="stars" aria-label="5段階中1">★☆☆☆☆</span>(②が汽水域のため。軸ごとの★は下に)</p>
+      </div>
+    </section>
+
+    <!-- 比較リンクから開いたとき -->
+    <section class="sec ink-frame sheet" id="vsSec" hidden aria-labelledby="h-vs">
+      <h2 class="sec-h" id="h-vs">友達の結果と並べる<small>比較リンクから開きました</small></h2>
+      <div class="vs" id="vsBox"></div>
+    </section>
+
+    <!-- ===== 使い方の変遷(§8.5) ===== -->
+    <section class="sec hensen" id="hensen" aria-labelledby="h-hen">
+      <h2 class="sec-h" id="h-hen"><span class="no" aria-hidden="true">変</span>使い方の変遷<small>この30日と、これまでの診断</small></h2>
+      <div class="hen-sum ink-frame sheet">
+        <div class="hen-top">
+          <span class="stamp">覚醒</span>
+          <p class="hen-lead">この30日で、おまかせ度が上がり、<br class="br-sp">岸辺から水中へ。<small>水中に潜った+深く浸かった</small></p>
+        </div>
+        <ul class="hen-badges" id="henBadges" aria-label="軸ごとの動き"></ul>
+        <div class="hen-claude s2">
+          <img src="img/DRSW-s.jpg" alt="" width="56" height="56">
+          <p><span class="gen">Claude の一言(ダミー)— 画面だけ</span><br>MCP を入れた週から、沼の底に腰を据えはじめたようです。手綱をゆるめたのか、任せ方がうまくなったのか。来月の水位も楽しみです。</p>
+        </div>
+      </div>
+
+      <div class="hen-block">
+        <div class="hen-h2row">
+          <h3 class="hen-h" id="smTitle">この30日の推移<small>7日ごとの区間・帯は80%の幅・白抜きの点はデータが少ない区間・横線はタイプが切り替わる境界</small></h3>
+          <div class="mini-toggle" role="group" aria-label="推移の期間" id="rangeTg">
+            <button class="chipbtn" type="button" data-range="30" aria-pressed="true">この30日</button>
+            <button class="chipbtn" type="button" data-range="all" aria-pressed="false">蓄積の全期間(約4か月)</button>
+          </div>
+        </div>
+        <div class="sm" id="sm"><ol class="marks" id="marks" aria-label="きっかけの印"></ol><div class="tip" id="henTip" role="tooltip"></div></div>
+        <p class="note" id="smNote">※ 作業の中身(調査か実装か)が違うだけでも線は動きます。印は「この頃に何かあった」という目安で、原因とは限りません。</p>
+        <details class="tbl">
+          <summary>数値の表で見る</summary>
+          <div style="overflow-x:auto"><table id="henTable"></table></div>
+        </details>
+      </div>
+
+      <div class="hen-block">
+        <div class="hen-h2row">
+          <h3 class="hen-h">これまでの道のり<small>ためた集計値(本文なし)から、30日ごとの区切りと各診断の時点で</small></h3>
+          <div class="mini-toggle" role="group" aria-label="見本の切り替え:記録の蓄積">
+            <button class="chipbtn" type="button" data-hist="1" aria-pressed="true">蓄積あり</button>
+            <button class="chipbtn" type="button" data-hist="0" aria-pressed="false">初回(30日分だけ)</button>
+          </div>
+        </div>
+        <p class="ruler" id="ruler"><span class="st info">物差し</span> 同じ物差し(算出方法 v0.3・較正 2026-11)で、過去の分も測り直しています。測り直せない部分だけ「参考」と添えます。</p>
+        <ol class="road" id="road"></ol>
+        <div class="cmp-box ink-frame thin soft" id="cmpBox2">
+          <div class="cmp-h">
+            <span class="cmp-l">比べる相手</span>
+            <div class="mini-toggle" role="group" aria-label="比べる相手">
+              <button class="chipbtn" type="button" data-cmp="prev" aria-pressed="true">前回の診断(11/12)</button>
+              <button class="chipbtn" type="button" data-cmp="1m" aria-pressed="false">1か月前(10/27)</button>
+              <button class="chipbtn" type="button" data-cmp="3m" aria-pressed="false">3か月前(8/27)</button>
+            </div>
+          </div>
+          <p class="cmp-sum" id="cmpSum"></p>
+          <ul class="cmp-rows" id="cmpRows"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 段階2:ひとこと+解説 ===== -->
+    <section class="sec s2" aria-labelledby="h-desc">
+      <h2 class="sec-h" id="h-desc"><span class="no" aria-hidden="true">言</span>ナマズからひとこと</h2>
+      <div class="hitokoto">
+        <img src="img/DRSW-s.jpg" alt="" width="84" height="84">
+        <p>「やっといて」で沼が回る人。たまには底まで潜って、手下の仕事ぶりも見てあげてください。</p>
+      </div>
+      <span class="gen">Claude が書いた解説 — 画面だけ。カードには載りません</span>
+      <div class="prose">
+        <p><span class="dummy">【ダミー】</span>あなたは沼の底にどっしり構えて、ヒゲで水の揺れを感じ取るタイプ。指示は短く、細かい手順は AI にまかせます。それでも仕上がりを外さないのは、どこを任せてよいかの見極めが早いからです。</p>
+        <p><span class="dummy">【ダミー】</span>サブエージェントや MCP を手下のように従え、毎日たくさんのツールを動かしています。一方で、関わり方(②)は「放牧」と「伴走」の境目、汽水域。作業によっては、手綱を握る日もあるようです。</p>
+        <p><span class="dummy">【ダミー】</span>どちらに寄っても長所です。おまかせは決断の速さ、制作寄りは手を動かす推進力。沼が深くなりすぎたら、ときどき水面に上がって全体を見渡してみてください。</p>
+      </div>
+      <div class="about ink-frame thin soft">
+        <h3>ナマズという生き物</h3>
+        <dl>
+          <dt>情景</dt><dd>沼の底にどっしり構え、ヒゲで水の揺れを感じ取りながら、手下(サブエージェント)に仕事をさせる。自分は動かず、獲物が来たら一飲みで終わらせる。</dd>
+          <dt>鳴き声</dt><dd class="voice"><span>「やっといて」</span><span>「全部まとめて」</span><span>「終わったら呼んで」</span></dd>
+          <dt>愛される癖</dt><dd>おまかせなのに、仕上がりは外さない。ただ、沼が深すぎて、自分でも何が動いているか分からなくなる。</dd>
+        </dl>
+        <p class="note">鳴き声は作例です。あなたのログからの引用ではありません。</p>
+      </div>
+    </section>
+
+    <!-- ===== 4軸 ===== -->
+    <section class="sec" aria-labelledby="h-axes">
+      <h2 class="sec-h" id="h-axes"><span class="no" aria-hidden="true">四</span>4つの泳ぎ方<small>★ = 判定の安定度。点にふれると数値が出ます</small></h2>
+      <div class="ink-frame sheet" style="position:relative">
+        <div id="axes"></div>
+        <p class="note only-web" style="margin:8px 0 0">公開版では、④の「作り込み(K)」を選んだ .claude フォルダのユーザー設定だけで判定し、各プロジェクトの設定は見ません。そのぶん低めに出ることがあります。</p>
+        <div class="tip" id="tip" role="tooltip"></div>
+        <details class="tbl">
+          <summary>数値の表で見る</summary>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>軸</th><th>判定</th><th class="n">表示値</th><th class="n">件数</th><th class="n">反転率</th><th>★</th></tr></thead>
+              <tbody id="axTable"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===== 浸かり具合 ===== -->
+    <section class="sec" aria-labelledby="h-soak">
+      <h2 class="sec-h" id="h-soak"><span class="no" aria-hidden="true">湯</span>浸かり具合<small>量のものさし。タイプ判定には影響しません</small></h2>
+      <div class="soak">
+        <svg class="gauge" viewBox="0 0 150 220" role="img" aria-label="量水標:水位は「頭まで」">
+          <defs><clipPath id="wclip"><rect x="0" y="34" width="150" height="186"/></clipPath></defs>
+          <g clip-path="url(#wclip)">
+            <rect x="0" y="34" width="150" height="186" style="fill:var(--water)" opacity=".28"/>
+            <g class="wv" fill="none" style="stroke:var(--water)" stroke-width="1.6" opacity=".8">
+              <path d="M-10 40 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0"/>
+              <path d="M-10 78 c8 -6 18 -6 22 2 c3 6 -6 9 -9 4" />
+              <path d="M30 120 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" opacity=".6"/>
+              <path d="M80 160 c8 -6 18 -6 22 2 c3 6 -6 9 -9 4" />
+              <path d="M-10 196 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" opacity=".6"/>
+            </g>
+          </g>
+          <rect x="62" y="6" width="26" height="210" rx="2" style="fill:var(--paper);stroke:var(--line)" stroke-width="2" filter="url(#kasure)"/>
+          <g style="stroke:var(--line)" stroke-width="2">
+            <line x1="62" y1="160" x2="78" y2="160"/><line x1="62" y1="100" x2="78" y2="100"/><line x1="62" y1="44" x2="78" y2="44"/>
+          </g>
+          <g style="fill:var(--ink);font-family:var(--serif)" font-size="13" font-weight="700">
+            <text x="94" y="165">足湯</text><text x="94" y="105">肩まで</text><text x="94" y="49">頭まで</text>
+          </g>
+          <path d="M40 34 L56 34" style="stroke:var(--seal)" stroke-width="3"/>
+          <path d="M50 28 L58 34 L50 40 Z" style="fill:var(--seal)"/>
+        </svg>
+        <div>
+          <ol class="soak-steps" aria-label="浸かり具合の3段階">
+            <li>足湯<small>ちょい浸け</small></li>
+            <li>肩まで<small>ほどよく</small></li>
+            <li class="on" aria-current="true">頭まで<small>どっぷり</small></li>
+          </ol>
+          <p class="nums">1日あたり <b>47</b> 発言・観測 <b>34</b> 日のうち <b>26</b> 日使用・30日換算 <b>7,420</b> 回のツール実行。</p>
+          <p class="note">岸辺の住人にも、水中の住人にも使える「量」のものさしです。名前に添えて「ナマズ型(頭まで)」のように表示します。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 称号 ===== -->
+    <section class="sec" aria-labelledby="h-ttl">
+      <h2 class="sec-h" id="h-ttl"><span class="no" aria-hidden="true">印</span>称号<small>条件を満たしたものから最大3つ。カードには2つまで</small></h2>
+      <div class="titles">
+        <div class="ttl ink-frame thin soft"><span class="t">12日連続沼通い</span><div class="cond">12日連続で使った</div></div>
+        <div class="ttl ink-frame thin soft"><span class="t">最長4時間の死闘</span><div class="cond">1つのセッションが4時間続いた</div></div>
+        <div class="ttl ink-frame thin soft"><span class="t">「OK」の鬼</span><div class="cond">発言の28%が「OK」「続けて」などの承認だった</div></div>
+      </div>
+    </section>
+
+    <!-- ===== 統計 ===== -->
+    <section class="sec" aria-labelledby="h-stat">
+      <h2 class="sec-h" id="h-stat"><span class="no" aria-hidden="true">帳</span>沼のきろく<small>「画面のみ」はカードに載りません</small></h2>
+      <div class="ledger">
+        <div><div class="k">発言数</div><div class="v">1,236<small>件</small></div></div>
+        <div><div class="k">セッション</div><div class="v">48<small>回</small></div></div>
+        <div><div class="k">アクティブ日数</div><div class="v">26<small>日 / 34日</small></div></div>
+        <div><div class="k">ツール実行</div><div class="v">8,412<small>回</small></div></div>
+        <div><div class="k">最長セッション</div><div class="v">4<small>時間</small>12<small>分</small></div></div>
+        <div><div class="k">いちばん使ったツール</div><div class="v">Bash</div></div>
+        <div><div class="k">プロジェクト</div><div class="v">9<small>か所</small></div></div>
+        <div class="priv"><div class="k">深夜の発言</div><div class="v">31<small>%</small></div></div>
+        <div class="priv"><div class="k">追加/削除した行</div><div class="v">+12,840<small>/ −3,210</small></div></div>
+        <div class="priv"><div class="k">費用(API換算)</div><div class="v">$38.20</div></div>
+      </div>
+    </section>
+
+    <!-- ===== 段階1 CTA ===== -->
+    <section class="sec s1 cta ink-frame sheet only-web" aria-labelledby="h-cta">
+      <h2 id="h-cta">③を確定するには、手元版で</h2>
+      <p class="lead">③(相談/制作)は、発言の意図を Claude に分類してもらわないと決まりません。このページは通信できないため、Claude Code から開く手元版 <code>/numa</code> で確定します。</p>
+      <ol class="numa-steps">
+        <li>Claude Code で、プラグインを入れる(初回だけ)<div class="cmd"><code>/plugin install &lt;user&gt;/ai-numa</code></div><span class="note">※ 導入コマンドは仮のものです。Node.js が必要です。</span></li>
+        <li>Claude Code で <code>/numa</code> と打つ。ブラウザが開きます</li>
+        <li>送る中身と利用枠の消費を確かめてから、③を確定</li>
+      </ol>
+      <p class="note">このブラウザの記録は、設定の「書き出す」で保存したファイルを手元版で読み込むと、続きからつながります。<a href="index.html#h-numa">公開版と手元版のちがい</a></p>
+    </section>
+    <section class="sec s1 cta ink-frame sheet only-local" aria-labelledby="h-cta2">
+      <h2 id="h-cta2">③を確定して、一枚に刷り上げる</h2>
+      <p class="lead">マスク済みの発言の抜粋を、あなたの <code>claude</code> CLI に渡して分類します。送る前に、中身と利用枠の消費を確かめられます。</p>
+      <div class="row">
+        <button class="btn btn-main" type="button" data-open-preview>Claude で③を確定する</button>
+        <button class="btn" type="button" data-local>ローカルのみで続ける</button>
+      </div>
+      <p class="note">ローカルのみでも、①②④・浸かり具合・称号・統計・カードはそのまま使えます。</p>
+    </section>
+
+    <!-- ===== 段階2:相性 ===== -->
+    <section class="sec s2" aria-labelledby="h-match">
+      <h2 class="sec-h" id="h-match"><span class="no" aria-hidden="true">縁</span>相性<small>「相性が悪い」相手はいません</small></h2>
+      <div class="match">
+        <div class="mcard ink-frame thin soft"><img src="img/DCSW-s.jpg" alt="" width="96" height="96"><div><div class="lab">◎ 補い合う</div><div class="nm">トノサマガエル型</div><div class="why">②だけが逆。任せるあなたと、見守る相手で補い合う。</div></div></div>
+        <div class="mcard ink-frame thin soft"><img src="img/PREW-s.jpg" alt="" width="96" height="96"><div><div class="lab">刺激し合う</div><div class="nm">アメンボ型</div><div class="why">①と③が逆。違う視点をくれる相手。</div></div></div>
+      </div>
+    </section>
+
+    <!-- ===== 段階2:回遊度 ===== -->
+    <section class="sec s2" aria-labelledby="h-roam">
+      <h2 class="sec-h" id="h-roam"><span class="no" aria-hidden="true">遊</span>回遊度</h2>
+      <div class="roam"><span>回遊度</span><span class="bar" aria-hidden="true"><span></span></span><span>0.21 — どのセッションでも、泳ぎ方はわりと同じ</span></div>
+    </section>
+
+    <!-- ===== 記録と次の診断(両段階) ===== -->
+    <section class="sec" aria-labelledby="h-rec">
+      <h2 class="sec-h" id="h-rec"><span class="no" aria-hidden="true">録</span>記録と、次の診断</h2>
+      <div class="again"><span class="cal" aria-hidden="true">12月<b>27</b></span><span>ログは約30日で消えます。30日以内にもう一度実行すると、記録が途切れずにつながります。</span></div>
+      <div class="export ink-frame thin soft only-web">
+        <div>
+          <b>記録を書き出しておきましょう</b>
+          <p class="note">記録はこのブラウザの中にあります。ブラウザのデータを消すと失われ、別のブラウザや PC では続きになりません。最後に書き出した日:<b>11/12(15日前)</b></p>
+        </div>
+        <button class="btn sm btn-main" type="button" id="exportNow">記録を書き出す</button>
+      </div>
+      <div class="footlinks">
+        <button class="linkbtn s2" type="button" data-open-preview="review">送った内容をもう一度見る</button>
+        <a class="linkbtn" href="settings.html#store">蓄積の確認・削除・書き出し →</a>
+      </div>
+    </section>
+
+    <!-- ===== 結果カード ===== -->
+    <section class="sec" aria-labelledby="h-card">
+      <h2 class="sec-h" id="h-card"><span class="no" aria-hidden="true">札</span>結果カード<small>1200×630</small></h2>
+      <p class="lead">保存する前に、載せる称号と統計を選べます。★・費用・本文・パスはカードに載りません。昼/夜の切り替えで、カードの地も変わります。</p>
+      <div class="cardframe" id="cardFrame"></div>
+      <div class="cardopts">
+        <div class="grp" id="optTitles"><span>称号(2つまで)</span></div>
+        <div class="grp" id="optStats"><span>統計</span></div>
+        <div class="grp"><span>サイズ</span>
+          <button class="chipbtn" type="button" aria-pressed="true">1200×630</button>
+          <button class="chipbtn" type="button" aria-pressed="false" data-toast="1080×1080(正方形)は、絵を上・文字を下に組み替えて保存します(モックでは省略)">1080×1080</button>
+        </div>
+      </div>
+      <div class="share">
+        <button class="btn btn-main" type="button" id="savePng">PNG で保存</button>
+        <button class="btn" type="button" id="postX">投稿する</button>
+        <button class="btn" type="button" id="mkCmp">比較リンクをつくる</button>
+      </div>
+      <div class="postprev" id="postPrev" hidden></div>
+      <div class="cmp" id="cmpBox" hidden>
+        <label class="sr" for="cmpUrl">比較リンク</label>
+        <input id="cmpUrl" readonly>
+        <button class="btn" type="button" id="copyCmp">写す</button>
+      </div>
+      <p class="note">比較リンクには、タイプコードと軸の値だけが入ります(ログや本文は入りません)。友達がリンクを開くと、その人の結果と並べて相性を表示します。<a href="result.html#s2&amp;vs=PREW,35,-30,-40,-55" id="vsDemo">見本:アメンボ型の友達のリンクを開く</a></p>
+    </section>
+  </main>
+
+  <footer class="site-f">
+    <div class="ryusui" aria-hidden="true"></div>
+    <span class="only-web">AI沼診断 公開版 — このページは外部と通信しません/公開中のページは commit <code>3f9a2c1</code> から作られています(ソース:github.com/&lt;user&gt;/ai-numa)</span>
+    <span class="only-local">AI沼診断 手元版 — 127.0.0.1 で動作中。外へ通信するのは claude の呼び出しだけです(送るのは、確かめたマスク済みの抜粋だけ)</span>
+    <span class="modeline">デザインモック「刷り物」/ データはすべて見本です / <a data-mode-switch="local" class="only-web" data-keep href="#">手元版の見本に切り替える</a><a data-mode-switch="web" class="only-local" data-keep href="#">公開版の見本に戻る</a></span>
+  </footer>
+</div>
+
+<!-- ===== 送信プレビュー+課金同意 ===== -->
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-h">
+    <h2 id="dlgTitle">Claude に送る前に、確かめてください</h2>
+    <p>まず要約を。気になるところは、下の折りたたみで全文まで見られます。</p>
+  </div>
+  <div class="dlg-b">
+    <div class="sumgrid">
+      <div><div class="k">送る発言</div><div class="v">200 件<small>1件 300文字まで</small></div></div>
+      <div><div class="k">マスクした箇所</div><div class="v">63 か所<small>パス41・URL12・鍵/トークン7・メール3</small></div></div>
+      <div><div class="k">概算トークン(上限)</div><div class="v">約 52,000<small>再試行を含めた上限・呼び出し2回</small></div></div>
+      <div><div class="k">使うモデル</div><div class="v">Haiku<small>API 換算で 約 $0.06</small></div></div>
+      <div class="wide"><div class="k">送り先とアカウント</div><div class="v">あなたの <code>claude</code> CLI だけ<small>サブスクリプション(ログイン中のプラン)で実行。環境変数に API キーはありません。hooks・MCP・CLAUDE.md は読み込まずに、空の作業フォルダで起動します。</small></div></div>
+    </div>
+    <div class="warn">
+      正規表現では、固有名詞を拾いきれません。下の語がマスクされずに残っています。気になる語は、含む発言ごと外せます。
+      <div class="sus">
+        <mark>Contoso</mark><button class="chipbtn" type="button" aria-pressed="false" data-ex="3">3件を外す</button>
+        <mark>ミライ電機</mark><button class="chipbtn" type="button" aria-pressed="false" data-ex="2">2件を外す</button>
+        <mark>jira.example-corp.net</mark><button class="chipbtn" type="button" aria-pressed="false" data-ex="4">4件を外す</button>
+        <mark>0312345678</mark><button class="chipbtn" type="button" aria-pressed="false" data-ex="1">1件を外す</button>
+      </div>
+    </div>
+    <details>
+      <summary>送る範囲を選ぶ(プロジェクト単位)</summary>
+      <label><input type="checkbox" checked> ai-numa-shindan(82件)</label>
+      <label><input type="checkbox" checked> blog-renewal(41件)</label>
+      <label><input type="checkbox" checked> dotfiles(23件)</label>
+      <label><input type="checkbox"> work-api(54件)— 業務らしいので外しています</label>
+    </details>
+    <details>
+      <summary>実際に送る全文を見る(2回分)</summary>
+      <pre class="full">[1回目:発言の分類]
+#0012 この関数、<span class="m">‹PATH›</span>/src/score.js の clamp を使って書き直して
+#0013 OK 続けて
+#0014 Contoso の件と同じ形で、テストも全部まとめて
+#0015 <span class="m">‹URL›</span> のエラー、原因わかる?
+…(残り 196 件)
+
+[2回目:解説文の生成]
+集計値のみ: a=(-0.71, 0.14, -0.60, 0.85) / 浸かり=頭まで / 称号ID …</pre>
+    </details>
+    <label class="consent">
+      <input type="checkbox" id="agree">
+      <span>Claude を起動します。利用中のプランの利用枠、または API 料金を消費することを理解しました。</span>
+    </label>
+    <p class="note" id="sendCount">送る件数:200 件</p>
+  </div>
+  <div class="dlg-f">
+    <button class="btn" type="button" id="dlgCancel">やめる(ローカルのみ)</button>
+    <button class="btn btn-main" type="button" id="dlgGo" disabled>送って③を確定する</button>
+  </div>
+</dialog>
+
+<!-- ===== 待ち演出:版を重ねる ===== -->
+<div class="wait" id="wait" hidden role="status" aria-live="polite">
+  <div class="wait-in">
+    <h2 class="serif">版を重ねています</h2>
+    <div class="phase" id="phase">1/2 発言を分類しています…</div>
+    <div class="plate" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <g class="ly" id="ly1"><rect x="6" y="6" width="188" height="188" fill="#22304A"/></g>
+        <g class="ly" id="ly2" fill="none" stroke="#6E7848" stroke-width="5" stroke-linecap="round">
+          <path d="M30 194 C40 140 34 110 50 70"/><path d="M44 194 C50 150 56 120 70 96"/><path d="M168 194 C160 150 166 120 150 84"/>
+          <path d="M184 194 C176 160 186 130 176 100"/>
+        </g>
+        <g class="ly" id="ly3" fill="none" stroke="#F0EDD8" stroke-width="3" stroke-linecap="round" opacity=".9">
+          <path d="M20 60 c20 -14 44 -6 44 10 c0 12 -16 14 -20 6 c-3 -6 3 -10 8 -7"/>
+          <path d="M70 100 C100 90 120 116 150 104 S180 96 190 100"/>
+          <path d="M60 128 C90 118 116 142 146 130"/>
+          <path d="M110 64 c16 -10 34 -4 34 8 c0 9 -12 11 -15 5"/>
+        </g>
+        <g class="ly" id="ly4">
+          <circle cx="100" cy="150" r="22" fill="#C09048"/><circle cx="62" cy="40" r="4" fill="#E2B866"/><circle cx="150" cy="56" r="3" fill="#E2B866"/><circle cx="168" cy="140" r="3.5" fill="#E2B866"/>
+        </g>
+        <rect x="6" y="6" width="188" height="188" fill="none" stroke="#22304A" stroke-width="5" filter="url(#kasure)"/>
+      </svg>
+    </div>
+    <div class="plates"><span id="pl1">藍版</span><span id="pl2">苔版</span><span id="pl3">白版</span><span id="pl4">黄土版</span></div>
+    <ul class="caught" id="caught" aria-label="待っている間の統計"></ul>
+    <div class="row">
+      <button class="btn" type="button" id="cancelWait">中止する</button>
+      <button class="btn" type="button" id="skipWait">結果へ進む(モック)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  "use strict";
+  const { BY, TYPES, toast } = window.NUMA;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 見本データ ---------- */
+  // v: 表示値 a'(縮約後)。負 = 左の極。左右は「D/R/E/W」を左に揃える。
+  const AXES = [
+    { id:1, name:"指示のしかた", L:["D","おまかせ"], R:["P","こだわり"], v:-0.62, n:812,  flip:0.004, star:5, c:"--ax1" },
+    { id:2, name:"関わり方",     L:["R","放牧"],   R:["C","伴走"],   v:-0.12, n:1236, flip:0.31,  star:1, c:"--ax2", kisui:"DCSW" },
+    { id:3, name:"使い道",       L:["E","相談"],   R:["S","制作"],   v: 0.55, n:540,  flip:0.01,  star:4, c:"--ax3", cap:"分類器の検証が済むまで★4まで",
+      pending:"ルール分類の参考値:相談 9%/制作 34%(残り57%は Claude で分類)" },
+    { id:4, name:"広げ方",       L:["W","拡張派"], R:["B","標準派"], v:-0.78, n:300,  flip:0.03,  star:4, c:"--ax4" },
+  ];
+  const TITLES = [
+    { t:"12日連続沼通い", on:true }, { t:"最長4時間の死闘", on:true }, { t:"「OK」の鬼", on:false },
+  ];
+  const CSTATS = [
+    { k:"観測", v:"1,240発言", on:true }, { k:"アクティブ", v:"26日", on:true }, { k:"よく使う", v:"Bash", on:true },
+  ];
+  let stage = 1;
+  const star = n => "★".repeat(n) + "☆".repeat(5 - n);
+  const fmt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+
+  /* ---------- 4軸スペクトラム ---------- */
+  function renderAxes() {
+    const box = $("#axes");
+    box.innerHTML = AXES.map(ax => {
+      const pending = stage === 1 && ax.pending;
+      const side = ax.v < 0 ? "L" : "R";
+      const pos = 50 + ax.v * 50;
+      const fill = ax.v < 0 ? `<span class="fill l" style="left:${pos}%;width:${50 - pos}%"></span>`
+                            : `<span class="fill r" style="left:50%;width:${pos - 50}%"></span>`;
+      const lab = `${ax[side][1]}寄り(${ax[side][0]})`;
+      const track = pending
+        ? `<div class="track pending"><span class="q" aria-hidden="true">?</span></div>`
+        : `<div class="track">${ax.kisui ? '<span class="kisui" aria-hidden="true"></span>' : ""}<span class="mid" aria-hidden="true"></span>${fill}
+             <span class="dot" tabindex="0" style="left:${pos}%" data-ax="${ax.id}" aria-label="${ax.name}:${lab}、表示値 ${fmt(ax.v)}、${ax.n}件、★${ax.star}"></span></div>`;
+      let foot;
+      if (pending) foot = `<span><span class="k">未確定</span> — ${ax.pending}</span><span>相談ならコイ型/制作ならナマズ型</span>`;
+      else if (ax.kisui) foot = `<span><span class="k">汽水域</span> — 放牧と伴走の境目(わずかに${lab})</span><span>反対側なら ${BY[ax.kisui].name}型</span>`;
+      else foot = `<span><span class="k">${lab}</span></span><span>${ax.n.toLocaleString()} 件を観測</span>`;
+      const st = pending ? "★ —(未確定)" : `<span class="stars" aria-label="5段階中${ax.star}">${star(ax.star)}</span>${ax.cap ? `<small>(${ax.cap})</small>` : ""}${ax.kisui ? "<small>(反転率 31%)</small>" : ""}`;
+      return `<div class="axrow" style="--c:var(${ax.c})">
+        <div class="axhead"><span class="nm"><span class="sw" aria-hidden="true"></span>${"①②③④"[ax.id - 1]} ${ax.name}</span><span class="st">${st}</span></div>
+        <div class="axline">
+          <span class="pole ${!pending && side === "L" ? "on" : ""}"><b>${ax.L[1]}</b><small>${ax.L[0]}</small></span>
+          ${track}
+          <span class="pole r ${!pending && side === "R" ? "on" : ""}"><b>${ax.R[1]}</b><small>${ax.R[0]}</small></span>
+        </div>
+        <div class="axfoot">${foot}</div></div>`;
+    }).join("");
+    $("#axTable").innerHTML = AXES.map(ax => {
+      const p = stage === 1 && ax.pending;
+      const side = ax.v < 0 ? "L" : "R";
+      return `<tr><td>${"①②③④"[ax.id - 1]} ${ax.name}</td><td>${p ? "未確定" : `${ax[side][1]}(${ax[side][0]})${ax.kisui ? "・汽水域" : ""}`}</td>
+        <td class="n">${p ? "—" : fmt(ax.v)}</td><td class="n">${p ? "—" : ax.n.toLocaleString()}</td><td class="n">${p ? "—" : (ax.flip * 100).toFixed(1) + "%"}</td><td>${p ? "—" : star(ax.star)}</td></tr>`;
+    }).join("");
+  }
+  // ツールチップ
+  const tip = $("#tip");
+  function showTip(dot) {
+    const ax = AXES[dot.dataset.ax - 1];
+    const host = dot.closest(".sheet").getBoundingClientRect();
+    const r = dot.getBoundingClientRect();
+    tip.innerHTML = `${ax.name}:表示値 <b>${fmt(ax.v)}</b><br>${ax.n.toLocaleString()} 件・反転率 ${(ax.flip * 100).toFixed(1)}%・★${ax.star}`;
+    tip.style.left = Math.min(Math.max(r.left + r.width / 2 - host.left, 90), host.width - 90) + "px";
+    tip.style.top = (r.top - host.top) + "px";
+    tip.classList.add("on");
+  }
+  const hideTip = () => tip.classList.remove("on");
+  $("#axes").addEventListener("pointerover", e => { const d = e.target.closest(".dot"); if (d) showTip(d); });
+  $("#axes").addEventListener("pointerout", e => { if (e.target.closest(".dot")) hideTip(); });
+  $("#axes").addEventListener("focusin", e => { const d = e.target.closest(".dot"); if (d) showTip(d); });
+  $("#axes").addEventListener("focusout", hideTip);
+
+  /* ---------- 使い方の変遷(§8.5) ---------- */
+  // 日付:7/28 を 0 日目とする(蓄積の始まり)。10/28 = 92 日目、11/26 = 121 日目。
+  const DAY0 = new Date(2026, 6, 28);
+  const dstr = d => { const t = new Date(DAY0); t.setDate(t.getDate() + d); return `${t.getMonth() + 1}/${t.getDate()}`; };
+  // (a) この30日:7日ごと4区間
+  const IV30 = [
+    { d0:92,  d1:99,  n:64,  low:true },
+    { d0:99,  d1:106, n:318 },
+    { d0:106, d1:113, n:402 },
+    { d0:113, d1:122, n:452 },
+  ];
+  // 蓄積の全期間:週ごと(8/28〜9/26 は空白 → null)
+  const IVALL = [];
+  for (let d = 0; d < 122; d += 7) IVALL.push({ d0:d, d1:Math.min(d + 7, 122), n:d < 28 ? 70 : 90 });
+  IVALL[IVALL.length - 1].d1 = 122;
+  const GAP = [31, 61];
+  const isGap = iv => (iv.d0 + iv.d1) / 2 > GAP[0] && (iv.d0 + iv.d1) / 2 < GAP[1];
+  const REF_UNTIL = 31; // この日より前の ③(分類モデル v1)と ④(K の記録なし)は「参考」
+  const n_ = null;
+  const SER = [
+    { key:"1", name:"① 指示のしかた", top:"こだわり P", bot:"おまかせ D", th:[.40], c:"--ax1", chg:false, tr:"おまかせ側へ",
+      x:[.31,.27,.24,.22], lo:[.20,.22,.20,.19], hi:[.42,.32,.28,.25],
+      xa:[.36,.35,.37,.34,n_,n_,n_,n_,n_,.34,.33,.32,.31,.29,.27,.24,.22,.22] },
+    { key:"2", name:"② 関わり方", top:"放牧 R", bot:"伴走 C", th:[.50], c:"--ax2", chg:false, tr:"放牧側へ(いまは汽水域)",
+      x:[.38,.47,.58,.54], lo:[.22,.38,.50,.46], hi:[.52,.56,.66,.62],
+      xa:[.34,.36,.33,.35,n_,n_,n_,n_,n_,.36,.37,.36,.39,.40,.47,.56,.58,.54] },
+    { key:"3", name:"③ 使い道", top:"相談 E", bot:"制作 S", th:[.50], c:"--ax3", s2:true, ref:true, chg:false, tr:"制作のまま",
+      x:[n_,.33,.36,.35], lo:[n_,.25,.29,.28], hi:[n_,.42,.43,.42],
+      xa:[n_,n_,.40,.39,n_,n_,n_,n_,n_,n_,.37,.36,.35,.36,.33,.36,.35,.35] },
+    { key:"4", name:"④ 広げ方", top:"拡張派 W", bot:"標準派 B", th:[.60], c:"--ax4", ref:true, chg:true, tr:"標準派 → 拡張派",
+      x:[.48,.66,.79,.86], lo:[.38,.58,.73,.81], hi:[.58,.74,.85,.90],
+      xa:[.42,.40,.44,.43,n_,n_,n_,n_,n_,.45,.46,.47,.47,.48,.62,.72,.80,.86] },
+    { key:"v", name:"浸かり具合", top:"頭まで", bot:"足湯", th:[.35,.65], c:"--ink-2", soak:true, chg:false, tr:"肩まで → 頭まで",
+      x:[.52,.61,.70,.74], lo:[.45,.57,.66,.71], hi:[.59,.65,.74,.77],
+      xa:[.40,.42,.41,.44,n_,n_,n_,n_,n_,.47,.48,.50,.52,.52,.59,.66,.71,.74] },
+  ];
+  SER.forEach(sr => { sr.loa = sr.xa.map(v => v == null ? null : Math.max(0, v - .07)); sr.hia = sr.xa.map(v => v == null ? null : Math.min(1, v + .07)); });
+  const MARKS = [
+    { sl:"甲", d:97,  what:"MCP サーバーを導入した", mv:"この前後から、④が拡張派の側へ(変化あり)", ax:["4"] },
+    { sl:"乙", d:101, what:"Agent(サブエージェント)を初めて使った", mv:"この週から、②が放牧側へ動いたように見えます(傾向)", ax:["2"] },
+    { sl:"丙", d:107, what:"permission-mode を auto に切り替えた", mv:"②の放牧寄りが続いています(傾向)", ax:["2"] },
+  ];
+  // (b) 道のり:今の物差しで測り直した値。ref = 測り直せない部分
+  const ROAD = [
+    { ago:"3か月前", date:"8/27",  code:"DCSB", soak:"肩まで", ref:"③④は参考", refWhy:"③の分類モデルが古い/④の K の記録なし" },
+    { gap:true, label:"空白", date:"8/28–9/26", note:"実行の間が30日を超え、記録がありません" },
+    { ago:"1か月前", date:"10/27", code:"DCSB", soak:"肩まで", via:"(空白をはさむ)" },
+    { ago:"前回",    date:"11/12", code:"DCSW", soak:"頭まで", via:"水中に潜った<br>深く浸かった" },
+    { ago:"今回",    date:"11/27", code:"DRSW", soak:"頭まで", via:"②が放牧側へ<br>(汽水域)", now:true },
+  ];
+  // 比べる相手(既定は前回)。chg / tr / ref
+  const CMP = {
+    prev: { lab:"前回の診断(11/12)", code:"DCSW", soak:"頭まで", rows:{
+      "1":["tr","おまかせ側へ少し"], "2":["tr","放牧側へ(いまは汽水域)"], "3":["tr","制作のまま"], "4":["tr","拡張派のまま"], "v":["tr","頭までのまま"] } },
+    "1m": { lab:"1か月前(10/27)", code:"DCSB", soak:"肩まで", rows:{
+      "1":["tr","おまかせ側へ"], "2":["tr","放牧側へ(いまは汽水域)"], "3":["tr","制作のまま"], "4":["chg","標準派 → 拡張派"], "v":["tr","肩まで → 頭まで"] } },
+    "3m": { lab:"3か月前(8/27)", code:"DCSB", soak:"肩まで", rows:{
+      "1":["tr","おまかせ側へ"], "2":["tr","放牧側へ(いまは汽水域)"], "3":["ref","当時は分類モデルが違うため比べられません"], "4":["ref","当時は K(設定の有無)の記録がありません。U だけなら拡張派の側へ"], "v":["tr","肩まで → 頭まで"] } },
+  };
+  let hist = 1, range = "30", cmpKey = "prev";
+
+  function panelSVG(sr) {
+    const all = range === "all";
+    const IV = all ? IVALL : IV30, xs = all ? sr.xa : sr.x, los = all ? sr.loa : sr.lo, his = all ? sr.hia : sr.hi;
+    const D0 = all ? 0 : 92, D1 = 122;
+    const W = 260, L = 10, R = 250, T = 30, B = 132;
+    const X = d => L + (d - D0) / (D1 - D0) * (R - L), Y = v => B - v * (B - T);
+    const cx = IV.map(iv => X((iv.d0 + iv.d1) / 2));
+    let g = `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" style="stroke:var(--ink-3)" stroke-width="1" opacity=".5"/>`;
+    if (all) g += `<rect class="gapband" x="${X(GAP[0])}" y="${T - 6}" width="${X(GAP[1]) - X(GAP[0])}" height="${B - T + 6}"/>
+      <text x="${(X(GAP[0]) + X(GAP[1])) / 2}" y="${B - 6}" text-anchor="middle" font-size="10" style="fill:var(--ink-3)">空白</text>`;
+    sr.th.forEach((t, i) => {
+      g += `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" style="stroke:var(--ink-3)" stroke-width="1"/>
+        <text x="${all ? (X(GAP[0]) + X(GAP[1])) / 2 : L + 2}" y="${Y(t) - 4}" ${all ? 'text-anchor="middle"' : ""} font-size="10" style="fill:var(--ink-3)">${sr.soak ? (i ? "頭まで ↑" : "肩まで ↑") : "境界"}</text>`;
+    });
+    MARKS.forEach(m => {
+      const x = X(m.d), hot = m.ax.includes(sr.key);
+      g += `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${B}" style="stroke:var(--seal)" stroke-width="1" opacity="${hot ? .75 : .3}"/>`;
+      if (!all) g += `<rect x="${x - 8}" y="${T - 24}" width="16" height="16" rx="2" style="fill:var(--paper);stroke:var(--seal)" stroke-width="${hot ? 1.5 : 1}" opacity="${hot ? 1 : .5}"/>
+        <text x="${x}" y="${T - 12}" text-anchor="middle" font-size="10.5" font-weight="700" style="fill:var(--seal);font-family:var(--serif)" opacity="${hot ? 1 : .55}">${m.sl}</text>`;
+    });
+    if (all) g += `<text x="${X(101)}" y="${T - 12}" text-anchor="middle" font-size="10" style="fill:var(--seal)">甲乙丙</text>`;
+    // 連続する区間ごとに、帯と線を分ける(空白・欠けでつながない)
+    const runs = []; let cur = [];
+    xs.forEach((v, i) => { if (v == null) { if (cur.length) runs.push(cur); cur = []; } else cur.push(i); });
+    if (cur.length) runs.push(cur);
+    const refAt = i => all && sr.ref && IV[i].d1 <= REF_UNTIL;
+    runs.forEach(idx => {
+      const up = idx.map(i => `${cx[i]},${Y(his[i])}`), dn = idx.slice().reverse().map(i => `${cx[i]},${Y(los[i])}`);
+      g += `<polygon class="band" points="${up.concat(dn).join(" ")}" ${refAt(idx[0]) ? 'opacity=".07"' : ""}/>`;
+      for (let k = 0; k < idx.length - 1; k++) {
+        const a = idx[k], b = idx[k + 1], faint = IV[a].low || IV[b].low, ref = refAt(a) || refAt(b);
+        g += `<line class="line" x1="${cx[a]}" y1="${Y(xs[a])}" x2="${cx[b]}" y2="${Y(xs[b])}" ${faint ? 'opacity=".4"' : ""} ${ref ? 'stroke-dasharray="2 4" opacity=".7"' : ""}/>`;
+      }
+      idx.forEach(i => {
+        const r = all ? 3.5 : 4.5, hollow = IV[i].low || refAt(i);
+        g += hollow
+          ? `<circle cx="${cx[i]}" cy="${Y(xs[i])}" r="${r}" style="fill:var(--paper);stroke:var(${sr.c})" stroke-width="2" opacity=".75"/>`
+          : `<circle cx="${cx[i]}" cy="${Y(xs[i])}" r="${r}" style="fill:var(${sr.c});stroke:var(--paper)" stroke-width="2"/>`;
+      });
+      if (refAt(idx[0])) g += `<text x="${cx[idx[0]]}" y="${T + 6}" font-size="10" style="fill:var(--ochre)">参考</text>`;
+    });
+    if (!all) xs.forEach((v, i) => { if (v == null) g += `<text x="${cx[i]}" y="${B - 8}" text-anchor="middle" font-size="10" style="fill:var(--ink-3)">件数不足</text>`; });
+    const dl = all ? [["7/28", L, "start"], ["9/1", X(35), "middle"], ["10/1", X(65), "middle"], ["11/1", X(96), "middle"], ["11/26", R, "end"]]
+                   : [["10/28", L, "start"], ["11/26", R, "end"]];
+    g += `<text x="${all ? L : R}" y="${T - 12}" text-anchor="${all ? "start" : "end"}" font-size="10.5" style="fill:var(--ink-2)">↑ ${sr.top}</text>
+      <text x="${L}" y="${B + 14}" font-size="10.5" style="fill:var(--ink-2)">↓ ${sr.bot}</text>` +
+      dl.map(([t, x, a]) => `<text x="${x}" y="${B + 30}" text-anchor="${a}" font-size="10" style="fill:var(--ink-3)">${t}</text>`).join("");
+    g += `<line class="cross" x1="0" x2="0" y1="${T - 6}" y2="${B}"/>`;
+    IV.forEach((iv, i) => { g += `<rect class="hit" x="${X(iv.d0)}" y="${T - 8}" width="${X(iv.d1) - X(iv.d0)}" height="${B - T + 8}" data-i="${i}" data-cx="${cx[i]}"/>`; });
+    return `<svg viewBox="0 0 ${W} 172" role="img" aria-label="${sr.name}の推移(${all ? "7/28〜11/26、8/28〜9/26 は空白" : "10/28〜11/26"})。${sr.tr}">
+      <defs><pattern id="gapHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" style="fill:var(--ink-3)" opacity=".22"/></pattern></defs>${g}</svg>`;
+  }
+
+  function renderHensen() {
+    const sm = $("#sm"), all = range === "all";
+    [...sm.querySelectorAll(".panel")].forEach(p => p.remove());
+    $$("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.range === range)));
+    $("#rangeTg").hidden = !hist;
+    $("#smTitle").innerHTML = all
+      ? `蓄積の全期間の推移(7/28〜11/26)<small>週ごと・帯は80%の幅・斜線は記録の空白(線をつなぎません)・点線と白抜きは「参考」(③は分類モデル違い、④は K の記録なし)</small>`
+      : `この30日の推移<small>7日ごとの区間・帯は80%の幅・白抜きの点はデータが少ない区間・横線はタイプが切り替わる境界</small>`;
+    SER.forEach(sr => {
+      const div = document.createElement("div");
+      const pend = sr.s2 && stage === 1;
+      div.className = "panel ink-frame thin soft" + (pend ? " pending" : "");
+      div.style.setProperty("--c", `var(${sr.c})`);
+      div.dataset.key = sr.key;
+      const vd = sr.chg ? `<span class="vd chg">↗ 変化あり</span>` : `<span class="vd">傾向</span>`;
+      div.innerHTML = `<div class="panel-h"><span class="nm"><span class="sw" aria-hidden="true"></span>${sr.name}</span>${pend ? `<span class="vd">未確定</span>` : vd}</div>` +
+        (pend ? `<div class="ph">③の線は、Claude で③を確定すると現れます</div>` : panelSVG(sr));
+      sm.insertBefore(div, $("#marks"));
+    });
+    $("#marks").innerHTML = MARKS.map(m => `<li><span class="sl" aria-hidden="true">${m.sl}</span><span class="dt">${dstr(m.d)}</span><span>${m.what}<span class="mv">${m.mv}</span></span></li>`).join("");
+    $("#henBadges").innerHTML = SER.filter(sr => !(sr.s2 && stage === 1)).map(sr =>
+      `<li class="${sr.chg ? "chg" : ""}" style="--c:var(${sr.c})"><span class="sw" aria-hidden="true"></span><span class="k">${sr.chg ? "↗ 変化あり" : "傾向"}</span>${sr.name.replace(/^[①-④] /, "")}:${sr.tr}</li>`).join("");
+    const IV = all ? IVALL : IV30;
+    $("#henTable").innerHTML = `<thead><tr><th>区間</th><th class="n">発言</th>${SER.map(sr => `<th class="n">${sr.name}</th>`).join("")}</tr></thead><tbody>` +
+      IV.map((iv, i) => `<tr><td>${dstr(iv.d0)}–${dstr(iv.d1 - 1)}${iv.low ? "(少)" : ""}</td><td class="n">${all && isGap(iv) ? "—" : iv.n}</td>${SER.map(sr => {
+        const v = (all ? sr.xa : sr.x)[i], lo = (all ? sr.loa : sr.lo)[i], hi = (all ? sr.hia : sr.hi)[i];
+        if (sr.s2 && stage === 1) return `<td class="n">—</td>`;
+        if (all && isGap(iv)) return `<td class="n">空白</td>`;
+        return `<td class="n">${v == null ? "空欄" : `${v.toFixed(2)}<small>(${lo.toFixed(2)}–${hi.toFixed(2)})</small>${all && sr.ref && iv.d1 <= REF_UNTIL ? "・参考" : ""}`}</td>`;
+      }).join("")}</tr>`).join("") + `</tbody>`;
+    renderRoad(); renderCmp();
+  }
+  function henTipShow(rect) {
+    const panel = rect.closest(".panel"), sr = SER.find(s => s.key === panel.dataset.key), i = +rect.dataset.i, all = range === "all";
+    const IV = all ? IVALL : IV30, v = (all ? sr.xa : sr.x)[i], lo = (all ? sr.loa : sr.lo)[i], hi = (all ? sr.hia : sr.hi)[i];
+    const cross = rect.ownerSVGElement.querySelector(".cross");
+    cross.setAttribute("x1", rect.dataset.cx); cross.setAttribute("x2", rect.dataset.cx); cross.classList.add("on");
+    const tipEl = $("#henTip");
+    tipEl.innerHTML = `<b>${sr.name}</b> ${dstr(IV[i].d0)}–${dstr(IV[i].d1 - 1)}<br>` +
+      (all && isGap(IV[i]) ? "記録の空白(実行の間が30日を超えた期間)" : v == null ? "件数不足のため空欄" : `素点 ${v.toFixed(2)}(80%の幅 ${lo.toFixed(2)}–${hi.toFixed(2)})${all && sr.ref && IV[i].d1 <= REF_UNTIL ? "<br>参考:測り直せない期間" : ""}`) +
+      (IV[i].low ? "<br>データが少ない区間" : "");
+    const host = $("#sm").getBoundingClientRect(), r = rect.getBoundingClientRect();
+    tipEl.style.left = Math.min(Math.max(r.left + r.width / 2 - host.left, 120), host.width - 120) + "px";
+    tipEl.style.top = (r.top - host.top + 8) + "px";
+    tipEl.classList.add("on");
+  }
+  $("#sm").addEventListener("pointerover", e => { const r = e.target.closest(".hit"); if (r) henTipShow(r); });
+  $("#sm").addEventListener("pointerout", e => { const r = e.target.closest(".hit"); if (r) { $("#henTip").classList.remove("on"); r.ownerSVGElement.querySelector(".cross").classList.remove("on"); } });
+
+  function codeDiff(prev, cur) { return [...cur].map((c, i) => prev && prev[i] !== c ? `<u>${c}</u>` : c).join(""); }
+  function thumb(code) { return `<span class="print"><img src="img/${code}-s.jpg" alt="" width="400" height="400" loading="lazy"></span>`; }
+  function renderRoad() {
+    const road = $("#road");
+    $$("[data-hist]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.hist === hist)));
+    $("#ruler").hidden = !hist; $("#cmpBox2").hidden = !hist;
+    const nowStop = (h, prev, label) => stage === 1
+      ? `<li class="stop now"><span class="th pair2">${thumb("DRSW")}${thumb("DREW")}</span><span><span class="ago">${label || "今回"}・11/27</span><span class="nm">ナマズ か コイ</span><span class="cd">DR?W</span>・頭まで</span></li>`
+      : `<li class="stop now"><span class="th">${thumb(h.code)}</span><span><span class="ago">${label || h.ago}・${h.date}</span><span class="nm">${BY[h.code].name}型</span><span class="cd">${codeDiff(prev, h.code)}</span>・${h.soak}</span></li>`;
+    if (!hist) {
+      road.className = "road first"; road.style.gridTemplateColumns = "";
+      road.innerHTML = nowStop(ROAD[4], null, "今回(初回)") +
+        `<li class="via dash" aria-hidden="true"><span class="ar">⋯→</span></li>` +
+        `<li class="stop ghost"><span class="th">?</span><span><span class="ago">12/27 までに</span><span class="nm">次の実行</span></span></li>` +
+        `<li class="via"><span class="tx">30日以内にもう一度実行すると、ここに道のりが伸びます。いまは、上の「この30日の推移」だけを表示しています。</span></li>`;
+      return;
+    }
+    road.className = "road";
+    road.style.gridTemplateColumns = matchMedia("(max-width: 760px)").matches ? "" : `repeat(${ROAD.length - 1}, minmax(0, 1fr) auto) minmax(0, 1fr)`;
+    let prevCode = null;
+    road.innerHTML = ROAD.map((h, i) => {
+      const prev = ROAD[i - 1];
+      const via = i ? `<li class="via ${prev && prev.gap ? "dash" : ""} ${h.gap ? "dash" : ""}"><span class="ar" aria-hidden="true">${(prev && prev.gap) || h.gap ? "⋯" : "→"}</span><span class="tx">${h.gap ? "線は<br>つなぎません" : h.via || ""}</span></li>` : "";
+      if (h.gap) return via + `<li class="stop gap"><span class="th">記録なし</span><span><span class="ago">${h.date}</span><span class="nm">${h.label}</span><span class="note" style="font-size:.74rem">${h.note}</span></span></li>`;
+      const pc = prevCode; prevCode = h.code;
+      if (h.now) return via + nowStop(h, pc);
+      return via + `<li class="stop ${h.ref ? "ref" : ""}"><span class="th">${thumb(h.code)}</span><span><span class="ago">${h.ago}・${h.date}</span><span class="nm">${BY[h.code].name}型</span><span class="cd">${codeDiff(pc, h.code)}</span>・${h.soak}${h.ref ? `<br><span class="reftag" title="${h.refWhy}">${h.ref}</span>` : ""}</span></li>`;
+    }).join("");
+  }
+  function renderCmp() {
+    const c = CMP[cmpKey];
+    $$("[data-cmp]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cmp === cmpKey)));
+    const nowName = stage === 1 ? "ナマズ型かコイ型" : "ナマズ型";
+    $("#cmpSum").innerHTML = `${c.lab}:${BY[c.code].name}型(${c.soak})→ 今回:${nowName}(頭まで)<br><small>どちらも、いまの物差しで測り直した値です。当時の画面に出た表示は使っていません。</small>`;
+    const VB = { chg:'<span class="vb chg">↗ 変化あり</span>', tr:'<span class="vb">傾向</span>', ref:'<span class="vb ref">参考</span>' };
+    $("#cmpRows").innerHTML = SER.filter(sr => !(sr.s2 && stage === 1)).map(sr => {
+      const [k, t] = c.rows[sr.key];
+      return `<li style="--c:var(${sr.c})"><span class="ax"><i aria-hidden="true"></i>${sr.name}</span>${VB[k]}<span>${t}</span></li>`;
+    }).join("") + (stage === 1 ? `<li><span class="ax">③ 使い道</span><span class="vb">未確定</span><span>③を確定すると比べられます</span></li>` : "");
+  }
+  $$("[data-hist]").forEach(b => b.addEventListener("click", () => { hist = +b.dataset.hist; if (!hist) range = "30"; renderHensen(); syncHash(); }));
+  $$("[data-range]").forEach(b => b.addEventListener("click", () => { range = b.dataset.range; renderHensen(); syncHash(); }));
+  $$("[data-cmp]").forEach(b => b.addEventListener("click", () => { cmpKey = b.dataset.cmp; renderCmp(); syncHash(); }));
+  matchMedia("(max-width: 760px)").addEventListener("change", renderRoad);
+  function syncHash() {
+    const parts = location.hash.slice(1).split("&").filter(p => p && !/^(hist|range|cmp)=/.test(p));
+    if (!hist) parts.push("hist=0");
+    if (range === "all") parts.push("range=all");
+    if (cmpKey !== "prev") parts.push("cmp=" + cmpKey);
+    history.replaceState(null, "", "#" + parts.join("&"));
+  }
+
+  /* ---------- 結果カード(1200×630, SVG) ---------- */
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function renderCard() {
+    const t = BY.DRSW, s1 = stage === 1;
+    const serif = "font-family:var(--serif)", sans = "font-family:var(--sans)";
+    const X = 640, W = 500;
+    let y = 0;
+    // 左:カード画像
+    const left = s1
+      ? `<image href="img/DRSW.jpg" x="40" y="40" width="300" height="300" transform="rotate(-3 190 190)"/>
+         <image href="img/DREW.jpg" x="270" y="270" width="300" height="300" transform="rotate(3 420 420)"/>
+         <text x="305" y="330" text-anchor="middle" style="${serif};fill:var(--seal)" font-size="44" font-weight="700">?</text>`
+      : `<image href="img/DRSW.jpg" x="40" y="40" width="550" height="550"/>
+         <g transform="translate(520 72) rotate(-8)"><rect x="-44" y="-26" width="88" height="52" rx="4" style="fill:var(--paper);stroke:var(--seal)" stroke-width="3" filter="url(#kasure)"/>
+         <text y="11" text-anchor="middle" style="${serif};fill:var(--seal)" font-size="30" font-weight="700">覚醒</text></g>`;
+    // 右:文字
+    let r = `<text x="${X}" y="76" style="${serif};fill:var(--ink-2)" font-size="22" font-weight="700" letter-spacing="4">AI沼診断</text>
+      <text x="${X + W}" y="76" text-anchor="end" style="font-family:var(--mono);fill:var(--ink-2)" font-size="20" letter-spacing="4">${s1 ? "DR?W" : "DRSW"}・頭まで・使い倒し型</text>`;
+    if (s1) {
+      r += `<text x="${X}" y="164" style="${serif};fill:var(--ink)" font-size="62" font-weight="700" letter-spacing="4">ナマズ型<tspan font-size="34" style="fill:var(--ink-3)"> か </tspan>コイ型</text>
+        <text x="${X}" y="210" style="${sans};fill:var(--ink-2)" font-size="24">③を確定すると、どちらかに決まる</text>`;
+      y = 250;
+    } else {
+      r += `<text x="${X}" y="166" style="${serif};fill:var(--ink)" font-size="80" font-weight="700" letter-spacing="8">ナマズ型</text>
+        <text x="${X}" y="214" style="${serif};fill:var(--moss)" font-size="32" font-weight="700" letter-spacing="4">AI軍団の総帥</text>
+        <rect x="${X}" y="236" width="4" height="40" style="fill:var(--ochre-hi)"/>
+        <text x="${X + 18}" y="266" style="${serif};fill:var(--ink)" font-size="27">「${esc(t.catch)}」</text>`;
+      y = 312;
+    }
+    // 小さな4軸バー
+    AXES.forEach((ax, i) => {
+      const yy = y + i * 34, tx = X + 108, tw = W - 216;
+      const p = s1 && ax.pending;
+      const pos = tx + tw / 2 + ax.v * tw / 2, mid = tx + tw / 2;
+      const on = ax.v < 0 ? "L" : "R";
+      r += `<text x="${X + 100}" y="${yy + 7}" text-anchor="end" style="${sans};fill:${!p && on === "L" ? "var(--ink)" : "var(--ink-3)"}" font-size="18" font-weight="${!p && on === "L" ? 700 : 400}">${ax.L[1]}</text>
+        <text x="${tx + tw + 8}" y="${yy + 7}" style="${sans};fill:${!p && on === "R" ? "var(--ink)" : "var(--ink-3)"}" font-size="18" font-weight="${!p && on === "R" ? 700 : 400}">${ax.R[1]}</text>
+        <line x1="${tx}" x2="${tx + tw}" y1="${yy}" y2="${yy}" style="stroke:var(--ink-3)" stroke-width="2" ${p ? 'stroke-dasharray="5 6"' : ""}/>
+        <line x1="${mid}" x2="${mid}" y1="${yy - 9}" y2="${yy + 9}" style="stroke:var(--ink-3)" stroke-width="1.5"/>`;
+      if (p) r += `<text x="${mid}" y="${yy + 6}" text-anchor="middle" style="${serif};fill:var(--seal)" font-size="18" font-weight="700">?</text>`;
+      else {
+        if (ax.kisui) r += `<rect x="${tx + tw * .4}" y="${yy - 9}" width="${tw * .2}" height="18" rx="3" style="fill:var(--water)" opacity=".2"/>`;
+        r += `<rect x="${Math.min(pos, mid)}" y="${yy - 4}" width="${Math.abs(pos - mid)}" height="8" rx="3" style="fill:var(${ax.c})"/>
+          <circle cx="${pos}" cy="${yy}" r="9" style="fill:var(${ax.c});stroke:var(--paper)" stroke-width="3"/>`;
+      }
+    });
+    y += 4 * 34 - 4;
+    // 汽水域の注記
+    r += `<text x="${X}" y="${y + 6}" style="${sans};fill:var(--ink-2)" font-size="17">〰 ②は汽水域:トノサマガエル寄り</text>`;
+    y += 22;
+    // 変遷の1行要約(グラフは載せない)
+    r += `<text x="${X}" y="${y + 12}" style="${sans};fill:var(--ink-2)" font-size="17">変遷 <tspan style="fill:var(--ink)" font-weight="700">${s1 ? "カワセミ → ナマズ/コイ" : "カワセミ → ナマズ"}</tspan>(3か月)</text>`;
+    y += 22;
+    // 称号
+    const titles = TITLES.filter(x => x.on).slice(0, 2);
+    let tx = X;
+    titles.forEach((ti, i) => {
+      const w = ti.t.length * 21 + 26;
+      r += `<g transform="rotate(${i ? 1.5 : -1.5} ${tx + w / 2} ${y + 24})"><rect x="${tx}" y="${y + 6}" width="${w}" height="38" rx="3" style="fill:none;stroke:var(--seal)" stroke-width="2.5" filter="url(#kasure)"/>
+        <text x="${tx + w / 2}" y="${y + 32}" text-anchor="middle" style="${serif};fill:var(--seal)" font-size="20" font-weight="700">${esc(ti.t)}</text></g>`;
+      tx += w + 14;
+    });
+    if (titles.length) y += 56;
+    // 統計
+    const st = CSTATS.filter(x => x.on);
+    if (st.length) {
+      r += `<text x="${X}" y="${y + 18}" style="${sans};fill:var(--ink-2)" font-size="19">${st.map(s => `${s.k} <tspan style="fill:var(--ink)" font-weight="700">${esc(s.v)}</tspan>`).join("　")}</text>`;
+    }
+    // 隅
+    const foot = `<text x="${X}" y="598" style="font-family:var(--mono);fill:var(--ink-3)" font-size="16">${esc(NUMA.PUBLIC_URL)}</text>
+      <text x="${X + W}" y="598" text-anchor="end" style="${sans};fill:var(--ink-3)" font-size="17" font-weight="700">#AI沼診断</text>`;
+    $("#cardFrame").innerHTML = `<svg viewBox="0 0 1200 630" role="img" aria-label="結果カードのプレビュー(1200×630)">
+      <rect width="1200" height="630" style="fill:var(--paper)"/>
+      <rect width="1200" height="630" style="fill:var(--paper-2)" opacity=".5"/>
+      <rect x="14" y="14" width="1172" height="602" rx="3" style="fill:none;stroke:var(--line)" stroke-width="3" filter="url(#kasure)" opacity=".85"/>
+      ${left}${r}${foot}</svg>`;
+  }
+  // 称号・統計のオプション
+  function renderOpts() {
+    $("#optTitles").innerHTML = `<span>称号(2つまで)</span>` + TITLES.map((x, i) =>
+      `<label><input type="checkbox" data-t="${i}" ${x.on ? "checked" : ""}> ${x.t}</label>`).join("");
+    $("#optStats").innerHTML = `<span>統計</span>` + CSTATS.map((x, i) =>
+      `<label><input type="checkbox" data-s="${i}" ${x.on ? "checked" : ""}> ${x.k} ${x.v}</label>`).join("");
+  }
+  document.addEventListener("change", e => {
+    const el = e.target;
+    if (el.dataset.t) {
+      const on = TITLES.filter(x => x.on).length;
+      if (el.checked && on >= 2) { el.checked = false; toast("カードに載せられる称号は2つまでです"); return; }
+      TITLES[el.dataset.t].on = el.checked; renderCard();
+    }
+    if (el.dataset.s) { CSTATS[el.dataset.s].on = el.checked; renderCard(); }
+  });
+
+  /* ---------- 段階の切り替え ---------- */
+  function setStage(n, quiet) {
+    stage = n; document.body.dataset.stage = n;
+    $$("[data-goto]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.goto === n)));
+    renderAxes(); renderHensen(); renderCard();
+    if (!quiet) { history.replaceState(null, "", "#s" + n + (vsCode ? "&vs=" + vsRaw : "")); syncHash(); }
+  }
+  $$("[data-goto]").forEach(b => b.addEventListener("click", () => setStage(+b.dataset.goto)));
+
+  /* ---------- 送信プレビュー ---------- */
+  const dlg = $("#dlg"), agree = $("#agree"), go = $("#dlgGo");
+  function openPreview(review) {
+    agree.checked = false; go.disabled = true;
+    $("#dlgTitle").textContent = review ? "送った内容(前回の確定時)" : "Claude に送る前に、確かめてください";
+    $(".consent").hidden = !!review; go.hidden = !!review;
+    $("#dlgCancel").textContent = review ? "閉じる" : "やめる(ローカルのみ)";
+    dlg.showModal();
+  }
+  $$("[data-open-preview]").forEach(b => b.addEventListener("click", () => openPreview(b.dataset.openPreview === "review")));
+  agree.addEventListener("change", () => { go.disabled = !agree.checked; });
+  $("#dlgCancel").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  let excluded = 0;
+  $$("[data-ex]").forEach(b => b.addEventListener("click", () => {
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(on));
+    excluded += (on ? 1 : -1) * +b.dataset.ex;
+    $("#sendCount").textContent = `送る件数:${200 - excluded} 件${excluded ? `(${excluded} 件を外しました)` : ""}`;
+  }));
+  $$("[data-local]").forEach(b => b.addEventListener("click", () => toast("ローカルのみで続けます。③は未確定のまま、カードも作れます")));
+
+  /* ---------- 待ち演出 ---------- */
+  const wait = $("#wait");
+  const CATCH = [["深夜の発言", "31%"], ["いちばん長い夜", "4時間12分"], ["「OK」と言った回数", "346回"], ["いちばん使ったツール", "Bash"], ["お礼の言葉", "52回"], ["巣のあるプロジェクト", "9か所"]];
+  let timers = [];
+  function startWait(hold) {
+    dlg.open && dlg.close();
+    wait.hidden = false;
+    const caught = $("#caught"); caught.innerHTML = "";
+    $$(".plate .ly, .plates span").forEach(e => e.classList.remove("on"));
+    const step = reduce ? 900 : 1100;
+    CATCH.forEach((c, i) => timers.push(setTimeout(() => {
+      caught.insertAdjacentHTML("beforeend", `<li><span>${c[0]}…</span><b>${c[1]}</b></li>`);
+      const pl = Math.min(4, Math.floor(i * 4 / CATCH.length) + 1);
+      for (let k = 1; k <= pl; k++) { $("#ly" + k).classList.add("on"); $("#pl" + k).classList.add("on"); }
+      $("#phase").textContent = i < 3 ? "1/2 発言を分類しています…" : "2/2 解説を書いています…";
+    }, step * (i + 1))));
+    if (!hold) timers.push(setTimeout(finishWait, step * (CATCH.length + 2)));
+    $("#skipWait").focus();
+  }
+  function stopWait() { timers.forEach(clearTimeout); timers = []; wait.hidden = true; }
+  function finishWait() {
+    stopWait(); setStage(2);
+    scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    toast("③が確定しました:制作(S)— ナマズ型です");
+  }
+  go.addEventListener("click", () => startWait(false));
+  $("#skipWait").addEventListener("click", finishWait);
+  $("#cancelWait").addEventListener("click", () => { stopWait(); toast("中止しました。段階1の結果はそのまま使えます"); });
+
+  /* ---------- 共有 ---------- */
+  $("#savePng").addEventListener("click", () => toast("モック:Canvas で 1200×630 の PNG を書き出します(メタデータなし)"));
+  $("#postX").addEventListener("click", () => {
+    const t = stage === 1 ? "私はナマズ型かコイ型(頭まで)でした。③はまだ未確定" : "私はナマズ型(頭まで)でした。「動かずして、沼ごと動かす」";
+    const p = $("#postPrev");
+    p.hidden = false;
+    p.innerHTML = `<b>投稿画面を開きます(モック)</b><br>${t} #AI沼診断<br><small>画像は、保存した PNG をご自身で添付してください。</small>`;
+  });
+  $("#mkCmp").addEventListener("click", () => {
+    $("#cmpBox").hidden = false;
+    const v = AXES.map(a => Math.round(a.v * 100)).join(",");
+    $("#cmpUrl").value = `${NUMA.PUBLIC_URL}result.html#vs=${stage === 1 ? "DR_W" : "DRSW"},${v}`;
+    $("#cmpUrl").select();
+  });
+  $("#copyCmp").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("#cmpUrl").value); toast("比較リンクを写しました"); }
+    catch (e) { toast("写せませんでした。選んでコピーしてください"); }
+  });
+  $$("[data-toast]").forEach(b => b.addEventListener("click", () => toast(b.dataset.toast)));
+  $("#exportNow").addEventListener("click", () => toast("モック:ai-numa-history.jsonl を書き出しました(最後に書き出した日を更新)"));
+  $("#noticeClose").addEventListener("click", () => $("#notice").remove());
+  document.addEventListener("themechange", renderCard);
+
+  /* ---------- 比較リンク(#vs=CODE,v1,v2,v3,v4) ---------- */
+  let vsCode = null, vsRaw = "";
+  function renderVs() {
+    const sec = $("#vsSec");
+    if (!vsCode || !BY[vsCode]) { sec.hidden = true; return; }
+    const me = BY.DRSW, fr = BY[vsCode];
+    let rel = "ちがう水域の仲間", why = "2つ以上の軸が逆。話してみると発見が多いはず。";
+    if (vsCode === me.code) { rel = "同じ生き物"; why = "4つの軸がすべて同じ側。"; }
+    else if (vsCode === me.good) { rel = "◎ 補い合う"; why = "②だけが逆。任せる人と見守る人。"; }
+    else if (vsCode === me.spark) { rel = "刺激し合う"; why = "①と③が逆。違う視点をくれる相手。"; }
+    if (stage === 1) { rel = "③が決まると、相性も決まります"; why = "いまはナマズ型かコイ型。手元版で③を確定すると分かります。"; }
+    $("#vsBox").innerHTML = `
+      <div><span class="print"><img src="img/${me.code}-s.jpg" alt="" width="400" height="400"></span><b>あなた:${me.name}型</b><br><small>${me.sub}</small></div>
+      <div class="mid"><span class="rel">${rel}</span><small>${why}</small></div>
+      <div><span class="print"><img src="img/${fr.code}-s.jpg" alt="" width="400" height="400"></span><b>友達:${fr.name}型</b><br><small>${fr.sub}</small></div>`;
+    sec.hidden = false;
+  }
+
+  /* ---------- URL で状態を直接開く ---------- */
+  // result.html#s1 / #s2 / #preview / #wait / #s2&vs=PREW,35,-30,-40,-55
+  function fromHash() {
+    const parts = location.hash.slice(1).split("&");
+    const vs = parts.find(p => p.startsWith("vs="));
+    vsRaw = vs ? vs.slice(3) : ""; vsCode = vsRaw ? vsRaw.split(",")[0].toUpperCase() : null;
+    const st = parts.includes("s2") && NUMA.mode === "local" ? 2 : 1;
+    hist = parts.includes("hist=0") ? 0 : 1;
+    range = hist && parts.includes("range=all") ? "all" : "30";
+    const cp = parts.find(p => p.startsWith("cmp=")); cmpKey = cp && CMP[cp.slice(4)] ? cp.slice(4) : "prev";
+    setStage(st, true); renderVs();
+    if (parts.includes("preview")) openPreview(false);
+    if (parts.includes("wait")) { setStage(1, true); startWait(true); }
+    if (parts.includes("go=hensen")) requestAnimationFrame(() => document.getElementById("hensen").scrollIntoView());
+  }
+  renderOpts();
+  fromHash();
+  addEventListener("hashchange", fromHash);
+});
+</script>
+</body>
+</html>

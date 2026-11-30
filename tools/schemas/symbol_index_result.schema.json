@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "symbol_index_result.schema.json",
+  "title": "公開要素の一覧（共通の形）",
+  "description": "案件の設定（project_scope.yamlのtest_runner.components.<component>.commands.symbol_index）に書いたコマンドが、標準出力に出すJSON。製品コードの公開されている要素（関数・クラス・型・定数・画面の部品）を並べる。ledger.py symbolsが、この形だけを読み、一覧にして計画（dev-planner・plan-adversary）へ渡す。言語・道具に依存しない。コマンドには、対象のファイルのパス（ワークスペース直下からの相対パス、/区切り）が引数として渡され、ワークスペース直下で実行される。未対応の拡張子のファイルは、黙って無視してよい。読めないファイルは、標準エラーに書いて、終了コード非0で終わる（問題なしと区別するため）。",
+  "type": "object",
+  "required": ["symbols"],
+  "properties": {
+    "symbols": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "name", "kind"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "description": "要素が定義されているファイル（ワークスペース直下からの相対パス、/区切り）" },
+          "name": { "type": "string", "minLength": 1 },
+          "kind": {
+            "type": "string",
+            "enum": ["function", "class", "type", "constant", "component"],
+            "description": "function=関数、class=クラス、type=型・インターフェース・列挙、constant=定数、component=画面の部品（関数として書かれた部品を含む）"
+          },
+          "signature": { "type": "string", "description": "引数と戻り値（例：(x: int) -> int）。戻り値の型で非同期と分からない言語の非同期の関数は、先頭に「async 」を付ける（例：async (x: int) -> int。tools/adapter_conventions.md）。無ければ省く" },
+          "summary": { "type": "string", "description": "説明の最初の1行（docstring・コメントの先頭）。無ければ省く" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

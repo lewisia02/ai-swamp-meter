@@ -1,0 +1,461 @@
+# ledger_rules.yaml
+#
+# ID採番規則とFeature・Taskの状態遷移表。
+# `ledger.py` が状態変更・ID採番の判断に使う唯一の正本。
+# 文書フレームワークのID体系（.claude/reference/文書フレームワーク.md）を継承し、
+# ここではオーケストレーターが新たに必要とするものだけを追加する。
+
+id_schemes:
+  # フレームワーク側で既に採番済みのもの。ここでは新規採番しない。
+  inherited:
+    - { prefix: "REQ-", digits: 3, source: "要件定義書" }
+    - { prefix: "AC-", digits: 3, source: "要件定義書（親REQ-*を属性に持つ）" }
+    - { prefix: "UC-", digits: 3, source: "業務・ユースケース定義" }
+    - { prefix: "FUNC-", digits: 3, source: "システム機能一覧（Featureと同一。新しい階層を作らない）" }
+    # 設計要素（作るものの単位）。種類（記号）は案件の構成で変わるため、ここでは固定しない。
+    # 候補と定義は .claude/reference/文書フレームワーク.md「設計要素のID」、案件が使う種類は画面・外部I_F一覧の冒頭が正本。
+    - { prefix: "<設計要素の記号>-", pattern: "^[A-Z]{2,5}-[0-9]{3}$", digits: 3, source: "画面・外部I_F一覧の冒頭「設計要素の種類」で選んだ種類の正本" }
+    - { prefix: "TBD-", digits: 3, source: "未決事項・意思決定管理表" }
+    - { prefix: "DEC-", digits: 3, source: "未決事項・意思決定管理表" }
+  # オーケストレーターが新たに採番するもの。
+  new:
+    - prefix: "FU-"
+      format: "FU-<feature連番3桁>" # または "FU-<feature連番3桁>-<枝番2桁>"（例：FU-003、FU-003-01）
+      unique_scope: workspace
+      description: "Functional Unit"
+    - prefix: "DEV-"
+      format: "DEV-<feature連番3桁>" # または枝番付き（例：DEV-003、DEV-003-01）
+      unique_scope: workspace
+      description: "Dev Task"
+    - prefix: "TST-"
+      format: "TST-<feature連番3桁>"
+      unique_scope: workspace
+      description: "Test Task"
+    - prefix: "UT-"
+      format: "UT-<連番3桁>"
+      unique_scope: workspace
+      description: "Test Case（単体）。フレームワーク側の単体テスト仕様書と共有"
+    - prefix: "IT-"
+      format: "IT-<連番3桁>"
+      unique_scope: workspace
+      description: "Test Case（結合）"
+    - prefix: "ST-"
+      format: "ST-<連番3桁>"
+      unique_scope: workspace
+      description: "Test Case（総合）"
+    - prefix: "EXEC-"
+      format: "EXEC-<task_id>-<attempt2桁>"
+      unique_scope: task
+      description: "Execution Attempt。Task IDとAttempt番号の組み合わせ"
+    - prefix: "EVD-"
+      format: "EVD-<連番3桁>"
+      unique_scope: workspace
+      description: "Evidence"
+    - prefix: "RVF-"
+      format: "RVF-<連番3桁>"
+      unique_scope: workspace
+      description: "Review Finding"
+    - prefix: "PRB-"
+      format: "PRB-<連番3桁>"
+      unique_scope: workspace
+      description: "Problem（実行中の障害・仕様不足）"
+    - prefix: "WAIT-"
+      format: "WAIT-<連番3桁>"
+      unique_scope: workspace
+      description: "Wait（人の答えを待っている記録。ledger/waits/。開くのは wait-open、答えは答えのコマンドが結び付ける）"
+    - prefix: "EVT-"
+      format: "EVT-<日時（マイクロ秒まで）>-<乱数4桁>-<1か2>"  # 連番でない（下の numbering_rules の例外）
+      unique_scope: workspace
+      description: "Event（段の出入り。ledger/events/。台帳を書き換えたコマンドの前後の段の差。派生の記録で、判定に読み戻さない）"
+
+numbering_rules:
+  - "番号はワークスペース全体で一意。記号ごとに通し番号を振る（文書フレームワークの採番規則を継承）"
+  - "採番したIDは再利用しない。廃止した項目も欠番のまま残す"
+  - "REQ-*・AC-*・UC-*・FUNC-*と設計要素のIDは再採番しない。既存のIDのまま実装単位として使う"
+  - "TBD-*・DEC-*は、文書フレームワーク側の管理表と番号空間を共有する（切り替わらない）"
+  - "EVT-*（段の出入りのイベント）だけは連番にしない。複数の作業コピーから同時に書いても衝突しないよう、日時と乱数で一意にする"
+
+process:
+  # 手順の版。Featureを閉じたとき（ledger.py human-gate）に記録し、手順を変えた後に、
+  # 旧い版で閉じたFeatureを見分ける（ledger.py legacy・handover）。
+  # 手順（.claude/のSkill・エージェント、tools/）を、完了済みFeatureの扱いが変わるほど変えたら版を上げ、
+  # 下の履歴に1行足す。版を上げたら、旧い版で閉じたFeatureの扱い（受入／後付け検証）を人が決める。
+  current_version: 3
+  history:
+    1: "Task Ledgerの経路（計画→実装→検証→レビュー）。Human Gateの記録・単体テスト仕様書の生成なし"
+    2: "テスト先行（失敗確認の機械化）、単体テスト仕様書と実装チェックリストの承認（plan-gate）、ゲートの記録、Human Gateの記録"
+    3: "実装とテストの分離・敵対検証：Workerにテストを見せず・実行させない（実行中だけテストの置き場所を外す）、接点の契約、Test Taskのテストコードの敵対レビュー、単体の失敗の仕分け（6分類・実装のずれだけ試行に数える）と、その確認。Featureごとに、着手の時点の版で最後まで進める"
+
+feature_states:
+  # Feature状態遷移。ledger.py（_set_feature_status）が、この表に無い遷移を拒否する（実装で強制）。
+  # 同一状態への再設定（べき等な再実行。例：計画確定前の反復import-plan、validateの再実行）は
+  # 常に許可し、表には書かない（下のtask_statesも同じ規則）。
+  values: [draft, ready, planning, executing, human_review, rework, closed]
+  initial: draft
+  meaning:
+    draft: "機能一覧には定義されているが、まだ着手（start）していない。Ledgerにエンティティが無い状態そのものを指し、ファイルとしては保存されない"
+    ready: "startで着手を記録した直後。import-planでplanningへ進むまでの一時的な状態"
+    planning: "計画中（dev-planner・test-plannerの計画をimport-planで取り込み中／取り込み済み）"
+    executing: "plan-gateで計画が承認され、Taskを実行できる"
+    human_review: "feature-reviewerがapprovedと判定し、Human Gate待ち"
+    rework: "feature-reviewerがrework_requiredと判定した、またはHuman Gateで差し戻された（前進経路の終端。下のreplanで計画へ戻す）"
+    closed: "Human Gateで承認された"
+  transitions:
+    draft: [ready]              # start
+    ready: [planning]           # import-plan（最初の計画）
+    planning: [executing]       # plan-gate --approve
+    executing: [human_review, rework]  # import-review（overall_judgment: approved / rework_required）
+    human_review: [closed, rework]     # human-gate（承認 / 差し戻し）
+    rework: []
+    closed: []
+  replan:
+    # 通常の前進経路とは別枠の「計画のやり直し」。上流（詳細設計等）の不足・矛盾を
+    # 未決事項・意思決定管理表に転記してから戻す運用を機械的に強制する経路（/04-coding Step 4「設計の不足・矛盾」）。
+    description: "実行・レビュー・Human Gateまで進んだFeatureの計画を作り直すための特別な戻り経路。理由の記録を必須にする"
+    from: [executing, human_review, rework, closed]
+    to: planning
+    commands:
+      - "import-plan --reason-ref TBD-XXX（または DEC-XXX）：未決事項・意思決定管理表に実在するIDが必須。executing・human_review・rework・closedから使える（closedから戻すと、計画・単体テスト仕様書・Human Gateの承認を取り直す。後から足す作業（extends）の再開にも使う）。結合テスト計画（INT-*）では、閉じたFeatureのID（FUNC-XXX）も理由にできる"
+      - "legacy <FUNC> --retrofit：closedのみ。旧手順の版で閉じたFeatureを後付け検証する"
+  transition_authority: "状態変更はledger.pyのみが行う。Agentは完了報告によって次状態を要求するに留める（Task状態と同じ原則）"
+
+task_states:
+  # Task状態。ledger.py（_set_task_status）が、この表に無い遷移を拒否する（実装で強制）。
+  values: [draft, blocked, ready, running, verification, failed, completed, cancelled]
+  initial: draft
+  meaning:
+    draft: "import-planがTaskを作成する処理の中でだけ一瞬経由する値。依存の充足を見てblocked／readyのどちらかに解決してから保存するため、ファイルとしては保存されない"
+    blocked: "依存Taskが未完了"
+    ready: "実行条件を満たす（依存が完了済み、または依存なし）"
+    running: "Workerが実行中"
+    verification: "自動検証（validate）に合格し、ゲート（verified_by: gate の項目。record-gateで登録）待ち。ゲートが無ければcompletedへ即進む"
+    failed: "実行または検証に失敗。runで再実行できる"
+    completed: "必須条件とEvidenceを満たした（終端。ただし完了済みのTest Taskだけ、reopen-test-taskでfailedへ開き直せる）"
+    cancelled: "方針変更・スコープ外化等で中止（cancelサブコマンド。着手前（blocked／ready）、または再試行を諦めた（failed）Taskが対象。終端）"
+  transitions:
+    draft: [blocked, ready]        # import-plan（Task作成時のみ）
+    blocked: [ready, cancelled]    # 依存Taskの完了（_unblock_dependents） / cancel
+    ready: [running, cancelled]    # run（実行） / cancel
+    running: [verification, failed, ready]  # run成功 / run失敗 / APIエラー等で実装前に打ち切り（cancelled扱いにはしない）、
+      # Ctrl+C・ledger.pyの例外でrunが書き戻す、止まったrunをrecoverで戻す（この3つは実行記録をfailed・試行に数えない）
+    verification: [completed, failed]       # validate（ゲート無し・ゲート合格） / validate不合格・ゲート不合格
+    failed: [running, cancelled, verification, completed]  # run（再実行） / cancel /
+      # validateの再実行（runを挟まず、作業ツリーの修正だけで再検証し、ゲート待ちに進む・そのまま合格する場合。verification・completedはvalidateがfailedからも直接到達しうる）
+    completed: [failed]    # reopen-test-task だけ（完了済みのTest Taskを、計画を取り直さず、テストコードだけの不備の直しのために開き直す）。他のコマンドは使わない
+    cancelled: []
+  replan:
+    # 通常の遷移とは別枠の「計画のやり直し」（Featureのfeature_states.replanと同じ形）。import-planが、既にあるTaskを
+    # 計画で登録し直すときだけ使う。fromに無い状態（実行・検証・完了・中止）のTaskは、登録し直さずに取り込みを止める。
+    description: "計画の取り込み（import-plan）で、着手前・失敗したTaskを登録し直すときの状態の決め直し"
+    from: [blocked, ready, failed]
+    to: [blocked, ready, failed]
+    rule: "依存が満たされていなければblocked。満たされていて、元がfailedならfailedのまま（失敗の事実を残し、runの再実行もvalidateの再実行もできる）。それ以外はready"
+  transition_authority: "状態変更はledger.pyのみが行う。Agentが検証を飛ばして自己完結することを防ぐ"
+
+escalation_triggers:
+  # 該当する場合は推測して続行せず、人へエスカレーションする。
+  - "Requirementまたは受入条件が矛盾している"
+  - "公開仕様、データモデル、セキュリティ方針の変更が必要"
+  - "Taskの許可範囲を超える変更が必要"
+  - "重要なテスト環境または依存サービスが利用できない"
+  - "同一Taskが規定回数以上失敗した（headless_execution.max_attempts）"
+  - "費用またはToken上限を超える見込みがある（headless_execution.max_budget_usd）"
+  - "Reviewer間で重大判定が一致しない"
+
+# 検査のコマンド（validateが再実行するcompletion_checks、rerun-integration、レビューパックの完了チェック等）の時間の上限。
+# 上限までに終わらなければ、Taskの状態・検査の結果の記録を変えずに止める（テストがimportの途中で固まる等、
+# Workerの実装の誤りではない原因がある。上限が無いと、終わらない検査を待ち続ける）。checkごとの上限は、
+# project_scope.yaml のコンポーネントの check_timeouts で上書きできる。
+# validate の completion_checks で、検査を実行できない（コマンドが無い・project_scope.yaml の定義が無い）ときも、
+# 合否が分からないため、同じく状態・記録を変えずに止める（failed にして試行を使わない）
+checks:
+  timeout_sec: 1800
+
+# 上記「同一Taskが規定回数以上失敗した」の回数と、ledger.py run／run-test-analysisが
+# claude -p を起動する1回あたりの費用の上限。
+headless_execution:
+  max_attempts: 3       # 超えたらledger.py runは実行前に停止し、人の判断を求める
+  max_budget_usd: 3.0   # claude -pの--max-budget-usdへそのまま渡す（1回の実行あたり）
+  # run-plan が計画役を起動するときの1回あたりの費用の上限（max_budget_usd の代わりに渡す）。上限で止まると途中までの費用が無駄になるため、
+  # 別に持つ。値はユーザーの決定。実測は Test Case 27件の Feature で計画役1回 1.57〜2.16 ドル
+  planner_max_budget_usd: 6.0
+  # レビューの地点（plan_adversary・quality_check・feature_review。テストコードの敵対レビューはTest Taskごと）ごとの周回の上限。
+  # 上限を超える周回は、ユーザーが --override --by --reason で判断したときだけ行う。計画の承認（plan-gate --approve）で数え直す。
+  # 既定は3周（2周では、2周目にも重要な指摘が残り、3周目にも重要な指摘が出た実績があったため。ユーザーの決定）
+  max_review_rounds: 3
+  # run-adversary・run-quality-checkが、1回の実行に渡すTest Caseの件数の上限。超えるFeatureは、Functional Unitの
+  # 単位でまとまりに分け（FUと、そのTask・Test Caseを同じまとまりに入れる）、まとまりごとに動かす。報告はまとめてから取り込む。
+  # 範囲が広いと、すべてを同じ深さで見られず、ターン数の上限にも届きかけたため。
+  # 1つのFUだけでこの件数を超えるときは、そのFUを単独のまとまりにする（FUは分けない）
+  max_test_cases_per_run: 40
+  # claude -pの--max-turnsへそのまま渡す（1回の実行あたり）。金額では止まらない、ターン数が多い安価な暴走
+  # （同じことの繰り返し・終わらない失敗）の歯止め。上限に達するとエラー終了（終了コード1、
+  # subtype=error_max_turns、terminal_reason=max_turns）し、Taskはfailedになって試行を1回消費する。
+  # ターンは、モデルの応答1回（並列のツール呼び出しは1ターン。実測）。値は、成功した実行の実績（会話記録の
+  # 応答数の最大が約65）の約1.5倍。実行記録のnum_turnsは判定に使われる数え方と一致しないことがあるため、
+  # 見直すときは会話記録の応答数も見る
+  max_turns: 100
+  # claude -p の1回の実行の時間の上限（秒）。ターン数・金額では止まらない「固まった実行」（応答の無いコマンドを待つ等）の歯止め。
+  # 上限に達すると、起動した子のプロセスまで止め、実行記録のterminal_reasonをtimeoutにする。ledger.py runでは
+  # Taskはfailedになり、試行を1回消費する（固まる原因はWorkerの外にもありうるが、数えないと、毎回固まるTaskを
+  # 何度でも再実行できてしまう。上限に達すれば人の判断に回る）。値は、成功した実行の実績（最長約41分）の約2倍
+  timeout_sec: 5400
+  # claude -p の子に渡す環境変数の許可リスト。ここに無い名前は、親の環境にあっても渡さない（DB の接続情報・親のセッションに
+  # 結び付いた変数など、子が要らない秘密を子へ渡さないため。ヘッドレスの Worker は AI が書いたコードを動かす）。
+  # 名前は大文字・小文字を区別せず比べる。末尾が * の項目は前方一致（* だけは認めない）。案件ごとの追加は、
+  # project_scope.yaml の headless_env_extra（同じ書式。例：認証がクラウド経由の案件は、その変数）。
+  # 値は実測（本物の claude -p を環境を絞って12回起動）：下の一覧で、起動・認証・Bash・Hook が動く。
+  # 落とすと動かないのは SYSTEMROOT だけ（Bun が要求する）。ほかは1つずつ落としても動いたが、子が起動する git・python 等が
+  # 要りうる OS の基本の名前は、目的（秘密を落とす）に照らして残す。
+  # 起動・認証・接続で失敗したときは、ledger.py が、渡さなかった名前のうち認証・接続に関わりそうなものを標準エラーに出す。
+  env_allowlist:
+    # OS・シェル
+    - PATH
+    - PATHEXT
+    - SYSTEMROOT
+    - SYSTEMDRIVE
+    - WINDIR
+    - COMSPEC
+    - USERPROFILE
+    - HOME
+    - HOMEDRIVE
+    - HOMEPATH
+    - USERNAME
+    - APPDATA
+    - LOCALAPPDATA
+    - PROGRAMDATA
+    - PROGRAMFILES
+    - TEMP
+    - TMP
+    - LANG
+    - PYTHONUTF8
+    - PYTHONIOENCODING
+    # Claude Code の設定の置き場所・git bash の場所
+    - CLAUDE_CONFIG_DIR
+    - CLAUDE_CODE_GIT_BASH_PATH
+    # 認証・接続の方式（使っていなければ無いだけ。別の端末はプロキシ環境で、この端末は設定ファイル経由）
+    - ANTHROPIC_*
+    - CLAUDE_CODE_USE_*
+    - HTTP_PROXY
+    - HTTPS_PROXY
+    - NO_PROXY
+    - ALL_PROXY
+    - NODE_EXTRA_CA_CERTS
+    - SSL_CERT_FILE
+    - REQUESTS_CA_BUNDLE
+    # この仕組み自身の設定（ヘッドレスの印 LEDGER_HEADLESS・テスト用の LEDGER_NO_BLIND_GUARD 等）
+    - LEDGER_*
+
+# 止め時（L1）。1回の実行ごとの上限（上の headless_execution）に加えて、機能（FUNC-*）・結合テスト計画（INT-*）ごとの、
+# Task の実行記録（ledger/executions/）の累計の上限。Task を回すコマンド（cycle）が回す前に数え、達していれば待ち loop_limit を開いて止まる
+# （続けるかは人が cycle --override で決める）。判定は台帳の実行記録だけで行う。この節が無い・項目が欠けた設定では、cycle は止まる。
+# 値は、過去の実行記録の Feature ごとの累計の最大を少し超える所に置いた控えめな初期値（機能：費用 19.52ドル・40回・試行に数えない
+# 失敗 6回、結合テスト計画：87.03ドル・63回・0回）。cycle で回した最初の2〜3 Feature の実測で決め直す。
+loop_limits:
+  stop_file: runs/STOP          # このファイルがあれば、cycle は始めない（ループ全体を止める目印。リポジトリの直下からの相対）
+  feature:
+    max_cost_usd: 30
+    max_runs: 60
+    max_excluded_failures: 10   # 試行に数えない失敗（excluded_from_attempts）の回数
+  integration:
+    max_cost_usd: 130
+    max_runs: 100
+    max_excluded_failures: 10
+
+# cycle（1 Task を回すコマンド）の戻り方。止まった・終わったときに OS の通知を出す（出せなくても結果は変えない）。
+# 子の ledger.py・git の出力は log_dir（git の管理外）の Task ごとのログへ書き、標準出力には1行だけを出す
+cycle:
+  notify: true
+  log_dir: runs/cycle
+
+# runs/（git の管理外）の直下に置いてよい名前。仕組みが作るものと、人・AI が残すための scratch/ だけ。
+# 使い捨ての出力（コマンドの出力の控え・調査のスクリプト）は、runs/ でなく一時の置き場所（scratchpad・$TEMP）に置く
+# （案件の CLAUDE.md の「作業用の出力の置き場所」）。セッション開始の Hook（check_environment.py）が、これ以外の名前を AI に知らせる。
+# 名前の末尾の / はフォルダ、* は任意の文字。コードが runs/ の下に作る名前とこの一覧は、tools/tests/test_runs_layout.py が突き合わせる
+# （cycle.log_dir・loop_limits.stop_file の先頭の名前も、この一覧に入っていなければならない）。
+runs_layout:
+  top_level:
+    - plans/              # 計画役の出力
+    - reports/            # 報告・実行記録・生成した一覧
+    - plan-pack/          # 計画役への依頼文と、既存のコードの事実
+    - review-pack/        # feature-reviewer への入力
+    - quality-pack/       # implementation-quality-reviewer への入力
+    - mutant-pack/        # mutant-writer への入力
+    - propagation/        # 決定の波及の入力と修正案
+    - mutation-worktree/  # 変異を流す隔離した作業ツリー（使っている間だけ）
+    - .mutation.lock      # 変異の実行の排他
+    - cycle/              # cycle・loop のログ（cycle.log_dir）
+    - STOP                # ループ全体を止める目印（loop_limits.stop_file）
+    - telemetry/          # 開発の記録の送信の控え
+    - hook_log*.jsonl     # Hook の判定の記録（回したものを含む）
+    - scratch/            # 人・AI が、セッションをまたいで残すための作業用の置き場所
+    - work/               # run が実行ごとに作る置き場所（<実行のID>/。感度確認の一時ファイル。消さない）
+
+# 変異の待ち行列（段7b）。計画の敵対検証の指摘のうち passing_mutant を、仕分け（queue_mutation）で待ち行列に入れ、
+# 実装の後に、読み取り専用の書き手（mutant-writer）が誤った実装の編集案を書き、ledger.py が隔離した作業ツリーに
+# 当ててテストを流す。値は試行の実績（書き手1回あたり約0.25ドル・十数〜数十秒、変異1件のテストは数秒）から決めた。
+mutation:
+  max_writer_attempts: 2        # 1つの指摘に対する書き手の実行の上限（壊れた・当てられない・反例より広い変異の作り直し1回を含む）
+  writer_max_budget_usd: 1.0    # 書き手の1回の実行の費用の上限（claude -p の --max-budget-usd）
+  test_timeout_seconds: 600     # 変異1件のテストの実行の時間の上限
+
+# 決定の波及（propagate-run）。読み取り専用の書き手（decision-propagator）が、承認された決定1件を文書に反映する修正案を書き、
+# propagate-apply と同じ検査（--check）に落ちたときは、落ちた理由を渡して書き直させる。
+propagation:
+  max_writer_attempts: 2        # 1つの決定に対する書き手の実行の上限（検査に落ちた修正案の書き直し1回を含む）
+  writer_max_budget_usd: 2.0    # 書き手の1回の実行の費用の上限（claude -p の --max-budget-usd）。実績は1回あたり約0.5〜0.65ドル（文書15〜18本・編集50件前後）
+
+# テストコードの敵対レビュー（段5a）。Test Task（テスト先行）のチェックリストに、このゲート項目を入れる
+# （verified_by: [gate]。項目の文面がgate_phraseで始まるものを、ledger.pyがこのゲートとして見分ける）。
+# 手順の版（process.current_version）がrequired_from_process_version以上のとき、import-planは
+# テスト先行のTest Task（結合テストを除く）にこの項目が無い計画を拒否する。版が下のうちは必須にしない（あれば動く）。
+test_code_review:
+  gate_phrase: "テストコードの敵対レビューで、致命的・重要が解消されている"
+  required_from_process_version: 3
+
+# 言語に依存する検査の変換器（test_references・symbol_index）が、コンポーネントごとに用意されているか、
+# 用意しない理由（code_checks_waiver）が書かれているかの確認（ledger.py check-adapters）。ledger.py startは、
+# 手順の版（process.current_version）がrequired_from_process_version未満なら警告だけ、以上なら着手を止める。
+adapter_check:
+  required_from_process_version: 3
+
+# 接点の契約（Dev Taskの interface_contract）の必須化。Featureの着手時の手順の版が
+# required_from_process_version以上なら、import-planは、契約を持たないDev Taskを拒否する。
+# 結合テスト計画（INT-*）は対象外（テストは既存の実装に後付けで書くため、計画の時点でテストと実装の接点を決める契約の役目が無い）
+interface_contract:
+  required_from_process_version: 3
+
+# Dev Workerからテストを隠す（実装した結果としてテストが通る、という因果関係にする。開発ルールの「テスト方針」の節）。
+# Featureの着手時の手順の版（feature.process_version）がrequired_from_process_version以上のFeatureのDev Taskでは：
+# Workerはテストを実行せず、テストで確かめる項目は`implemented`（設計どおりに実装した。根拠つき）で報告し、
+# 合否はvalidateがテストの結果で決める。lint・型検査は、Workerの担当範囲（allowed_scope）だけ。対のテストファイルの静的検査は
+# 別に行い、不合格でもTaskをfailedにせず、verificationのまま「テスト側の直し待ち」で止める（Taskのtest_side_check）。
+# 版が下のFeatureは、今までの動きのまま。
+blind_worker:
+  required_from_process_version: 3
+  # Workerの実行中だけ、主の作業ツリーから外すもの（gitのsparse-checkout。追跡されているものだけが外れる）。
+  # project_scope.yamlのtest_code_pathsも、あわせて外す。末尾が「/」はディレクトリ、「*」はファイル名のパターン
+  hidden_paths:
+    - "ledger/test_cases/"      # Test Case（確認内容・期待結果）
+    - "ledger/tasks/TST-*"      # Test Taskの台帳（テストのチェックリスト・対象のテストファイル）
+    - "docs/06_Testing/"        # 単体テスト仕様書・結果
+
+evidence_lifecycle:
+  - "Evidenceは特定の主張を対象版に対して確認した記録であり、ファイル・ログの存在自体ではない"
+  - "関連するRequirement・Functional Unit・Task・Test Case・対象コード・検証環境が変更された場合、対応するEvidenceをstaleへ変更し再検証対象とする（`ledger.py stale`）"
+  - "旧Evidenceは監査記録として保持し、新しい結果で上書きしない"
+
+# Taskの大きさの目安。超えるTaskは、ledger.py import-planが「分割を検討」と警告する（拒否はしない）。
+# 大きすぎる・難しいことを理由に項目をスキップせず、計画の時点でTaskを分ける（task-planning Skill）。
+planning:
+  max_required_checklist_items_per_task: 12
+  max_allowed_scope_files_per_task: 8
+
+# スキップ（not_applicableにする・Taskを中止する）の理由に書けないもの。
+# 「技術的な理由」だけを認める（coding-authoring Skill「Checklistが作業の正」）。
+# 明らかな言い回しだけを機械的に拒否する簡易な検査で、これに当たらなければ妥当という意味ではない。
+skip_rules:
+  banned_phrases:
+    - "時間の都合"
+    - "時間がない"
+    - "時間が無い"
+    - "工数の都合"
+    - "難しい"
+    - "困難"
+    - "後回し"
+    - "あとで"
+    - "後で"
+    - "面倒"
+    - "手間"
+    - "優先度が低い"
+    - "余裕がない"
+    - "余裕が無い"
+
+# 承認系の停止（計画の承認・最終承認・重要な指摘の受け入れ・設計の不足）で、AIが推奨を出さずに示すもの（ledger.py brief が出力に並べる。
+# 判断を出す人が読むのは brief の出力で、この表を開くのは、軸を変えるときだけ）。
+# - rules：brief の冒頭に出す規則。
+# - kinds.<種類>：label（何の判断か）、brief_stops（next の止める理由のうち、この種類の brief を指すもの）、
+#   axes（判断軸。axis＝軸、how＝事実の取り方、source＝出典〔コピー単位の中のファイルと節〕、intent＝任意の意図）、
+#   split（軸が割れる点）。事実（数・出典）だけを書き、評価の語（推奨・望ましい等）は書かない（tests/test_decision_support.py が検査する）。
+# - AIが足す軸は、brief の出力で「追加」と明示する（この表には書かない）。
+decision_support:
+  rules:
+    - "承認系の停止では、推奨を出さない。確認してほしいこと・判断軸・軸が割れる点を示し、ユーザーが選んだ後に、反対の立場を1つ示す。"
+    - "ユーザーが直接どれがよいかを聞いても、推奨は出さず、軸の重みで結論がどう変わるかを示す。ユーザーが推奨を求めたときは、「AIの推奨」と明示して添える。"
+  kinds:
+    plan_approval:
+      label: 計画の承認
+      brief_stops: [plan_approval]
+      axes:
+        - axis: 承認の前提を満たしているか
+          how: plan-gate --check と同じ検査の結果（満たしていない点の件数と内容）
+          source: .claude/skills/coding-authoring/cycle.md 4. 計画の承認
+        - axis: 前回承認した版からの変更の範囲
+          how: 仕様書の差分（追加・削除・変更した Functional Unit・Test Case・Task の件数）
+          source: .claude/skills/coding-authoring/cycle.md 4. 計画の承認
+        - axis: 計画に対応が無いまま通す決定の有無
+          how: Feature の acknowledged_gaps（取り込みで明示）と decision_exemptions（免除の記録）
+          source: .claude/skills/coding-authoring/decisions.md 計画に対応が無い決定
+        - axis: 確認待ちの決定の有無
+          how: 承認区分が担当判断で、最終判断者の承認が「要」の決定（--confirm-decision で確認する）
+          source: .claude/skills/coding-authoring/decisions.md 確認待ちの決定
+        - axis: 敵対検証の指摘の扱い
+          how: 未解決の重要な指摘の件数（承認の前提の検査に含まれる）
+          source: .claude/skills/coding-authoring/cycle.md 3a. 敵対検証
+      split: >-
+        承認の前提（1）を満たすまで保留にする立場では、前提の検査が先に決まる。変更の範囲（2）が小さいほど読む量は少なく、
+        大きいほど差分の節を読む量が増える。免除の予定（3）がある場合は、免除するか計画に足すかで、承認の前に取り込み直しが要るかが変わる。
+    final_approval:
+      label: 人の最終承認（締め）
+      brief_stops: [final_approval, it_closing]
+      axes:
+        - axis: 承認の前提を満たしているか
+          how: human-gate --approve が止める理由と同じ検査の結果（満たしていない点の件数と内容）
+          source: .claude/skills/coding-authoring/cycle.md 10. Human Gate
+        - axis: 未解決の致命的・重要の指摘
+          how: Feature の review_finding のうち、status が open で severity が critical・major のもの
+          source: .claude/skills/coding-authoring/cycle.md 8. レビュー
+        - axis: 確認できなかった範囲（unverified）
+          how: type が unverified の指摘の件数と内容（--accept-unverified で受け入れる）。差分の大きさで第三者が読み切れなかった範囲も、この指摘の内容に含めて読む
+          source: .claude/skills/coding-authoring/cycle.md 8. レビュー
+        - axis: 変異の生き残り
+          how: 変異の待ち行列の結果（生き残った変異の件数。--accept-survivor で受け入れる）
+          source: .claude/skills/coding-authoring/review-and-mutants.md 変異の待ち行列
+        - axis: 結合テストの合否と感度確認
+          how: it-board の件数（全件が今のコードで合格か・感度確認の欠け・手で確かめる件）
+          source: .claude/skills/05-integration-test/SKILL.md Step 5
+      split: >-
+        未解決の指摘（2）を直すか受け入れるかで、承認の前に必要な作業が変わる。確認できなかった範囲（3）を受け入れる立場では、
+        受け入れた範囲が承認の記録に残る。受け入れない立場では、確かめる作業を先に行う。
+    accept_major:
+      label: 重要な指摘の受け入れ
+      brief_stops: []
+      axes:
+        - axis: 指摘が設計と食い違うか
+          how: 設計側（要素の ID で検索した、要素固有の節と共通の規則）の記述の引用と、指摘の根拠の突き合わせ
+          source: .claude/agents/feature-reviewer.md Findingの書き方
+        - axis: 直せない理由と、登録した未決事項
+          how: --accept-major-ref に指定する未決事項の登録の有無と内容
+          source: .claude/skills/coding-authoring/cycle.md 10. Human Gate
+        - axis: 受け入れない場合の道
+          how: 差し戻し（rework）の後は、計画へ戻す（import-plan --reason-ref）→ 再承認 → run-review
+          source: .claude/skills/05-integration-test/SKILL.md Step 4
+      split: >-
+        指摘が設計書どうしの食い違いに由来する場合（1）は、コードを直すか受け入れるかでなく、設計を直す決定の登録が先になる。
+        直せない理由（2）が登録されていない場合は、受け入れる記録が書けない。
+    design_gap:
+      label: 設計の不足
+      brief_stops: []
+      axes:
+        - axis: 何が決まっていないか
+          how: 待ち（design_gap）の対象の未決事項・決定と、待ちの note
+          source: .claude/skills/04-coding/SKILL.md 設計の不足・矛盾
+        - axis: 決まらないと止まる範囲
+          how: 待ちの対象を関連項目に持つ Feature と、その Task の状態
+          source: .claude/skills/04-coding/SKILL.md 設計の不足・矛盾
+        - axis: 決める人と、決まったときの記録
+          how: 管理表の担当・承認区分と、決定の登録（decisions.py）後の反映（propagate-run）
+          source: .claude/skills/coding-authoring/decisions.md 決定を管理表に登録・承認したら
+      split: >-
+        止まる範囲（2）が広い場合は、決定を待つ間に進められる作業の有無で、待つ時間の扱いが変わる。実装側で辻褄を合わせて進める立場は、
+        設計の記述と実装が食い違ったまま残る点が前提になる。

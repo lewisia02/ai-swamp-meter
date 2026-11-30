@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fix_patterns.schema.json",
+  "title": "Fix Patterns（修正・指摘の型の一覧）",
+  "description": ".claude/reference/fix_patterns.yaml の形。案件によらない型の名前と説明の正本で、ledger.py が読む。案件での発生は台帳（pattern.schema.json）。型の ID の一意は ledger.py が読むときに確かめる（Schema では書けない）。案件の台帳にだけある型は local- で始まり、この一覧には入れない。",
+  "type": "object",
+  "required": ["patterns"],
+  "additionalProperties": false,
+  "properties": {
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "description", "how_to_identify", "permanent_fix_kinds"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^(?!local-)[a-z0-9]+(-[a-z0-9]+)*$", "description": "英小文字の短い名前。--pattern に書く。台帳のファイル名にもなる" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "how_to_identify": { "type": "string", "minLength": 1, "description": "似た型と見分ける手がかり" },
+          "permanent_fix_kinds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "enum": ["check", "shared_code", "planner_fact"] },
+            "description": "2回目が起きたときの恒久策の、候補の種類。語彙は pattern.schema.json の permanent_fix_kind と同じ（tests/test_patterns.py が突き合わせる）"
+          }
+        }
+      }
+    }
+  }
+}

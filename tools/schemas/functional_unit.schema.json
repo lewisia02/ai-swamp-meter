@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "functional_unit.schema.json",
+  "title": "Functional Unit",
+  "description": "単独で振る舞いと入出力を定義できる最小の機能要素。実装計画とテスト計画に共通する中間表現。",
+  "type": "object",
+  "required": ["id", "feature_id", "name", "objective"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^FU-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+    },
+    "feature_id": {
+      "type": "string",
+      "pattern": "^(FUNC|INT)-[0-9]{3}$"
+    },
+    "name": { "type": "string" },
+    "objective": {
+      "type": "string",
+      "description": "この機能要素が何を判定・実現するか、一文で"
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "preconditions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "behaviors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "主要な振る舞い（1つの主要な振る舞いを表すこと。7.2の分解品質判定）"
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "conditions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "分岐条件（例：password_match、password_mismatch）"
+    },
+    "errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "side_effects": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "DB更新・通知・ログ等。無ければ空配列"
+    },
+    "security_notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "depends_on": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^FU-(INT-)?[0-9]{3}(-[0-9]{2})?$" }
+    },
+    "source_requirements": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^REQ-[0-9]{3}$" },
+      "minItems": 1,
+      "description": "上位のRequirementへ紐づくこと（7.2の分解品質判定の必須条件）。業務の振る舞いを表すFunctional Unitはこちらを使う"
+    },
+    "source_decisions": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^DEC-[0-9]{3}(\\([0-9]+\\))?$" },
+      "minItems": 1,
+      "description": "実装契約を定めたDEC-*へ紐づくこと。共通部分（MOD-*）等、特定のRequirementに属さないFunctional Unitはsource_requirementsの代わりにこちらを使う。REQ/AC由来の独立検証（independent-test-analysis）の対象外になる。本文が(1)(2)…の項目に分かれた決定は、DEC-XXX(3)のように項目ごとに参照する（ledger.pyは、Featureの着手以降の決定について項目ごとの対応を検査する）"
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^AC-[0-9]{3}$" }
+    }
+  },
+  "anyOf": [
+    { "required": ["source_requirements"] },
+    { "required": ["source_decisions"] }
+  ],
+  "additionalProperties": false
+}

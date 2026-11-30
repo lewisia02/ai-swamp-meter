@@ -1,0 +1,831 @@
+# policy.yaml
+#
+# Agentごとの許可・拒否ルール（読取禁止・書込み範囲・危険Command）。
+# `.claude/hooks/enforce_scope.py`がPreToolUseで判定に使う唯一の正本。
+# ここに書いていない判断はHook側で新設せず、まずこのファイルへ追記する。
+#
+# 前提：Task Ledgerの正本は`ledger.py`だけに保つ。人が読む計画書は`ledger.py report`が
+# 検証済み状態から生成する側に統一し、Agentが取り込み前の「もう一つの正本」を作らない。
+# → `ledger/`配下（Task Ledgerのデータストア）への直接書込みは、agent_typeを問わず
+#    すべてのAgentで拒否する。書込みは`ledger.py`自身（agent_typeがnull＝メインセッション
+#    またはCLI実行）のみが行う。
+#    Bash・PowerShellでの書き込み（リダイレクト・tee・sed -i・cp・mv・Set-Content・Copy-Item等）も、書き込み先が
+#    読み取れるものは拒否する（protected_bash_writes）。スクリプトの中の書き込み（python -c の open 等）は止めない。
+#    それを検出するのは、事後の`ledger.py validate`の変更範囲検査だけで、対象はコミット済みの差分、かつallowed_scopeが
+#    非空でledger/**を含まないTaskに限る（コミット前の変更は検出しない）。
+#    読み取り専用のAgentのBashは、別に許可リスト（read_only_bash_rules・bash_allowed_commands）で絞る。
+#
+# 案件固有の値（ディレクトリ構成のパス等）は本ファイルに直書きしない。ワークスペース直下の
+# `project_scope.yaml`（案件固有、コピーしない）に置き、本ファイルからは`*_source`で
+# キー名だけを参照する（`.claude/README.md` 書くときの原則を参照）。
+
+version: 1
+
+# --- 全Agent共通：人が決める承認は必ずユーザーに確認する（Bash/PowerShell） ---
+# `ledger.py plan-gate/human-gate --approve`・`legacy --accept/--retrofit`は、Featureの状態を
+# executing／closedへ進める「人の判断」を記録するコマンドである。守っているのは
+# 指示文（「ユーザーが明言した場合に限り実行する」）だけに頼らず、機械的に確認を挟む。
+# deny（拒否）ではなくask（確認）にするのは、承認そのものは正当な操作で、
+# ユーザーが明示すれば進めてよいため。Skillのallowed-toolsによる事前承認があっても、
+# Hookはこれとは別に必ず実行されるため、確認は素通りしない。
+# フラグの順序・positional引数の位置に依存しないよう、サブコマンド名とフラグの両方が
+# 区切った部分のどこかに現れることだけを見る（先読み）。
+# 確認の主は settings.json の permissions.ask（Hookがallowを返しても確認が出る・Hookが動かなくても効く。
+# .claude/README.md の「人の判断を記録するコマンド」）。ここは、そのうち状態を進める承認を、二重の歯止めとして持つ
+# （settings.json に同じコマンドがあることは tools/tests/test_approval_command_coverage.py が検査する）。
+# 判定は、コマンドを区切った各部分（command_segments）のうち、先頭がledger.pyの実行であるものにだけ当てる
+# （コミットメッセージ・echoの文・`--help`には当てない）。
+human_decision_commands:
+  - id: APR-01
+    pattern: 'ledger\.py\b(?=.*\bplan-gate\b)(?=.*--approve\b)'
+    reason: "plan-gate --approve（単体テスト仕様書・実装チェックリストの承認）"
+  - id: APR-02
+    pattern: 'ledger\.py\b(?=.*\bhuman-gate\b)(?=.*--approve\b)'
+    reason: "human-gate --approve（提出物の承認、Featureをclosedにする）"
+  - id: APR-03
+    pattern: 'ledger\.py\b(?=.*\blegacy\b)(?=.*(--accept|--retrofit)\b)'
+    reason: "legacy --accept/--retrofit（旧手順で閉じたFeatureの扱いの決定）"
+  - id: APR-04
+    pattern: 'ledger\.py\b(?=.*\brun-[a-z-]+\b)(?=.*--override\b)'
+    reason: "run-*（run-adversary・run-quality-check・run-review・run-test-code-review・run-failure-review）--override（レビューの周回の上限を超えて、次の周回に進める判断）"
+  - id: APR-05
+    pattern: 'ledger\.py\b(?=.*\bcancel\b)'
+    reason: "cancel（Taskの中止）"
+  - id: APR-06
+    pattern: 'ledger\.py\b(?=.*\bcycle\b)(?=.*--override\b)'
+    reason: "cycle --override（止め時（ledger_rules.yaml の loop_limits）に達した Task を、続けて回す判断）"
+  - id: APR-07
+    pattern: 'ledger\.py\b(?=.*\bloop\b)(?=.*--max-cost\b)'
+    reason: "loop --until --max-cost --by（ループ全体の終了時刻・費用の上限を決めて、Feature の段5〜6 を回し始める判断。上限で止まった後の起動は、その待ちの答えになる）"
+
+# --- 全Agent共通：確かめるだけのコマンドに、承認に当たる引数を付けた呼び出しは拒否する ----------
+# `loop --dry-run` は何もせず、上限を決めない（確認しない。.claude/README.md の確認の層）。ところが --max-cost を一緒に付けると、
+# settings.json の ask（glob で「--dry-run を除く」を書けない）と、上の承認の規則に当たり、何も決めない操作で確認が出ていた。
+# 拒否（deny）にする：PreToolUse の Hook が拒否した呼び出しは、settings.json の ask より先に止まり（公式の資料
+# "A call that a PreToolUse hook blocked stays blocked"）、理由が AI に届くので、引数を外して打ち直せる。
+# 判定は human_decision_commands と同じ（区切った各部分の先頭が ledger.py の実行で、--help でないもの）。承認の判定より先に当てる。
+# 承認の規則ではないので human_decision_commands に入れない（Hook の承認は settings.json にもあるものに限る。test_approval_command_coverage.py）。
+needless_decision_options:
+  - id: OPT-01
+    pattern: 'ledger\.py\b(?=.*\bloop\b)(?=.*--dry-run\b)(?=.*--max-cost\b)'
+    reason: "loop --dry-run に --max-cost は要りません（--dry-run は何もせず、上限を決めません。付けると、上限を決める承認の確認がユーザーに出ます）。--max-cost・--until・--by を外して、もう一度実行してください"
+
+# --- コマンドを区切って読む（承認・削除・書き換えの判定が使う） ---------------
+# 区切る前に、実行されない文字列（コミットメッセージ・ファイルへ書くヒアドキュメントの本文・echoの文）を除く。
+# シェル・Python等へパイプで渡すechoの文は、実行されるため除かない。
+# 区切った各部分の先頭から、command_prefix_pattern（環境変数の代入・timeout等）を繰り返し外して、先頭のコマンドを読む。
+command_prefix_pattern: '^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|''[^'']*''|\S*)\s+|(?:timeout|env|nohup|time|command|exec|&)\s+(?:-[sknuC]\s+\S+\s+|--(?:signal|kill-after|unset|chdir)[= ]\S+\s+|-\S+\s+)*(?:\d+[smhd]?\s+)?)'
+# コマンドの前に付けて、後ろのコマンドを実行する道具（先頭のコマンドを読むときに、これも外す）。値を取るオプションを、道具ごとに並べる
+# （`sudo -u x curl` の x を、コマンド名と読み違えないため）。`-oL` のように値が続けて付く形は、ふつうのオプションとして外れる。
+command_wrappers:
+  sudo: ["-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U", "--user", "--group"]
+  doas: ["-u", "-C"]
+  nice: ["-n", "--adjustment"]
+  ionice: ["-c", "-n", "-p", "--class", "--classdata"]
+  stdbuf: ["-i", "-o", "-e"]
+  xargs: ["-n", "-I", "-L", "-P", "-s", "-a", "-d", "-E", "-l", "-i", "--max-args", "--replace", "--max-procs", "--delimiter", "--arg-file"]
+  setsid: []
+  watch: ["-n", "-d", "--interval"]
+  busybox: []
+human_decision_head_pattern: '^(?:\S*[/\\])?(?:(?:python[\d.]*|py)(?:\.exe)?\s+(?:-\S+\s+)*)?(?:\S*[/\\])?ledger\.py\b'
+human_decision_help_pattern: '(?:^|\s)(?:--help|-h)(?:\s|$)'
+
+# --- 一時の置き場所（削除・書き換えの判定が、対象のパスに当てる） ------------
+# パスごとに判定する（コマンドのどこかに書かれているだけでは除外しない）。`..`を含むパスは、一時の置き場所とみなさない。
+# Claude Code の設定フォルダ（実行時の CLAUDE_CONFIG_DIR、無ければ ~/.claude）の下で、一時の置き場所とみなす場所（`*` は1階層）。
+# 裏の作業が一時の作業場所に使い、後で Claude Code が消す。設定フォルダの名前は利用者ごとに違うので、temp_path_pattern に
+# 固定のパスで書かない。`jobs/<id>` そのもの・設定フォルダの他の場所は含めない。
+claude_config_temp_subpaths: ["jobs/*/tmp"]
+temp_path_pattern: '(?i)(?:^|[\s"''=(])/tmp(?:[/)\s"'']|$)|[/\\]scratchpad(?:[/\\]|$)|[/\\]AppData[/\\]Local[/\\]Temp(?:[/\\]|$)|^[a-z]:[/\\]te?mp(?:[/\\]|$)|^/[a-z]/te?mp(?:/|$)|\$\{?(?:TEMP|TMP|TMPDIR)\}?\b|\$env:(?:TEMP|TMP)\b|%(?:TEMP|TMP)%'
+
+# --- メインセッション：ファイルを書き換えるシェルの操作は、ユーザーに確認する（Bash/PowerShell） ---
+# CLAUDE.mdは「ファイルの書き換えは、Edit（新規はWrite）で行う」と定めている。ヒアドキュメント・スクリプトでの書き換えは、
+# `\n`等のエスケープの解釈で構文を壊す、読み込む前に書き込み用に開いて空にする、改行コードを書き換える、が起きた。
+# 規則が文面にあるだけでは、書き換えの前に思い出せず、繰り返し再発した。確認（ask）にしても、理由は人にだけ表示され、
+# AIに届かないため、承認されて続いた。そのため、拒否（deny。理由がAIに届く）にする。Python等のスクリプトの中の書き込みも、
+# 同じ理由（ヒアドキュメントの Python での書き換えが、確認として繰り返し出続けた）で拒否にした（ユーザーの決定）。
+# - 対象はメインセッション（agent_type無し）だけ。ヘッドレスのエージェントは、dontAskでaskが拒否に変わり実行が止まるため対象にしない。
+# - action: deny の規則は、書き込み先がリポジトリの中のときだけ拒否する。「リポジトリの中」には、同じリポジトリの worktree
+#   （.git/worktrees/*/gitdir。指す先が無い登録は除く）を含む（別のセッションがいるときは worktree で書くため）。次は確認（ask）にする：
+#   rewrite_ask_paths（出力の置き場所。git の管理外）、リポジトリの外（一時の置き場所でないもの。記憶メモ等）、書き込み先を読み取れないもの。
+# - スクリプトの中の書き込み（writes_in: script の規則）も、書き込み先がリポジトリの中と読み取れたときだけ拒否する。大量の機械的な置換など、
+#   やむを得ないときは、ユーザーにプロンプトの `!` で実行してもらう（拒否の理由が案内する）。台帳・project_state.yml は下の確認のまま
+#   （CLAUDE.md は、台帳の YAML を手で直すとき YAML ライブラリで読み書きすると定める）。
+# - 書き込み先がすべて一時の置き場所（temp_path_pattern）のときは、拒否・確認にしない。書き込み先はパスごとに判定する
+#   （同じコマンドの中で cd した先を基準に読む。コマンドのどこかに scratchpad と書かれているだけでは除外しない）。
+# - 書き込み先が main_session_confirm_writes の paths（台帳・project_state.yml）なら、その項目の理由で確認にする（確認は1回）。
+# - 実行されない文字列（コミットメッセージ・ファイルへ書くヒアドキュメントの本文・echoの文）は、除いてから当てる。
+file_rewrite_commands:
+  - id: RW-01
+    action: deny
+    pattern: '(?s)(?=.*<<-?\s*["'']?\w)(?=.*(?:\bcat\b[^\n|]*>>?\s*[^\s&|<>]|\btee\b))'
+    reason: "ヒアドキュメントでファイルに書き込む操作（cat > …<<・tee）"
+  - id: RW-02
+    action: deny
+    writes_in: script   # この規則が扱う書き込みは、スクリプトの中のもの（書き込み先を、スクリプトの文字列から読む）。無ければ、シェルの操作
+    pattern: '(?s)(?=.*\b(?:python3?|py|node|perl|ruby)\b)(?=.*(?:\bopen\([^)]*,\s*["''](?:[wax]|r\+)[b+]?["'']|\.write_text\(|\.write_bytes\(|writeFileSync|\bwriteFile\())'
+    reason: "スクリプトの中でファイルに書き込む操作（open(…, 'w')・write_text・writeFileSync等）"
+  - id: RW-03
+    action: deny
+    pattern: '(?s)(?:\bsed\s+(?:-[A-Za-z]*i\b|--in-place)|\bperl\s+-[A-Za-z]*i)'
+    reason: "ファイルをその場で書き換える操作（sed -i・perl -pi）"
+  - id: RW-04
+    action: deny
+    pattern: '(?s)\b(?:echo|printf)\b[^\n|;&]*[^2&\s]\s*>>?\s*(?!/dev/null)[^\s&|<>]'
+    reason: "echo・printfのリダイレクトでファイルに書き込む操作"
+  - id: RW-05
+    action: deny
+    pattern: '(?is)\b(?:Set-Content|Add-Content|Out-File|Tee-Object)\b|\[System\.IO\.File\]::(?:Write|Append)'
+    reason: "PowerShellでファイルに書き込む操作（Set-Content・Add-Content・Out-File等）"
+rewrite_ask_paths:      # 出力の置き場所（git の管理外）。ここへの書き込みは拒否せず、確認にする
+  - "runs/**"
+file_rewrite_deny_message: >-
+  リポジトリの中のファイルを、シェルの操作で書き換えようとしています（{reason}）。CLAUDE.mdの規則では、書き換えはEditツール
+  （新規はWriteツール）で行います。複数の箇所・複数のファイルでも、箇所ごと・ファイルごとにEditを使ってください。
+  一時の置き場所（scratchpad・$TEMP・/tmp）への書き込みは止めません。シェルの操作がどうしても要るときは、理由をユーザーに伝え、
+  ユーザーにプロンプトの `!` で実行してもらってください（`!` のコマンドはこのHookに掛かりません）。
+file_rewrite_message: >-
+  ファイルの書き換えに、ヒアドキュメント・スクリプト等のシェル操作を使おうとしています（{reason}）。
+  CLAUDE.mdの規則では、書き換えはEditツール（新規はWriteツール）で行います。複数の箇所・複数のファイルでも、箇所ごと・ファイルごとにEditを使ってください。
+  やむを得ずスクリプトで書き換える場合は、ユーザーに確認したうえで、読み込みを終えてから書き込み用に開き、newline=""で改行を変えず、
+  直後に構文を検査し（.pyはast.parse、YAMLはyaml.safe_load）、git diff --statとgit diff --stat --ignore-cr-at-eolを比べて、
+  改行だけの差分が無いことを確かめてください。
+
+# --- 全Agent共通：危険Commandの早期ブロック（Bash・PowerShell） -------------
+# agent_typeを問わず、enforce_scope.pyがこのパターンと照合し拒否する。承認・書き換えの判定より先に行う
+# （承認のコマンドと連結しても、確認に格下げされない）。実行されない文字列（コミットメッセージ等）は除いてから当てる。
+# 再帰削除は、ここではなく下の deletion で、対象のパスごとに判定する。
+dangerous_commands:
+  - id: DNG-01
+    # git stash push は除く。--force-with-lease は下の git_two_tier_commands（確認）で扱う
+    pattern: '\bgit\b(?![^;&|\n]*\bstash\b)[^;&|\n]*?\bpush\b[^;&|\n]*?(?:\s--force(?![-\w])|\s-f\b|\s\+\S|\s:\S|\s--delete\b|\s-d\b|\s--mirror\b)'
+    reason: "リモートの履歴・ブランチを壊すpush（強制push・+ref・:ref・--delete・--mirror）"
+  - id: DNG-02
+    # git と reset の間のオプション（-C <パス>・-c <設定>・--git-dir 等の値を取るものと、--no-pager 等）と、reset の後ろの
+    # オプション・引数の位置に左右されない（`git reset -q --hard`・`git -C <パス> reset --hard` が通っていた）。--hard は同じ文の中だけ見る。
+    # 一時の置き場所の中でも拒否する（置き場所を問わない、今までの扱いのまま）
+    pattern: '\bgit\b(?:\s+(?:-C|-c|--git-dir|--work-tree|--namespace)(?:=|\s+)(?:"[^"]*"|''[^'']*''|\S+)|\s+--?[A-Za-z][\w-]*)*\s+reset\b[^;&|\n]*?\s--hard\b'
+    reason: "作業ツリーの破壊的リセット"
+  - id: DNG-03
+    pattern: 'git\s+clean\s+-[a-z]*f'
+    reason: "追跡外ファイルの強制削除"
+  - id: DNG-04
+    pattern: '(curl|wget)\s+.*\|\s*(bash|sh|powershell)'
+    reason: "リモートスクリプトの無検証実行"
+  - id: DNG-05
+    pattern: 'chmod\s+-R?\s*777'
+    reason: "過度に緩いパーミッション変更"
+  - id: DNG-06
+    pattern: '>\s*(/etc/|C:\\Windows\\)'
+    reason: "システム領域への書込み"
+
+# --- 全Agent共通：git で未コミットの変更・枝を失う操作と、作業ツリーの変更を退避・書き戻す操作（メインセッションは ask、サブエージェントは deny。
+#     main_action: deny の規則は、メインセッションも deny） ----
+# gitで戻せるのは、追跡済みでコミット済みのものだけ。区切った各部分の先頭が git のものに当てる。
+# 一時の置き場所の中（`git -C <一時の置き場所>`、または同じコマンドの中で cd した先が一時の置き場所）の操作は対象外。
+git_two_tier_commands:
+  - id: GIT-01
+    pattern: '^git\b(?=.*\bcheckout\b)(?=.*\s--(?:\s|$)|.*\bcheckout\s+\.(?:\s|$))'
+    reason: "git checkout -- <パス>（未コミットの変更を捨てる）"
+  - id: GIT-02
+    pattern: '^git\b(?=.*\brestore\b)(?:(?!.*--staged)|(?=.*--worktree))'
+    reason: "git restore（未コミットの変更を捨てる。--staged だけのものは除く）"
+  - id: GIT-03
+    pattern: '^git\b.*\bstash\s+(?:drop|clear)\b'
+    reason: "git stash drop/clear（退避した変更を捨てる）"
+  - id: GIT-04
+    pattern: '^git\b(?=.*\bbranch\b)(?=.*\s-[a-zA-Z]*D\b|.*--delete\b.*--force\b|.*--force\b.*--delete\b)'
+    reason: "git branch -D（統合していない枝を消す）。消す前に、git log <枝> --not <主ブランチ> で、主ブランチに入っていないコミットが無いことを確かめてください"
+  - id: GIT-05
+    pattern: '^git\b(?=.*\bpush\b)(?=.*--force-with-lease)'
+    reason: "git push --force-with-lease（リモートの履歴を書き換える）"
+  # 退避（引数なし・push・save・オプションだけ）と書き戻し（pop・apply・branch）。作業ツリーを書き換えるので、同じ作業ツリーで
+  # 別のセッションが動いていると、その変更まで退避・上書きされる（CLAUDE.md は、共有の作業ツリーで使わないと定める）。
+  # 読むだけの list・show は対象外。drop・clear は上の stash drop/clear の規則。
+  # main_action: deny：メインセッションも拒否する（確認にすると、理由が AI に届かず、共有の作業ツリーかを Hook が見分けられないまま
+  # 許可されやすい。代わりのやり方があり、ledger.py recover の案内も stash を使わない）。一時の置き場所の中は、ほかの規則と同じく対象外。
+  # git と stash の間のオプション（-C <パス>・-c <設定>・--no-pager 等）に左右されない（危険Commandの reset --hard と同じ形）
+  - id: GIT-06
+    pattern: '^git(?:\s+(?:-C|-c|--git-dir|--work-tree|--namespace)(?:=|\s+)(?:"[^"]*"|''[^'']*''|\S+)|\s+--?[A-Za-z][\w-]*)*\s+stash(?:\s+(?:push|save|pop|apply|branch)\b|\s+-|\s*$)'
+    main_action: deny
+    reason: "git stash（引数なし・push・save・pop・apply・branch）は使えません。作業ツリーの変更を退避・書き戻すので、同じ作業ツリーで別のセッションが動いていると、その変更まで動かします。退避は退避用の枝にコミットし（git switch -c <枝> → git add → git commit）、差を比べるときは git show <版>:<ファイル> を使ってください。どうしても要るときは、理由をユーザーに伝え、ユーザーにプロンプトの ! で実行してもらってください（! のコマンドは Hook に掛かりません）"
+git_two_tier_message_subagent: "未コミットの変更・枝を失う操作と、作業ツリーの変更を退避・書き戻す操作（git stash）は、サブエージェントには使えません。必要なら、理由を報告してメインセッションに依頼してください"
+
+# --- 外部通信：宛先と「誰が」の組で許可する ----------
+# 区切った各部分の先頭が、通信のコマンド（curl・wget・Invoke-WebRequest・Invoke-RestMethod とその略記、git の push・clone・fetch・
+# pull・ls-remote）なら、コマンドの中の宛先（URL・ホスト）を読む。宛先がすべて「許可の宛先」と読み取れたときだけ通す。
+#   許可の宛先 = loopback_hosts ＋ project_scope.yaml の network_allow（{host, agents}。agents に、実行する人（サブエージェントの名前、
+#   メインセッションは main）か * がある項目の host）。
+#   宛先が1つも読めない・読めない部分がある・変数で与えられている・宛先を変えるオプション（プロキシ・--resolve・設定ファイル等）がある
+#   ときは、外部とみなす（誤りの向きを拒否に倒す）。ホストは、URL の userinfo（localhost@evil.example）・ポート・大文字小文字を
+#   除いて、文字列として完全に一致するものだけを通す（127.0.0.1.example.com は外部）。
+# サブエージェント：外部宛は拒否（agent_reason）。メインセッション：外部宛は確認（main_reason）。
+# git の宛先は、最初の位置引数（リモートの名前・URL・パス）。パス（.・../x・/x・C:\x）と file:// はローカル。リモートの名前（origin）・
+# 引数なし（既定のリモート）は、URL を読めないので外部。
+# 限界：スクリプトの中の通信・npm 等が中で行う通信・curl -L のリダイレクト先・コマンド置換で作った宛先は、読めない／止められない。
+# 連携の宛先（ADO・Insights 等）は、連携を作る段階で、project_scope.yaml の network_allow に足す。
+network_commands:
+  id: NET-01
+  loopback_hosts: ["127.0.0.1", "localhost", "::1"]
+  commands: [curl, wget, invoke-webrequest, iwr, invoke-restmethod, irm]
+  git_subcommands: [push, clone, fetch, pull, ls-remote]
+  # 値を取るオプション（次の語・= の後ろ・短い形の続きが値。宛先ではない）。curl・wget は大文字小文字を区別、PowerShell は区別しない
+  value_options:
+    curl:
+      short: [A, b, c, C, d, D, e, E, F, H, m, o, P, Q, r, t, T, u, U, w, X, y, Y, z]
+      long: [--abstract-unix-socket, --alt-svc, --aws-sigv4, --cacert, --capath, --cert, --cert-type, --ciphers, --connect-timeout,
+             --continue-at, --cookie, --cookie-jar, --create-file-mode, --crlfile, --curves, --data, --data-ascii, --data-binary,
+             --data-raw, --data-urlencode, --delegation, --dump-header, --egd-file, --engine, --expect100-timeout, --form,
+             --form-string, --ftp-account, --ftp-alternative-to-user, --ftp-method, --ftp-port, --header, --hostpubmd5,
+             --hostpubsha256, --hsts, --interface, --json, --keepalive-time, --key, --key-type, --limit-rate, --local-port,
+             --login-options, --max-filesize, --max-redirs, --max-time, --netrc-file, --noproxy, --oauth2-bearer, --output,
+             --output-dir, --pass, --pinnedpubkey, --proto, --proto-default, --proto-redir, --proxy-header, --pubkey, --quote,
+             --range, --rate, --referer, --request, --request-target, --retry, --retry-delay, --retry-max-time, --service-name,
+             --speed-limit, --speed-time, --stderr, --time-cond, --tls-max, --tls13-ciphers, --tlsauthtype, --tlspassword,
+             --tlsuser, --trace, --trace-ascii, --trace-config, --upload-file, --url-query, --user, --user-agent, --variable,
+             --write-out, --dns-interface, --dns-ipv4-addr, --dns-ipv6-addr, --dns-servers, --ech, --etag-compare, --etag-save,
+             --ftp-ssl-ccc-mode, --happy-eyeballs-timeout-ms, --haproxy-clientip, --ip-tos, --keepalive-cnt, --knownhosts, --krb,
+             --libcurl, --mail-auth, --mail-from, --mail-rcpt, --parallel-max, --parallel-max-host, --proxy-cacert, --proxy-capath,
+             --proxy-cert, --proxy-cert-type, --proxy-ciphers, --proxy-crlfile, --proxy-key, --proxy-key-type, --proxy-pass,
+             --proxy-pinnedpubkey, --proxy-service-name, --proxy-tls13-ciphers, --proxy-tlsauthtype, --proxy-tlspassword,
+             --proxy-tlsuser, --proxy-user, --random-file, --sasl-authzid, --sigalgs, --socks5-gssapi-service, --ssl-sessions,
+             --telnet-option, --tftp-blksize, --upload-flags, --vlan-priority]
+    wget:
+      short: [O, o, a, i, P, e, t, T, w, Q, l, A, R, D, I, X, B, U]
+      long: [--output-document, --output-file, --append-output, --input-file, --directory-prefix, --execute, --tries, --timeout,
+             --wait, --waitretry, --user, --password, --header, --post-data, --post-file, --body-data, --body-file, --method,
+             --user-agent, --referer, --load-cookies, --save-cookies, --proxy-user, --proxy-password, --bind-address, --limit-rate,
+             --quota, --ca-certificate, --certificate, --private-key, --domains, --accept, --reject, --level, --http-user,
+             --http-password, --dns-timeout, --connect-timeout, --read-timeout]
+    powershell:
+      params: ["-method", "-headers", "-body", "-outfile", "-infile", "-contenttype", "-timeoutsec", "-useragent", "-credential",
+               "-maximumredirection", "-maximumretrycount", "-retryintervalsec", "-certificate", "-certificatethumbprint",
+               "-sessionvariable", "-websession", "-transferencoding", "-token", "-authentication", "-sslprotocol", "-custommethod",
+               "-form", "-connectiontimeoutseconds", "-responseheadersvariable", "-statuscodevariable", "-erroraction", "-ea",
+               "-warningaction", "-wa", "-errorvariable", "-ev", "-outvariable", "-ov"]
+  # 宛先そのものを指すオプション（値が宛先）
+  url_options: {curl: ["--url"], wget: [], powershell: ["-uri"]}
+  # 宛先を、コマンドの中の URL とは別の場所へ変える・コマンドの外から与えるオプション（あれば外部とみなす）
+  destination_changing_options:
+    curl: ["-x", "--proxy", "--preproxy", "--socks4", "--socks4a", "--socks5", "--socks5-hostname", "--resolve", "--connect-to",
+           "-K", "--config", "--unix-socket", "--doh-url", "--parallel-immediate", "--ipfs-gateway"]
+    wget: ["-e", "--execute", "-i", "--input-file", "-B", "--base", "--proxy", "-Y", "--config"]
+    powershell: ["-proxy", "-proxycredential", "-proxyusedefaultcredentials"]
+  # これらだけで、通信をしないもの
+  no_network_options: ["--version", "-V", "--help", "-h", "--manual", "-M"]
+  git_value_options: [-o, --push-option, --repo, --receive-pack, --exec, --upload-pack, --depth, -j, --jobs, --refmap,
+                      -b, --branch, --origin, --reference, --template, --config, -c, --separate-git-dir, --shallow-since,
+                      --shallow-exclude, --filter, --server-option]
+  git_global_value_options: ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]
+  # git の設定（-c キー=値・--config）に、プロキシ・URL の書き換え（insteadOf）・ssh の差し替えがあれば、宛先を変えるものとして外部とみなす
+  git_destination_changing_config: '(?i)proxy|insteadof|sshcommand|pushurl'
+  git_destination_changing_options: ["--bundle-uri"]
+  # 環境変数でプロキシを与える形（http_proxy・https_proxy・all_proxy・ftp_proxy。大文字小文字を区別しない）。値がループバックでなければ、外部とみなす。
+  # no_proxy は、プロキシを使わない指定なので対象外
+  proxy_environment_names: [http_proxy, https_proxy, all_proxy, ftp_proxy]
+  agent_reason: "サブエージェントは、ループバック（127.0.0.1・localhost・::1）以外へ通信できません。ローカルのサーバーの確認は、宛先をループバックにしてください。外部へつなぐ必要があるときは、理由を報告して、メインセッションに依頼してください"
+  main_reason: "外部への通信です。ループバックと、許可の宛先（project_scope.yaml の network_allow）に無い宛先（または宛先を読み取れない）を含みます。実行してよいか、ユーザーに確認してください"
+
+# --- サブエージェントのパッケージの取得は、まず記録だけ（warn）にして観察する（拒否はしない） ----------
+network_observe:
+  - id: NET-02
+    pattern: '(?i)\b(?:npm|pnpm|yarn)\s+(?:install|i|add|ci)\b|\bpip\s+install\b|\buv\s+(?:pip\s+install|add|sync)\b'
+    reason: "パッケージの取得（npm install・pip install・uv）"
+
+# --- 秘密情報を含みうる .env をコマンドで扱う（雛形の *.example は除く） ----------
+# サブエージェントは deny（アプリ自身が .env を読み、ledger.py はテストに test_env で接続先を渡すため、テストの実行は止まらない）。
+# メインセッションは ask（.env を正当に直すことがある）。Read・Grep は forbidden_read_all_agents（下）で同じ扱いにする。
+# pattern は、名前を直接書く形。シェルの glob（.e*・.en?）・波括弧（.en{v,}）・大文字（.ENV）・引用符でつないだ形（.e""nv）は、
+# enforce_scope.py の glob_names_dotenv が同じ id で見る（`.*` は広すぎるので対象外）。止められない形：コマンド置換・変数・
+# スクリプトの中で組み立てた文字列・先頭が [ の glob（.[e]nv）。
+dotenv_commands:
+  pattern: '(?:^|[\s:/\\''"=(<@])(\.env(?:\.[\w.-]+)?)(?=$|[\s''")/;|&>])'
+  allowed_suffix: ".example"
+  main_id: ENV-01
+  main_reason: "秘密情報を含みうる .env を扱います。値を表示しない読み方（接続文字列を伏せる等）か、確かめてよいかをユーザーに確認してください"
+  agent_id: ENV-02
+  agent_reason: "サブエージェントは .env を扱えません。テストの接続先は ledger.py が渡します。接続先が無い等で動かないときは、失敗の分類（環境問題）として報告してください"
+
+# --- サブエージェント：Bash・PowerShell で、台帳・仕組み自身（protected_by_all_agents）へ書くものは拒否 ----------
+# Write・Edit と同じ保護を、シェルの書き込み（リダイレクト・tee・sed -i・perl -i・cp・mv・install・Set-Content・
+# Copy-Item・Move-Item）にも掛ける。書き込み先を読み取れないもの・スクリプトの中の書き込みは止めない（事後の validate）。
+protected_bash_writes:
+  id: PRT-01
+  reason: "台帳・仕組み自身（policy.yaml protected_by_all_agents）へ、シェルの操作で書き込もうとしています。サブエージェントは書き換えられません。台帳は ledger.py が書きます"
+
+# --- メインセッション：状態を持つファイルの直接の書き換えは確認にする（定められた手順を通らずに状態を変えないように） ----------
+# Write・Edit・NotebookEdit と、Bashの書き換え（書き込み先が一覧の paths）に当てる。ledger.py 自身の書き込みは対象外。
+# 項目：id・paths・reason。複数に当たるときは、先に書いた項目の理由を出す（確認は1回）。
+main_session_confirm_writes:
+  - id: LED-01
+    paths:
+      - "ledger/**"
+    reason: "台帳（ledger/）を直接書き換えようとしています。状態の変更は ledger.py のコマンドで行います。手で直す必要があるか、ユーザーに確認してください"
+  - id: STA-01
+    paths:
+      - "project_state.yml"
+    # watch_keys がある項目は、Write・Edit では、これらのキーの値が書き換えの前後で変わるときだけ確認にする
+    # （次の一手・最終更新だけの書き換えは、作業の終わりごとの引継ぎなので通す）。比べられないとき（読めない・
+    # 一致しない・内容が無い）と、Bash・スクリプトの書き込みは、中身を比べられないので確認にする。
+    watch_keys: ["現フェーズ", "フェーズ状態"]
+    reason: "project_state.yml（工程の状態）を直接書き換えようとしています。工程の切り替えは、各工程のスキルの「フェーズを終える」の Step（期限が過ぎた・期限の出来事が済んだ未決事項を閉じる確認を含む）を通して行います。その Step の中の書き換えか、ユーザーに確認してください"
+
+# --- ledger.py のサブコマンドの分類（書き換える／書き換えない）。読み手は3つ：----------
+#   (1) Hook（enforce_scope.py の ledger_output_cut）：書き換えるコマンドの出力を、行を切る道具へ流す呼び出しを拒否する。
+#   (2) ledger.py 自身（cli.py の _refuse_in_headless）：ヘッドレスの印（LEDGER_HEADLESS=1）があるとき、書き換えるコマンドを拒否する。
+#   (3) 分類の検査（tools/tests/test_ledger_output_cut_classification.py）：全サブコマンドが分類されていること。
+# non_writing：ledger/・docs/ を書き換えないサブコマンド（読み取りと、runs/ だけに書くレポート）。これに無いサブコマンド
+#   （引数で変わるもの・分類していない新しいもの・run-*（--override で台帳に記録する）を含む）は、書き換えるものとして扱う。
+#   新しいサブコマンドは、分類されるまで「書き換える」側に倒れる（出力を切る規則では確認、ヘッドレスの拒否では拒否）。
+#   出力を切る規則を直しても、ヘッドレスの拒否に響かないよう、用途を表す名前のトップレベルのキーに置く。
+ledger_command_classes:
+  non_writing:
+    # 読み取り（どのファイルも書かない）
+    - show
+    - trace
+    - check-adapters
+    - check-env
+    - check-report
+    - adapter-test
+    - check-doc-versions
+    - gaps
+    - next
+    - stop-stats
+    - patterns
+    # runs/（git の管理外）にだけ書くレポート
+    - it-board
+    - report
+    - cost
+    - brief
+    - checklist
+    - handover
+    - issues
+    - symbols
+    - propagate-pack
+
+# --- メインセッション：台帳を書き換える ledger.py のコマンドの出力を、行を切る道具へパイプで流す呼び出しは拒否にする ----------
+# 書き換えたコマンドの出力は、全部読む（途中で止まった取り込みに気づけるように。CLAUDE.md の台帳の項）。
+# 確認（ask）でなく拒否（deny）：理由が AI に届き、1回で直せる。確認だと、理由はユーザーにしか見えず、承認が反射的になる
+# （過去の記録では、この形が23日で800件以上あった）。どうしても切るときは、ユーザーが `!` で実行する。
+# ヘッドレスのエージェント・サブエージェントは対象外。--help は対象外。
+# 書き換えるかの分類は、上の ledger_command_classes を読む。
+# cutters：出力の行を切る・選ぶ道具（先頭のコマンド名。大文字小文字を区別しない）。select_cutters は、行を切るオプション
+#   （select_cut_options）を伴うときだけ（列を選ぶだけの Select-Object -Property は切らない）。
+ledger_output_cut:
+  id: LED-02
+  reason: "台帳を書き換える ledger.py のコマンドの出力を、tail・head・grep などで切ることはできません。途中で止まった取り込み・失敗を見落とさないよう、出力は全部読む規則です（CLAUDE.md の台帳の項）。切らずに実行してください。出力が長いときは、一時の置き場所（scratchpad、無ければ $TEMP）へ書き出し（Bash：`<コマンド> > \"$TEMP/ledger-out.txt\" 2>&1; echo \"exit=$?\"`、PowerShell：`<コマンド> > \"$env:TEMP\\ledger-out.txt\" 2>&1; echo \"exit=$LASTEXITCODE\"`）、終了コードは画面に出して（ファイルへ echo で追記すると、書き換えの確認がユーザーに出ます）、そのファイルを全部読んでください。runs/ には書き出さないでください（runs/ の直下は、仕組みが作るものの置き場所です）。どうしても切る必要があるときは、理由をユーザーに伝え、ユーザーにプロンプトの ! で実行してもらってください（! のコマンドはこの Hook に掛かりません）"
+  cutters: [tail, head, sed, awk, gawk, mawk, cut, grep, egrep, fgrep, zgrep, zegrep, pcregrep, ugrep, ag, ack, rg, findstr, split, dd, colrm,
+            select-string, sls, where-object, where]
+  select_cutters: [select-object, select]
+  select_cut_options: ["-first", "-last", "-skip", "-skiplast", "-index"]
+
+# --- 全Agent共通：再帰削除（rm -r・Remove-Item -Recurse とその略記・rd /s） ----------
+# 区切った各部分の先頭（または { ( の直後）の削除コマンドを読み、対象のパスごとに判定する。最も重い判定を採る。
+# - deny_target_patterns に一致する対象：全員 deny（ルート・ドライブ・ホーム・`..`・`.git`・作業ディレクトリ全体）。
+# - 一時の置き場所（temp_path_pattern）の下と、作り直せるキャッシュ（regenerable_target_patterns）：通す。
+# - それ以外（リポジトリの中の `rm -rf src`・`..`を含むパス等）と、対象を読み取れないもの：メインセッションは ask、サブエージェントは deny
+#   （gitで戻せるのは、追跡済みでコミット済みのものだけ。未コミットの変更・追跡外のファイルは戻らない）。
+# 変数は、同じコマンドの中の代入（`S=…`・`$sp="…"`）だけを展開する。相対パスは、同じコマンドの中で cd した先を基準に読む。
+# `bash -c "…"`・`powershell -Command "…"`・`cmd /c …` の中も判定する。`find -delete`・スクリプトの中の削除（shutil.rmtree等）は止めない。
+deletion:
+  deny_id: DEL-01
+  deny_reason: "ルート・ドライブ・ホーム・作業ディレクトリ全体・親ディレクトリ・.gitの再帰削除"
+  deny_target_patterns:
+    - '^[/\\]+\*?$'
+    - '^[A-Za-z]:[/\\]*\*?$'
+    - '^/[A-Za-z]/?\*?$'
+    - '^(?:~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%)(?:[/\\]\*?)?$'
+    - '^\.?[/\\]?\*?$'
+    - '^\.\.(?:[/\\]\.\.)*[/\\]?\*?$'
+    - '(?:^|[/\\])\.git(?:[/\\]|$)'
+  regenerable_target_patterns:   # ツールが作り直すキャッシュ（中身は成果物ではない）
+    - '(?:^|[/\\])(?:__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.next|\.turbo|\.vite|\.cache)[/\\]?$'
+  repo_id: DEL-02
+  repo_reason: "リポジトリの中（または一時の置き場所と確かめられないパス）の再帰削除"
+  repo_message_subagent: "一時のファイルは、一時の置き場所（$TEMP・/tmp等）に作り、そこで消してください。リポジトリの中の削除が必要なら、メインセッションに依頼してください"
+
+# --- read_onlyのAgentのBash・PowerShell ----------------------------------
+# read_onlyはWrite・Editの判定にしか効かない。agentsに明示的に定義したread_onlyのAgentの
+# Bashは、Agentごとのbash_allowed_commands（無ければ空＝すべて拒否）に一致するものだけを通す。
+# 連結・リダイレクト・コマンド置換は、許可リストの照合をすり抜けるため先に拒否する
+# （標準エラーの捨て先・合流（2>&1、2>/dev/null）だけは除いてから判定する）。
+# PowerShellは許可リストの書式（Bash）と合わないため、すべて拒否する。
+# default_for_undefined_agentには適用しない（組み込みのAgent等のBashを止めないため）。
+read_only_bash_rules:
+  ignored_fragments:
+    - '2>&1'
+    - '2>/dev/null'
+  forbidden_patterns:
+    - pattern: '[;&`<>\n]|\$\('
+      reason: "コマンドの連結・リダイレクト・コマンド置換"
+    - pattern: '\s(--output|-O|--open-files-in-pager)(\s|=|$)'
+      reason: "ファイルへの出力・外部プログラムの起動を伴うオプション"
+    - pattern: '\breflog\s+(expire|delete)\b'
+      reason: "reflogの削除"
+    # .env を扱うコマンドは、ここではなく dotenv_commands で全サブエージェントに対して拒否する
+
+# --- テストを見ないWorkerのBash（blind_when_flaggedのAgentで、環境変数LEDGER_BLIND_WORKER=1のときだけ） --------
+# テストの実行、gitの履歴・他の版からの読み出し、外したテストを戻す操作を拒否する。コマンドの文字列に、読み取りを禁止したパス
+# （blind_forbidden_read_pathsと、その参照元のproject_scope）が含まれるものも拒否する。
+blind_worker_bash:
+  forbidden_patterns:
+    - pattern: '(?i)(^|[\s;&|("''])(pytest|py\.test|vitest|jest|mocha|playwright)\b'   # 引用符の直後も（`bash -c "pytest"`）
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\bpython[\d.]*\s+-m\s+(pytest|unittest|nose2)\b'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\b(npm|yarn|pnpm)\s+(run\s+)?(test|t)\b'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\bnpx\s+(--?\S+\s+)*(vitest|jest|playwright|mocha)\b'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    # Python・JS 以外（プロジェクト定義書のフォームが選ばせる言語）の、よく使う道具。一覧に無い道具は拒否しない
+    # （テストを作業ツリーから外すのが主の歯止めで、ここは二重の歯止め）。語の後ろは、空白・区切り・終わりのときだけ（`test-utils` に当てない）
+    - pattern: '(?i)(^|[\s;&|("''])(rspec|phpunit|pest|ctest|gotestsum|tox|nox)(?=\s|$|[;&|"''])'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)[/\\](bin|\.bin|Scripts)[/\\](pytest|py\.test|vitest|jest|mocha|playwright|rspec|phpunit|pest)(\.exe|\.cmd|\.bat)?(?=\s|$|[;&|"''])'   # 道具をパスで呼ぶ形（vendor/bin/phpunit・node_modules/.bin/jest）
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\b(go|cargo|dotnet|swift|dart|flutter|bun|deno)\s+([-+]\S+\s+)*(test|nextest|vstest)(?=\s|$|[;&|"''])'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\b(mvn|mvnw|gradle|gradlew)(\.cmd|\.bat)?\s[^;&|\n]*?(?<=\s)(test|verify|integration-test|check|package|install|build|\S*:test)(?=\s|$|[;&|"''])'
+      reason: "テストの実行（mvn の test・verify・package・install、gradle の test・check・build はテストを流す。コンパイルだけなら mvn compile・gradle assemble。テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\b(rake|rails|composer|make)\s+(-\S+\s+)*(run\s+|run-script\s+)?(test|spec)(?=\s|$|[;&|"''])'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\bphp\s+artisan\s+test(?=\s|$|[;&|"''])'
+      reason: "テストの実行（テストは、ledger.py validateだけが実行する）"
+    - pattern: '(?i)\bgit\b(\s+-\S+(\s+\S+)?)*\s+(show|cat-file|grep|ls-tree|ls-files|blame|archive|bundle|format-patch|fast-export|diff-tree|rev-list|reflog|fsck|notes|checkout|switch|restore|reset|clean|stash|worktree|sparse-checkout|update-index|read-tree|rebase|merge|cherry-pick|apply|am|config|filter-branch|show-branch|whatchanged)\b'
+      reason: "gitの履歴・他の版からの読み出し、または外したテストを戻せる操作（コミット・差分（自分の変更）・状態の確認だけ使える）"
+    - pattern: '(?i)\bgit\b[^;&|\n]*\blog\b[^;&|\n]*\s(-p|--patch|-u|--cc|-c|--name-only|--name-status|--stat|--raw|--numstat|--shortstat|--diff-filter\S*|-S\S*|-G\S*|--grep\S*|-L\S*)(\s|=|;|&|\||$)'
+      reason: "gitの履歴の内容・ファイル名の読み出し（git log --oneline だけ使える）"
+    - pattern: '(?i)\bgit\b[^;&|\n]*\bdiff\b[^;&|\n]*(\.\.|~|\^|\b[0-9a-f]{7,40}\b|--no-index)'
+      reason: "他の版との差分の読み出し（自分の変更を見る git diff・git diff --cached だけ使える）"
+
+# --- 全Agent共通：Ledgerの正本を守る -----------------------------------
+# Ledgerのデータストアへの直接書込みは全Agentで拒否する（冒頭の前提を参照）。
+# サブエージェントの Bash・PowerShell での書き込みも、書き込み先がここに当たれば拒否する（protected_bash_writes）。
+protected_by_all_agents:
+  - "ledger/**"
+  # 仕組み自身（規則・Hook・Skill・エージェントの定義、台帳の道具、案件の範囲の定義）。サブエージェントが書き換えられると、
+  # 他のすべての規則が無効になるため。仕組みの変更はメインセッションが行う。
+  - ".claude/**"
+  - "tools/**"
+  - "project_scope.yaml"
+
+# --- 全Agent共通：秘密情報の読み取り禁止（メインセッションは確認） -----
+# .envは秘密情報（DB接続文字列等）を含みうるため、read_onlyかどうか・
+# forbidden_read_pathsの定義有無に関わらず、全Agentで読み取り（Read・Grep・Glob）を禁止する。
+# メインセッションの Read・Grep は確認（ask。dotenv_commands の main_id）にする（.env を正当に直すことがあるため）。
+# .env.exampleのように値を含まない雛形は除く。
+forbidden_read_all_agents:
+  - ".env"
+  - "**/.env"
+  - ".env.*"
+  - "**/.env.*"
+forbidden_read_all_agents_exceptions:   # 値を含まない雛形（.env.example・.env.local.example 等）
+  - ".env.example"
+  - "**/.env.example"
+  - ".env.*.example"
+  - "**/.env.*.example"
+
+# --- Agentごとの許可・拒否ルール -----------------------------------------
+agents:
+  dev-planner:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths: []
+    forbidden_read_paths_source:
+      - "project_scope.product_code_paths"  # 既存の実装を読んで、接点の契約・計画を実装の写しにしない
+      - "project_scope.test_code_paths"     # 既存のテストコードを読んで、計画をテストの写しにしない
+    notes: >
+      入力はFeature定義・上位成果物・Context Packとして渡された既存コードに限り、
+      プロジェクト全履歴は読まない。書込み権限は与えない。
+      製品コード・テストコードは、読むことも、Grep・Globで探すことも禁止する（Hookで強制）。
+      既存コードの構造が要るときは、依頼文のContext Packとして渡す（Bashは持たせない）。
+      実測で、定義の文面だけでは止まらず、既存の実装の名前・引数を契約に写したため。
+
+  test-decomposition-auditor:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      - "runs/plans/**"           # Dev Planner（dev-planner）・Test Plannerの計画出力（実際の保存先）
+      - "ledger/functional_units/**"
+      - "ledger/tasks/**"
+    forbidden_read_paths_source: "project_scope.product_code_paths"  # 実装コードの置き場所。案件ごとにproject_scope.yamlが持つ
+    notes: >
+      Dev Plan・Functional Unit・Dev Task・実装コードを読むことを禁止する。
+      「実装者が何を作ったか」ではなく「元の要求から見て何を確認すべきか」だけを基準にする。
+      この禁止はモデルへの指示文だけに依存せず、
+      enforce_scope.pyがagent_type=test-decomposition-auditor時のReadを機械的に拒否する。
+      product_code_pathsが解決できない場合は安全側（拒否）に倒す（enforce_scope.py側の挙動。
+      forbidden_write_paths_sourceとは異なり、読取専用Agentを止めても他Agentの作業は壊れないため）。
+
+  test-planner:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths: []
+    notes: >
+      test-decomposition-auditorの報告とdev-plannerの報告の両方を読む（照合が役割のため）。
+
+  integration-analyst:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      # Featureの計画から結合テストへ送った観点（IT-*）と、それを写した成果物。上から下への分析を、
+      # 下から積み上げた観点に引きずられないようにする（test-decomposition-auditorと同じ構図）
+      - "ledger/test_cases/**"
+      - "ledger/tasks/**"
+      - "ledger/functional_units/**"
+      - "ledger/features/**"               # Featureのレビュー・承認の記録に、引き継いだITのIDと内容が書かれる
+      - "ledger/review_findings/**"        # 指摘の本文・対策に、引き継いだITのIDと「結合テストで確かめる」内容が書かれる
+      - "ledger/fact_checks/**"            # 指摘の事実確認（指摘の中身と判定）
+      - "ledger/patterns/**"               # 修正・指摘の型の発生（どの型が出やすいかの見立てになる）
+      - ".claude/reference/fix_patterns.yaml"   # 型の一覧（同じ理由）
+      - "ledger/evidence/**"               # 確認の記録に、ITの期待結果の修正などが書かれる
+      - "ledger/executions/**"             # Taskの実行記録（Featureの計画の内側）
+      - "runs/**"                          # 計画の出力（runs/plans/）、引継ぎ一覧・it-board（runs/reports/）
+      - "docs/06_Testing/**"               # 単体テスト仕様書の「結合テストへ引き継ぐ観点」、結合テスト仕様書
+      - "docs/05_Development/03_Notes/**"  # 実装後の振り返り
+      - "docs/overview.html"               # board が作る全体の見取り図（結合テストのタブに、引き継いだ観点が出る）
+      - "docs/feature-graph.html"          # 同じ見取り図の旧い名前（各自の手元に残っていることがある）
+      - "project_state.yml"
+    forbidden_read_paths_source: "project_scope.product_code_paths"  # 実装コード
+    notes: >
+      ユースケース・AC・承認済みの連携の地図（ledger/connection_map.yaml）・機能一覧（ledger/catalog.yaml）だけを読み、
+      確かめるべきつなぎ目と業務シナリオの候補を挙げる。既存のIT-*・実装コードは読まない（Hookで強制）。
+
+  plan-adversary:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      # 過去の指摘・レビューの記録に引きずられないようにする。計画は取り込み済みの台帳
+      # （ledger/functional_units・tasks・test_cases）から読むため、runs/は丸ごと禁止する
+      # （禁止パターンの先頭のディレクトリで判定するため、runs/の一部だけを許すことはできない）。
+      # 既知の限界：過去のTest Case・Task・決定の管理表には、修正の経緯として指摘のIDが書かれている。
+      # 決定は設計として読む必要があるため許している。
+      - "ledger/review_findings/**"
+      - "ledger/fact_checks/**"            # 過去の指摘の事実確認（指摘の中身と判定）
+      - "ledger/patterns/**"               # 修正・指摘の型の発生（どの型が出やすいかの見立てになる）
+      - ".claude/reference/fix_patterns.yaml"   # 型の一覧（同じ理由）
+      - "ledger/evidence/**"
+      - "ledger/executions/**"
+      - "ledger/features/**"               # レビューの記録（last_review）を含む
+      - "runs/**"
+      - "docs/06_Testing/**"               # 単体テスト・結合テストの結果（レビュー結果を含む）
+      - "docs/05_Development/03_Notes/**"  # 実装後の振り返り
+      - "tools/tests/**"
+    forbidden_read_paths_source:
+      - "project_scope.product_code_paths"  # 実装に合わせた攻撃にしない
+      - "project_scope.test_code_paths"     # 攻撃の対象はテスト設計（Test Case）で、テストコードではない
+    # 任意：案件ごとの、過去の指摘・検証を書いた記録の置き場所（成果物の外のもの）。無ければ何も足さない
+    forbidden_read_paths_optional_source:
+      - "project_scope.review_history_paths"
+    notes: >
+      実装計画（Functional Unit・Dev Task）とテスト設計（Test Case）を、それぞれ設計（要件・AC・決定・
+      詳細設計）に照らして攻撃し、反例つきの指摘を返す。成果物は変更しない。Bashは持たせない
+      （Bashがあると読み取りの禁止が効かないため）。
+
+  test-code-adversary:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      # 過去の指摘・他のレビューの報告に引きずられないようにする（計画の敵対検証の報告runs/reports/を含むため、runs/は丸ごと禁止）。
+      # 対象のTest Case・Task・契約は、取り込み済みの台帳（ledger/test_cases・tasks・functional_units）から読む
+      - "ledger/review_findings/**"
+      - "ledger/fact_checks/**"                 # 過去の指摘の事実確認
+      - "ledger/patterns/**"                    # 修正・指摘の型の発生（どの型が出やすいかの見立てになる）
+      - ".claude/reference/fix_patterns.yaml"   # 型の一覧（同じ理由）
+      - "ledger/evidence/**"                    # ゲート（code-review等）の結果を含む
+      - "ledger/executions/**"
+      - "ledger/features/**"                    # レビューの記録（last_review）を含む
+      - "runs/**"
+      - "docs/06_Testing/**"                    # 単体テスト仕様書・結果（レビュー結果を含む）
+      - "docs/05_Development/03_Notes/**"       # 実装後の振り返り
+      - "tools/tests/**"
+    forbidden_read_paths_source:
+      - "project_scope.product_code_paths"      # 実装に合わせた判断にしない。テストコード自体は、レビューの対象なので読む
+    forbidden_read_paths_optional_source:
+      - "project_scope.review_history_paths"
+    notes: >
+      失敗確認の済んだテストコード（Test Task）が、承認したTest Caseと設計を本当に確かめているかを攻撃し、
+      反例つきの指摘を返す。成果物は変更しない。Bashは持たせない（Bashがあると読み取りの禁止が効かず、
+      テストの実行で製品コードの動きに引きずられるため）。計画の敵対検証者（plan-adversary）とは別のエージェントにする
+      （読み取りの禁止がエージェント単位で決まり、plan-adversaryはテストコードを読ませず、こちらは読ませる必要があるため）。
+
+  implementation-quality-reviewer:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      # 実装の終わった後なので、製品コード・テストコードは読む。過去の指摘・他のレビューの報告・
+      # ゲートの結果には引きずられないようにする（入力はledger.pyが作るruns/quality-pack/）。
+      - "ledger/review_findings/**"
+      - "ledger/fact_checks/**"                 # 過去の指摘の事実確認
+      - "ledger/patterns/**"                    # 修正・指摘の型の発生（どの型が出やすいかの見立てになる）
+      - ".claude/reference/fix_patterns.yaml"   # 型の一覧（同じ理由）
+      - "ledger/features/**"                    # レビューの記録（last_review）を含む
+      - "ledger/evidence/**"                    # ゲート（code-review等）の結果を含む
+      - "ledger/executions/**"
+      - "runs/reports/**"
+      - "runs/review-pack/**"
+      - "docs/06_Testing/01_Unit/単体テスト結果_*"   # レビュー結果を含む（単体テスト仕様書は読む）
+      - "docs/05_Development/03_Notes/**"       # 実装後の振り返り
+      - "tools/tests/**"
+    forbidden_read_paths_optional_source:
+      - "project_scope.review_history_paths"
+    notes: >
+      実装の終わったFeatureの、テストの意味的な品質と、重複・類似処理（同じ処理が複数の場所に無いこと）を見て、
+      指摘を返す。成果物は変更しない。Bashは持たせない（重複の検出はledger.pyが行い、結果をパックで渡す）。
+
+  mutant-writer:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      # 反例どおりの誤った実装を、テストが捕まえるかに寄せずに書くため、指摘の仕分け・受け入れ・過去の変異の結果・
+      # 他のレビューの報告は読ませない。製品コード・テストコード・設計は読む（反例の条件をコードで確かめるため）。
+      # 入力はledger.pyが作るruns/mutant-pack/。
+      - "ledger/review_findings/**"             # 指摘の仕分け（triage）・受け入れを含む
+      - "ledger/fact_checks/**"                 # 指摘の事実確認（反例が成り立つかの判定）
+      - "ledger/patterns/**"                    # 修正・指摘の型の発生（どの型が出やすいかの見立てになる）
+      - ".claude/reference/fix_patterns.yaml"   # 型の一覧（同じ理由）
+      - "ledger/mutants/**"                     # 過去の変異の結果（テストが捕まえたか）
+      - "ledger/features/**"                    # レビューの記録（last_review）・受け入れを含む
+      - "ledger/evidence/**"                    # ゲート（code-review等）の結果を含む
+      - "ledger/executions/**"
+      - "runs/reports/**"
+      - "runs/review-pack/**"
+      - "docs/06_Testing/**"                    # 単体テスト仕様書の「敵対検証の結果と扱い」（仕分け）・テスト結果を含む
+      - "docs/05_Development/03_Notes/**"       # 実装後の振り返り
+      - "tools/tests/**"
+    forbidden_read_paths_optional_source:
+      - "project_scope.review_history_paths"
+    notes: >
+      計画の敵対検証の指摘（テストを通る誤った実装）の反例を、製品コードへの最小の編集案として返す。ファイルは書き換えない
+      （編集は ledger.py apply-mutants が、隔離した作業ツリーの中だけで当てる）。Bashは持たせない（Bashがあると読み取りの禁止が効かず、
+      テストを実行して、捕まるかに寄せた編集を書けるため）。会話記録は ledger.py run-mutants が監査する（Read・Grep・Glob だけ、禁止のパスを読まない）。
+
+  decision-propagator:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths:
+      # 決定の本文と既存の文書から導ける反映だけを書くため、製品コード（下の source）と、過去の指摘・テストの記録・
+      # 他のレビューの報告は読ませない。文書・入力のパック（ledger.pyが作るruns/propagation/）は読む。
+      - "ledger/review_findings/**"
+      - "ledger/fact_checks/**"
+      - "ledger/patterns/**"                    # 修正・指摘の型の発生（どの型が出やすいかの見立てになる）
+      - ".claude/reference/fix_patterns.yaml"   # 型の一覧（同じ理由）
+      - "ledger/mutants/**"
+      - "ledger/evidence/**"
+      - "ledger/executions/**"
+      - "runs/reports/**"
+      - "runs/review-pack/**"
+      - "tools/tests/**"
+    forbidden_read_paths_source:
+      - "project_scope.product_code_paths"      # 文書が決定の反映先。実装に合わせて反映しない
+    forbidden_read_paths_optional_source:
+      - "project_scope.review_history_paths"    # 案件ごとの検証・答え合わせの記録
+    notes: >
+      承認された決定1件を既存の文書に反映する修正案を返す。ファイルは書き換えない（文書に当てるのは ledger.py propagate-apply が、
+      検査を通ったときだけ）。Bashは持たせない（読み取りの禁止が効かなくなるため）。会話記録は ledger.py propagate-run が監査する
+      （Read・Grep・Glob だけ、禁止のパスを読まない）。
+
+  integration-planner:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths: []
+    notes: >
+      integration-analystの報告、Featureから引き継いだ観点（IT-*）、連携の地図、機能一覧を読み、照合して結合テスト計画を作る。
+
+  integration-tester:
+    tools: [Read, Edit, Write, Bash]
+    read_only: false
+    write_scope_source: "task.allowed_scope"   # 結合テストのコード（project_scopeのintegration_testの置き場所）に限定して計画する
+    forbidden_write_paths:
+      - "ledger/**"
+    forbidden_write_paths_source: "project_scope.product_code_paths"  # 製品コードは変更しない（感度確認で製品コードを壊すのはメインセッション）
+    protected_paths_source: "task.protected_paths"
+    always_allowed_write_paths:
+      - "runs/reports/*.yaml"
+    run_work_dir_writable: true    # run が渡す実行ごとの置き場所（LEDGER_WORK_DIR = runs/work/<実行のID>/）の下に書ける。感度確認の一時ファイル用
+    notes: >
+      既存の実装に対して結合テストを書く（後付け）。製品コード・Task Ledgerは変更しない。
+      感度確認は、許可された範囲（スタブの応答・設定・テスト側の依存の差し替え）でだけ行う。
+
+  dev-worker:
+    tools: [Read, Edit, Write, Bash]
+    read_only: false
+    write_scope_source: "task.allowed_scope"   # 実行対象TaskのSchema（task.schema.json）から取得
+    protected_paths_source: "task.protected_paths"
+    forbidden_write_paths:
+      - "ledger/**"
+    always_allowed_write_paths:
+      - "runs/reports/*.yaml"   # 完了報告の出力先。allowed_scopeに含めなくても書ける
+    # テストを見ないWorker（版3のFeatureのDev Task）のときだけ効く。`ledger.py run`が環境変数 LEDGER_BLIND_WORKER=1 で起動する。
+    # 印が無い（版2）ときは、上の規則だけ（テストを実行して確かめる手順のため、テストを読める）。
+    blind_when_flagged: true
+    blind_forbidden_read_paths:
+      - "ledger/**"                    # Test Case・Test Task・protected_paths（対のテストファイルのパス）・Featureの記録。依頼文で渡すので、読む必要が無い
+      - "docs/06_Testing/**"           # 単体テスト仕様書・結果
+      - "runs/plans/**"                # 計画の出力（Test Caseを含む）
+      - "runs/reports/checklist-*"     # 実装チェックリスト
+    blind_forbidden_read_paths_source:
+      - "project_scope.test_code_paths"   # テストコードの置き場所
+    notes: >
+      allowed_scope外のファイルを変更しない。protected_paths（保護テスト等）は変更しない。
+      依存追加・外部通信・DB migrationは本ポリシーのdangerous_commandsの範囲内でのみ行う。
+      テストを見ないWorkerのときは、テストコード・台帳・仕様書・計画の出力を読めず、Bashでも、テストの実行・履歴からの読み出し・
+      外したテストを戻す操作を拒否する（下のblind_worker_bash）。形を変えた読み出し（スクリプトの中から開く等）は防げないため、
+      実行の後に、会話記録の監査で検出する（ledger.py validate）。
+
+  tester:
+    tools: [Read, Edit, Write, Bash]
+    read_only: false
+    write_scope_source: "task.allowed_scope"   # Testerのallowed_scopeはテストコードのパスに限定して計画する
+    forbidden_write_paths:
+      - "ledger/**"
+    forbidden_write_paths_source: "project_scope.product_code_paths"  # 製品コード本体の置き場所。案件ごとに`project_scope.yaml`が持つ
+    protected_paths_source: "task.protected_paths"  # 既存の承認済みテスト（保護テスト）は変更しない
+    always_allowed_write_paths:
+      - "runs/reports/*.yaml"
+    run_work_dir_writable: true    # run が渡す実行ごとの置き場所（LEDGER_WORK_DIR = runs/work/<実行のID>/）の下に書ける。感度確認の一時ファイル用
+    notes: >
+      製品コード（project_scope.yamlのproduct_code_paths）は変更しない。
+      テストコード（例：src/<component>/tests等）はTaskのallowed_scopeで許可された範囲のみ書ける。
+      保護テスト（protected_pathsに指定された既存テスト）は変更しない。
+      テストの実行・結果収集は実行基盤が行い、Tester自身は行わない。
+      製品コードの禁止を`src/**`のような広いパターンで書くと、テスト自身の置き場所
+      （例：`src/<component>/tests/**`）まで拒否するため、project_scope.yamlで製品コードだけを指す。
+
+  skeleton-builder:
+    tools: [Read, Write, Edit, Glob, Grep, Bash]
+    read_only: false
+    allowed_write_paths:     # 書ける場所はここだけ（エージェント定義の出力先：skeleton/src/ と、skeleton/README.md の起動手順）
+      - "skeleton/src/**"
+      - "skeleton/README.md"
+    forbidden_write_paths:
+      - "ledger/**"
+      - "skeleton/plan/**"   # plan/はskeleton-buildスキル（メインセッション）だけが更新する
+    notes: >
+      skeleton/src/へ書くため、読取専用の既定（default_for_undefined_agent）に落とさないよう定義する。
+      skeleton/plan/の保護はprotect_skeleton_plan.pyと二重に定義する（片方が抜けても機械的な歯止めが残るため）。
+
+  stakeholder-reviewer:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths: []
+    notes: >
+      成果物は変更しない。読取制限を足すときのために、既定に頼らず明示的に定義しておく。
+
+  feature-reviewer:
+    tools: [Read, Grep, Glob]
+    read_only: true
+    forbidden_read_paths: []
+    notes: >
+      成果物は変更しない。判定基準はSTKの立場ではなくREQ/AC/Task/Evidenceとの整合性。
+
+  investigator:
+    tools: [Read, Grep, Glob, Bash]
+    read_only: true
+    forbidden_read_paths: []
+    # read_onlyのAgentにBashを許す場合の許可リスト（read_only_bash_rulesの判定に使う）。
+    # 各パターンは、パイプ（|）で区切った1つ1つのコマンドに対して全体一致（re.fullmatch）で照合する。
+    # ここに無いコマンドは拒否する。
+    # 読み取り系の項目には名前（&）を付け、fact-checker が同じものを参照する（*）。直すのは、ここの1か所
+    bash_allowed_commands:
+      - &ro_git 'git\s+(status|log|show|diff|blame|ls-files|grep|rev-parse|describe|cat-file|merge-base|shortlog)(\s.*)?'
+      - &ro_git_reflog 'git\s+reflog(\s+show)?(\s.*)?'
+      - &ro_git_branch 'git\s+branch(\s+(--show-current|-a|-r|-v|-vv|--list|--all|--remotes|(--contains|--merged|--no-merged)\s+\S+))*'
+      - &ro_ledger 'python\s+tools/ledger\.py\s+(show|trace)\s.*'
+      # pytestは、使えるオプションを許可リストにする（ファイルの出力先を指定する--basetemp・--junitxml・--log-file・
+      # -o cache_dir=等を通さないため）。パスは「-」で始まらないものだけ。-k・-mの式は引用符で囲んでよい
+      - '(python\s+-m\s+)?pytest(\s+(-q+|-v+|-x|-s|-l|-ra|-rA|-rf|-rs|--version|--lf|--ff|--co|--collect-only|--no-header|--disable-warnings|--tb=\w+|--maxfail=\d+|--durations=\d+|--continue-on-collection-errors|-p\s+no:\w+|-[km]\s+("[^"]*"|''[^'']*''|\S+)|[A-Za-z0-9_./\\][A-Za-z0-9_./\\:\[\]-]*))*'
+      - &ro_head_tail '(head|tail)(\s+-n\s*\d+|\s+-\d+)?'
+      - &ro_wc 'wc(\s+-[lwc])?'
+      # sortは-o（出力先の指定。-ofoo の形も）を除くフラグだけ
+      - &ro_sort 'sort(\s+-[a-np-z]+)*'
+      - &ro_uniq 'uniq(\s+-c)?'
+    notes: >
+      状態の調査と、主張（レビューの指摘等）の検証を行う（対話のメインセッションから起動する）。成果物・仕組み・記録は変更しない。
+      Bashは読み取り系のコマンド（bash_allowed_commands）だけを許す。pytestは一時ファイル・
+      キャッシュを作るが、検証に必要なため許す。
+
+  fact-checker:
+    tools: [Read, Grep, Glob, Bash]
+    read_only: true
+    forbidden_read_paths: []
+    # investigator の許可リストから pytest だけを外したもの（ヘッドレスで起動する調査役は、Worker が書いたテストと
+    # conftest.py を実行しない。テストの出力が要るときは ledger.py が先に実行して渡す）
+    bash_allowed_commands:
+      - *ro_git
+      - *ro_git_reflog
+      - *ro_git_branch
+      - *ro_ledger
+      - *ro_head_tail
+      - *ro_wc
+      - *ro_sort
+      - *ro_uniq
+    notes: >
+      ledger.py がヘッドレスで起動する確認（verify-rejects・run-failure-review・指摘の事実確認）の調査役。
+      成果物・仕組み・記録は変更しない。テストは実行しない。
+
+# --- 未定義のagent_typeの扱い ---------------------------------------------
+default_for_undefined_agent:
+  tools: []
+  read_only: true
+  notes: "上記に無いagent_typeは、既定で読取専用・書込み拒否とする。新しいAgentを追加したら本ファイルに定義を追加してから稼働させる。"

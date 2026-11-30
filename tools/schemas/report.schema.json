@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report.schema.json",
+  "title": "Worker完了報告",
+  "description": "Dev Worker・Testerの完了報告。この報告はEvidenceの候補にすぎず、`ledger.py validate`がgit diff・テスト実行結果を対象版に対して再確認したものだけをEvidenceとして登録する。報告そのものを完了の証明として扱わない。",
+  "type": "object",
+  "required": ["task_id", "status", "checklist_results"],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "failed", "blocked"],
+      "description": "Workerの自己申告。ledger.py validateの検証結果が優先し、この値だけでTask状態を確定させない"
+    },
+    "checklist_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["checklist_id", "status"],
+        "properties": {
+          "checklist_id": {
+            "type": "string",
+            "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?-C[0-9]{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["satisfied", "not_satisfied", "not_applicable", "implemented"],
+            "description": "implemented＝設計どおりに実装した（テストを見ない・実行しないWorkerが、テストで確かめる項目に使う。手順の版3から。根拠（code_symbol・git_diff）が必須で、合否はledger.py validateがテストの結果で決める）。それ以外の項目・版2では、satisfied"
+          },
+          "evidence": {
+            "type": "array",
+            "description": "Evidenceの候補（3.4の例：code_symbol、git差分・commit、実行コマンドと終了コード、テストケースIDと結果、静的解析結果、生成・更新した成果物、未解決事項）。typeごとにpath/symbol等の付随フィールドを持つ",
+            "items": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["code_symbol", "git_diff", "commit", "command_result", "test_case_result", "static_analysis", "generated_artifact", "open_issue"]
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "status・evidenceだけでは伝わらない補足（例：not_satisfiedの理由。実行環境の制約でこのTask自身では確認できなかった等）"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "description"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "停止条件（task-execution Skill）の種類。固定enumにせず、Workerが状況に応じて分類する（例：mechanism_defect、missing_prerequisite、dependency_unavailable、dependency_undecided、design_gap、review_not_done、plan_gap）"
+          },
+          "severity": { "type": "string", "enum": ["blocking", "major", "minor"] },
+          "description": { "type": "string" },
+          "suggested_fix": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "description": "10.3の停止条件に該当する事項があれば、推測で埋めずここに書く。findingsと同じ{type, description}形（severity・suggested_fixは任意）"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "description"],
+        "properties": {
+          "type": { "type": "string", "enum": ["reuse", "risk", "improvement", "deviation"] },
+          "description": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "skills_reported": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "exit_code"],
+        "properties": {
+          "command": { "type": "string" },
+          "exit_code": { "type": "integer" }
+        },
+        "additionalProperties": false
+      },
+      "description": "Workerが報告したコマンド結果も、実行基盤が再実行して確認する前提"
+    }
+  },
+  "additionalProperties": false
+}

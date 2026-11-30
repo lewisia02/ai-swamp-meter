@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI沼診断（スケルトン）</title>
+<style>
+  body { font-family: "Yu Gothic", "Hiragino Sans", sans-serif; margin: 0; background: #f4efe3; color: #222; }
+  #bar { background: #2d4a6b; color: #fff; padding: 8px 16px; display: flex; gap: 16px; align-items: center; }
+  #bar a { color: #fff; }
+  #bar a.off { pointer-events: none; opacity: .4; }
+  #bar .badge { margin-left: auto; background: #c33; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+  main { max-width: 860px; margin: 16px auto; padding: 0 16px 64px; }
+  h1, h2, h3 { margin: .8em 0 .4em; }
+  .tmp { background: #fff3cd; border: 1px dashed #b8860b; padding: 2px 6px; font-size: 12px; }
+  .card { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
+  button { padding: 6px 14px; margin: 2px; cursor: pointer; }
+  button.primary { background: #2d4a6b; color: #fff; border: 0; border-radius: 4px; padding: 8px 18px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #ddd; padding: 4px 8px; text-align: left; font-size: 14px; }
+  .bar { background: #ddd; height: 10px; border-radius: 5px; position: relative; }
+  .bar i { position: absolute; top: -2px; width: 4px; height: 14px; background: #2d4a6b; }
+  .cols { display: flex; gap: 12px; } .cols > * { flex: 1; }
+  pre { white-space: pre-wrap; background: #f8f8f8; padding: 8px; max-height: 260px; overflow: auto; }
+  .warn { color: #a00; } .muted { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="bar"><strong>AI沼診断</strong><a id="nav-start" href="#/">最初の画面</a><a id="nav-settings" href="#/settings">設定</a><span class="badge">スケルトン：中身はすべてダミー</span></div>
+<main id="app">読み込み中…</main>
+<script src="app.js"></script>
+</body>
+</html>

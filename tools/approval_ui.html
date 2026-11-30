@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>意思決定の承認</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif; color: #1f2933; background: #f4f6f8; }
+header { position: sticky; top: 0; z-index: 10; background: #2f4858; color: #fff; padding: 12px 20px; }
+header h1 { margin: 0 0 8px; font-size: 18px; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; }
+.bar label { display: flex; gap: 6px; align-items: center; }
+.bar input { padding: 4px 6px; font-size: 13px; border: 1px solid #94a7b3; border-radius: 3px; }
+.counts { margin-left: auto; color: #cfe0ea; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 120px; }
+section { margin-bottom: 28px; }
+section > h2 { font-size: 16px; margin: 0 0 4px; }
+section > p.note { margin: 0 0 12px; font-size: 13px; color: #5b6b76; }
+.card { background: #fff; border: 1px solid #dde2e6; border-radius: 4px; padding: 12px 14px; margin-bottom: 10px; }
+.card.decided-approve { border-left: 5px solid #1d6f42; }
+.card.decided-hold { border-left: 5px solid #b8860b; }
+.card.decided-reject { border-left: 5px solid #b03030; }
+.card h3 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card .body { font-size: 14px; margin: 0 0 6px; }
+.card .meta { font-size: 12px; color: #5b6b76; margin: 0 0 8px; }
+.state { font-size: 11px; background: #eef2f5; border-radius: 10px; padding: 2px 8px; color: #46555f; font-weight: normal; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.actions button { padding: 5px 14px; font-size: 13px; border: 1px solid #94a7b3; background: #fff; border-radius: 3px; cursor: pointer; }
+.actions button.on-approve { background: #1d6f42; border-color: #1d6f42; color: #fff; }
+.actions button.on-hold { background: #b8860b; border-color: #b8860b; color: #fff; }
+.actions button.on-reject { background: #b03030; border-color: #b03030; color: #fff; }
+.actions input.note { flex: 1; min-width: 200px; padding: 4px 6px; font-size: 13px; border: 1px solid #dde2e6; border-radius: 3px; }
+.bulk { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.bulk button { padding: 5px 12px; font-size: 13px; cursor: pointer; background: #fff; border: 1px solid #94a7b3; border-radius: 3px; }
+footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #dde2e6; padding: 10px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+footer .summary { font-size: 13px; }
+footer button.primary { padding: 8px 20px; font-size: 14px; background: #2f4858; color: #fff; border: none; border-radius: 3px; cursor: pointer; }
+footer button.primary:disabled { background: #9aa8b1; cursor: not-allowed; }
+#result { font-size: 13px; }
+#commands { width: 100%; max-width: 960px; height: 90px; font-family: Consolas, monospace; font-size: 12px; margin-top: 8px; display: none; }
+.done { color: #1d6f42; }
+.error { color: #b03030; }
+</style>
+</head>
+<body>
+<header>
+  <h1>意思決定の承認</h1>
+  <div class="bar">
+    <label>承認者 <input id="by" value="" placeholder="STK-XX" size="10"></label>
+    <label>日付 <input id="date" type="date"></label>
+    <label><input type="checkbox" id="hide-done"> 承認済み・却下を隠す</label>
+    <span class="counts" id="counts"></span>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  <span class="summary" id="summary">未選択</span>
+  <button class="primary" id="apply" disabled>管理表に反映する</button>
+  <span id="result"></span>
+  <textarea id="commands" readonly></textarea>
+</footer>
+
+<script>
+const DATA = /*__DATA__*/ {"mode": "static", "ledger": "", "decisions": []};
+const KIND_NOTE = {
+  "個別承認": "費用・スコープ・責任が動くもの。1件ずつ諾否を決める",
+  "一括承認": "業務の進め方を決めるが、費用・スコープを動かさないもの。まとめて承認できる",
+  "担当判断": "実装方式に寄るもの。承認は不要（記録のみ）",
+  "未分類": "承認区分がまだ付いていないもの"
+};
+const choices = {};   // id -> {action, note}
+
+document.getElementById("date").value = DATA.today || new Date().toISOString().slice(0, 10);
+
+function decided(d) { return /^(承認済|却下)/.test(d.approval); }
+
+function render() {
+  const hideDone = document.getElementById("hide-done").checked;
+  const main = document.getElementById("main");
+  main.innerHTML = "";
+  const kinds = ["個別承認", "一括承認", "未分類", "担当判断"];
+  let shown = 0;
+  kinds.forEach(kind => {
+    const rows = DATA.decisions.filter(d => d.kind === kind && !(hideDone && decided(d)));
+    if (rows.length === 0) return;
+    const sec = document.createElement("section");
+    sec.innerHTML = `<h2>${kind}（${rows.length}件）</h2><p class="note">${KIND_NOTE[kind] || ""}</p>`;
+    if (kind !== "担当判断") {
+      const bulk = document.createElement("div");
+      bulk.className = "bulk";
+      bulk.innerHTML = `<button data-kind="${kind}" data-act="approve">この区分をすべて承認</button>
+                        <button data-kind="${kind}" data-act="clear">この区分の選択を消す</button>`;
+      bulk.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        rows.forEach(d => {
+          if (decided(d)) return;
+          if (b.dataset.act === "approve") choices[d.id] = { action: "approve", note: (choices[d.id] || {}).note || "" };
+          else delete choices[d.id];
+        });
+        render();
+      }));
+      sec.appendChild(bulk);
+    }
+    rows.forEach(d => {
+      shown++;
+      const c = choices[d.id];
+      const card = document.createElement("div");
+      card.className = "card" + (c ? " decided-" + c.action : "");
+      card.innerHTML = `
+        <h3>${d.id}<span class="state">${d.approval || "未"}</span></h3>
+        <p class="body">${escapeHtml(d.body)}</p>
+        <p class="meta">理由：${escapeHtml(d.reason)}<br>関連：${escapeHtml(d.related)}</p>`;
+      if (kind !== "担当判断") {
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        [["approve", "承認"], ["hold", "保留"], ["reject", "却下"]].forEach(([act, label]) => {
+          const b = document.createElement("button");
+          b.textContent = label;
+          if (c && c.action === act) b.className = "on-" + act;
+          b.addEventListener("click", () => {
+            if (c && c.action === act) delete choices[d.id];
+            else choices[d.id] = { action: act, note: (choices[d.id] || {}).note || "" };
+            render();
+          });
+          actions.appendChild(b);
+        });
+        const note = document.createElement("input");
+        note.className = "note";
+        note.placeholder = "メモ（任意。保留・却下の理由など）";
+        note.value = (c && c.note) || "";
+        note.addEventListener("input", e => {
+          choices[d.id] = { action: (choices[d.id] || {}).action || "hold", note: e.target.value };
+        });
+        actions.appendChild(note);
+        card.appendChild(actions);
+      }
+      sec.appendChild(card);
+    });
+    main.appendChild(sec);
+  });
+  const total = DATA.decisions.length;
+  const undecided = DATA.decisions.filter(d => !decided(d)).length;
+  document.getElementById("counts").textContent = `全${total}件／未承認 ${undecided}件／表示 ${shown}件`;
+  updateFooter();
+}
+
+function updateFooter() {
+  const n = Object.keys(choices).length;
+  const by = document.getElementById("by").value.trim();
+  const counts = { approve: 0, hold: 0, reject: 0 };
+  Object.values(choices).forEach(c => counts[c.action]++);
+  document.getElementById("summary").textContent = n === 0 ? "未選択"
+    : `選択 ${n}件（承認 ${counts.approve}／保留 ${counts.hold}／却下 ${counts.reject}）`;
+  document.getElementById("apply").disabled = n === 0 || by === "";
+  if (DATA.mode === "static") buildCommands();
+}
+
+function buildCommands() {
+  const by = document.getElementById("by").value.trim();
+  const date = document.getElementById("date").value;
+  const lines = [];
+  ["approve", "hold", "reject"].forEach(act => {
+    const plain = Object.entries(choices).filter(([, c]) => c.action === act && !c.note).map(([id]) => id);
+    if (plain.length) lines.push(`python tools/decisions.py ${act} "${plain.join(",")}" --by ${by} --date ${date}`);
+    Object.entries(choices).filter(([, c]) => c.action === act && c.note).forEach(([id, c]) => {
+      lines.push(`python tools/decisions.py ${act} "${id}" --by ${by} --date ${date} --note "${c.note.replace(/"/g, "'")}"`);
+    });
+  });
+  const ta = document.getElementById("commands");
+  ta.style.display = lines.length ? "block" : "none";
+  ta.value = lines.join("\n");
+}
+
+async function apply() {
+  const btn = document.getElementById("apply");
+  const result = document.getElementById("result");
+  btn.disabled = true;
+  result.textContent = "反映中…";
+  const items = Object.entries(choices).map(([id, c]) => ({ id, action: c.action, note: c.note }));
+  try {
+    const res = await fetch("/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ by: document.getElementById("by").value.trim(), date: document.getElementById("date").value, items })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.message || "失敗しました");
+    result.innerHTML = `<span class="done">${json.updated}件を管理表に反映しました</span>`;
+    Object.keys(choices).forEach(k => delete choices[k]);
+    DATA.decisions = json.decisions;
+    render();
+  } catch (e) {
+    result.innerHTML = `<span class="error">反映できませんでした：${escapeHtml(String(e.message || e))}</span>`;
+    btn.disabled = false;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+document.getElementById("apply").addEventListener("click", () => {
+  if (DATA.mode === "static") {
+    document.getElementById("commands").select();
+    document.execCommand("copy");
+    document.getElementById("result").innerHTML = '<span class="done">コマンドをコピーしました。ターミナルで実行してください</span>';
+  } else {
+    apply();
+  }
+});
+document.getElementById("by").addEventListener("input", updateFooter);
+document.getElementById("date").addEventListener("input", updateFooter);
+document.getElementById("hide-done").addEventListener("change", render);
+
+if (DATA.mode === "static") {
+  document.getElementById("apply").textContent = "コマンドをコピーする";
+}
+render();
+</script>
+</body>
+</html>

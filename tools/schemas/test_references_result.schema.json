@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test_references_result.schema.json",
+  "title": "テストが参照しているもの（共通の形）",
+  "description": "案件の設定（project_scope.yamlのtest_runner.components.<component>.commands.test_references）に書いたコマンドが、標準出力に出すJSON。テストファイルごとに、取り込んでいる製品コードの要素と、使っている画面の目印を並べる。ledger.pyは、この形だけを読む（言語・道具に依存しない）。コマンドには、確かめるテストファイルのパス（ワークスペース直下からの相対パス、/区切り）が引数として渡される。",
+  "type": "object",
+  "required": ["files"],
+  "properties": {
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "imports", "markers"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1, "description": "テストファイル（ワークスペース直下からの相対パス、/区切り）" },
+          "imports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "kind"],
+              "properties": {
+                "path": { "type": "string", "minLength": 1, "description": "取り込んでいる製品コードのファイル（ワークスペース直下からの相対パス、/区切り）" },
+                "name": { "type": "string", "minLength": 1, "description": "取り込んでいる名前。ファイル全体を取り込むときは省く" },
+                "kind": { "type": "string", "minLength": 1, "description": "要素の種類（module・function・type・constantなど。言語で分けられないときはmodule）。期待値の出どころの候補を挙げるときに使う" },
+                "uses": {
+                  "type": "array",
+                  "items": { "enum": ["exception_match", "type_check"] },
+                  "uniqueItems": true,
+                  "description": "任意。名前を指定した取り込みを、テストが何に使っているか。exception_match＝例外の一致（pytest.raises・except など）、type_check＝型の検査（isinstance など）。モジュールの再読み込みの後、名前で取り込んだ例外・型は別のものを指し、一致しなくなる（tests.mdの書き方の脆さ）。使わないものは省く。出さない変換器は、この検査の対象外"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "markers": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "テストが使っている画面の要素の目印（data-testidの値）"
+          },
+          "reloads": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "任意。このテストファイルが再読み込みしている（importlib.reloadなど）モジュールのファイル（ワークスペース直下からの相対パス、/区切り）。再読み込みが無いときは空の配列を出す（キーが無い＝この情報を出さない変換器、と区別するため）"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

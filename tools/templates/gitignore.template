@@ -1,0 +1,28 @@
+# このファイルを案件の直下に .gitignore として置く。言語・道具ごとの項目は、案件で足す。
+
+# Claude Code（個人の設定・実行時の記録）
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+runs/
+# 仕組みを入れ直したときの控え
+.framework-backup/
+
+# 秘密情報。値を含まない雛形（*.example）は管理に入れる
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# ledger.py board が毎回作り直す見取り図
+docs/overview.html
+# decisions.py export-html が、出力先を省いたときに書き出す承認画面（日付つき。雛形の approval_ui.html は管理に入れる）
+tools/approval_[0-9]*.html
+
+# Python（tools/ が作る）
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db

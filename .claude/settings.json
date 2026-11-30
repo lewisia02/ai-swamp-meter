@@ -1,0 +1,95 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(*ledger.py plan-gate *--approve*)",
+      "Bash(*ledger.py plan-gate *--reject*)",
+      "Bash(*ledger.py human-gate *)",
+      "Bash(*ledger.py import-catalog *--by*)",
+      "Bash(*ledger.py import-map *--by*)",
+      "Bash(*ledger.py env-ready *)",
+      "Bash(*ledger.py record-check *)",
+      "Bash(*ledger.py validate *--accept-error*)",
+      "Bash(*ledger.py record-sensitivity *--ex*)",
+      "Bash(*ledger.py legacy *)",
+      "Bash(*ledger.py cancel *)",
+      "Bash(*ledger.py run-*--override*)",
+      "Bash(*ledger.py cycle *--override*)",
+      "Bash(*ledger.py loop *--max-cost*)",
+      "Bash(*ledger.py validate *--accept-unaudited*)",
+      "Bash(*ledger.py record-gate *--accept-major*)",
+      "Bash(*ledger.py record-failure *--final*)",
+      "Bash(*ledger.py resolve-mutant *)",
+      "Bash(*ledger.py start *--reason*)",
+      "Bash(*ledger.py record-elements *)",
+      "Bash(*ledger.py triage-adversary *--without-fact-check*)",
+      "Bash(*decisions.py approve *)",
+      "Bash(*decisions.py hold *)",
+      "Bash(*decisions.py reject *)",
+      "PowerShell(*ledger.py plan-gate *--approve*)",
+      "PowerShell(*ledger.py plan-gate *--reject*)",
+      "PowerShell(*ledger.py human-gate *)",
+      "PowerShell(*ledger.py import-catalog *--by*)",
+      "PowerShell(*ledger.py import-map *--by*)",
+      "PowerShell(*ledger.py env-ready *)",
+      "PowerShell(*ledger.py record-check *)",
+      "PowerShell(*ledger.py validate *--accept-error*)",
+      "PowerShell(*ledger.py record-sensitivity *--ex*)",
+      "PowerShell(*ledger.py legacy *)",
+      "PowerShell(*ledger.py cancel *)",
+      "PowerShell(*ledger.py run-*--override*)",
+      "PowerShell(*ledger.py cycle *--override*)",
+      "PowerShell(*ledger.py loop *--max-cost*)",
+      "PowerShell(*ledger.py validate *--accept-unaudited*)",
+      "PowerShell(*ledger.py record-gate *--accept-major*)",
+      "PowerShell(*ledger.py record-failure *--final*)",
+      "PowerShell(*ledger.py resolve-mutant *)",
+      "PowerShell(*ledger.py start *--reason*)",
+      "PowerShell(*ledger.py record-elements *)",
+      "PowerShell(*ledger.py triage-adversary *--without-fact-check*)",
+      "PowerShell(*decisions.py approve *)",
+      "PowerShell(*decisions.py hold *)",
+      "PowerShell(*decisions.py reject *)"
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/statusline/progress.py\"",
+    "refreshInterval": 60
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/check_environment.py\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_skeleton_plan.py\"",
+            "onFailure": "block",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit|Read|Grep|Glob|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/enforce_scope.py\"",
+            "onFailure": "block",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

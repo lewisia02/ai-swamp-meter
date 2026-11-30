@@ -1,0 +1,84 @@
+/* 結合テストのタブ（IT 1件を1行にした一覧。スクロールしてよい）。セレクタはタブの中に閉じる（進み具合のタブとクラス名が重なるため） */
+#t-it { font-size: 13px; }
+#t-it header { padding: 14px 24px 10px; border-bottom: 1px solid var(--border); }
+#t-it h1 { margin: 0; font-size: 15px; color: var(--strong); font-weight: 600; }
+#t-it h1 small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 10px; }
+
+/* 見取り図：左は締めまでの残り、右は機能 × 種類の表（帯と色は page.css の .sbar・.skey・.c-*） */
+#t-it .ov { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; margin: 12px 0 4px; align-items: start; }
+#t-it .ov:empty { display: none; }
+#t-it .ov h2 { margin: 0 0 6px; font-size: 13px; color: var(--strong); font-weight: 600; }
+#t-it .ov .left { display: flex; flex-direction: column; gap: 8px; }
+#t-it .ov .big { font-size: 22px; color: var(--strong); font-weight: 600; }
+#t-it .ov .big small { font-size: 13px; color: var(--muted); font-weight: 400; }
+#t-it .ov .rest div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 2px 0; }
+#t-it .ov .rest div.zero { color: var(--faint); }
+#t-it .ov .rest b { color: var(--strong); }
+#t-it .ov .note { font-size: 12px; color: var(--faint); }
+#t-it .mx { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; }
+#t-it .mx th { position: static; background: none; color: var(--muted); font-weight: 400; text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--border); }
+#t-it .mx td { padding: 3px 6px; border-bottom: 1px solid #1d222a; vertical-align: middle; }
+#t-it .mx td.fn { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#t-it .mx td.cell { cursor: pointer; }
+#t-it .mx td.cell:hover { background: var(--raise); }
+#t-it .mx td.cell.on { outline: 1px solid var(--strong); }
+#t-it .mx td.cell .n { color: var(--muted); font-size: 11px; }
+#t-it .mx td.cell .n b { color: var(--text); font-weight: 600; margin-right: 6px; }
+#t-it .mx td.empty { color: var(--faint); }
+
+/* 条件ごとの枠：何件が通っているか。札を押すと、その行だけに絞り込む */
+#t-it .gates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+#t-it .gate { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+#t-it .gate.run { border-color: var(--muted); }
+#t-it .gate .h { color: var(--muted); font-size: 12px; }
+#t-it .gate .v { color: var(--strong); font-size: 18px; font-weight: 600; }
+#t-it .gate .v small { color: var(--muted); font-size: 12px; font-weight: 400; }
+#t-it .gate .chips { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+#t-it .chip { border: 1px solid var(--border); border-radius: 10px; padding: 0 8px; font-size: 12px; cursor: pointer; color: var(--text); background: var(--raise); font-family: inherit; }
+#t-it .chip:hover { border-color: var(--muted); }
+#t-it .chip.on { border-color: var(--strong); color: var(--strong); }
+#t-it .chip.red { color: var(--red); }
+#t-it .chip.yel { color: var(--accent); }
+
+/* 上の枠の下：新たに着手できるようになったもの・次の一手・引き継いだ観点・テストが無いつなぎ目 */
+#t-it .boxes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+#t-it .box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; max-height: 132px; overflow: auto; }
+#t-it .box h2 { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 400; display: flex; justify-content: space-between; }
+#t-it .box h2 b { color: var(--strong); }
+#t-it .box .li { font-size: 12px; margin: 2px 0; }
+#t-it .box .li b { color: var(--strong); margin-right: 4px; }
+#t-it .box .s { color: var(--faint); }
+#t-it .box .act { cursor: pointer; border-radius: 4px; padding: 0 4px; }
+#t-it .box .act:hover, #t-it .box .act.on { background: var(--raise); }
+#t-it .box .act b { color: var(--accent); }
+
+#t-it .bar { display: flex; align-items: center; gap: 10px; padding: 8px 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 3; }
+#t-it .bar select, #t-it .bar input { background: var(--raise); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 3px 6px; font: inherit; }
+#t-it .bar .count { color: var(--muted); }
+#t-it .bar .clear { margin-left: auto; }
+
+#t-it table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+#t-it thead th { position: sticky; background: var(--surface); z-index: 2; color: var(--muted); font-weight: 400; font-size: 12px;
+  text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+#t-it thead tr.grp th { top: 41px; color: var(--strong); font-weight: 600; text-align: center; border-left: 1px solid var(--border); }
+#t-it thead tr.col th { top: 67px; }
+#t-it th.l, #t-it td.l { border-left: 1px solid var(--border); }
+#t-it td { padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+#t-it tr:hover td { background: var(--surface); }
+#t-it .id { color: var(--strong); font-weight: 600; white-space: nowrap; }
+#t-it .nb { background: var(--strong); color: #111; font-size: 10px; font-weight: 600; border-radius: 8px; padding: 0 5px; margin-left: 6px; }
+#t-it .nm { color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#t-it .env { color: var(--faint); font-size: 12px; }
+#t-it .sub { color: var(--muted); font-size: 12px; }
+#t-it .ok { color: var(--ok); }
+#t-it .ng { color: var(--red); }
+#t-it .wt { color: var(--accent); }
+#t-it .na { color: var(--faint); }
+#t-it .mark { font-weight: 600; margin-right: 4px; }
+#t-it .nx.f { color: var(--red); }
+#t-it .nx.r { color: var(--strong); }
+#t-it .nx.w { color: var(--muted); }
+#t-it .nx.p { color: var(--faint); }
+#t-it .nx code { font: 11px Consolas, monospace; color: var(--muted); display: block; word-break: break-all; }
+#t-it .hint { color: var(--faint); font-size: 12px; padding: 6px 24px 16px; }
+#t-it .hint code { font: 11px Consolas, monospace; }

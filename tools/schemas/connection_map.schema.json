@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Connection Map（連携の地図）",
+  "description": "機能間のつながりを組（LNK-*）として並べたもの。結合テスト計画（INT-*）の機能間のつなぎ目（integration_kind: seam）のITが、どの組を確かめるかをconnection_refsで指し、除外されていない組にITが無ければplan-gateで承認を拒否する。両端は機能一覧の設計要素",
+  "type": "object",
+  "required": ["links"],
+  "additionalProperties": false,
+  "properties": {
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "from", "to", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^LNK-[0-9]{3}$"},
+          "kind": {
+            "type": "string",
+            "enum": ["data_flow", "state_overlap", "screen_api", "screen_transition", "shared_component"],
+            "description": "data_flow＝データの書き手→読み手（導出された状態で組を作る）、state_overlap＝同じ対象への状態変更の重なり、screen_api＝画面→API、screen_transition＝画面遷移、shared_component＝共通部品の利用"
+          },
+          "from": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z]{2,5}-[0-9]{3}$"}},
+          "to": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z]{2,5}-[0-9]{3}$"}},
+          "description": {"type": "string", "minLength": 1},
+          "exclusion": {
+            "type": "object",
+            "required": ["reason_type", "reason"],
+            "additionalProperties": false,
+            "description": "結合テストで確かめない組。理由の種類は固定の語彙",
+            "properties": {
+              "reason_type": {
+                "type": "string",
+                "enum": ["shared_derivation", "version_check", "unit_tested", "cannot_co_occur", "not_in_scope"],
+                "description": "shared_derivation＝読み手が共通の導出関数を使い、代表の組で担保済み、version_check＝版照合で担保済み、unit_tested＝単体テストで確認済み、cannot_co_occur＝同時に起こりえない、not_in_scope＝今回の範囲外"
+              },
+              "reason": {"type": "string", "minLength": 1, "description": "具体的な根拠（代表の組のID、確かめた単体テストのID、決定のIDなど）"}
+            }
+          }
+        }
+      }
+    },
+    "map_version": {"type": "integer", "description": "ledger.pyのみが書く"},
+    "approved_by": {"type": "string", "description": "ledger.pyのみが書く"},
+    "approved_at": {"type": "string", "description": "ledger.pyのみが書く"},
+    "subject_revision": {"type": "string", "description": "ledger.pyのみが書く"}
+  }
+}

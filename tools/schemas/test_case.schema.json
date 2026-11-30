@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test_case.schema.json",
+  "title": "Test Case",
+  "description": "Functional Unitへ標準テスト観点を適用した結果の1行（Coverage Matrix）。適用判断・準備状態・実行結果を別の軸として管理する。",
+  "type": "object",
+  "required": [
+    "id",
+    "functional_unit_id",
+    "viewpoint",
+    "applicability",
+    "risk_level",
+    "generation_reason",
+    "test_level",
+    "condition",
+    "expected_result"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(UT|IT|ST)-[0-9]{3,}$",
+      "description": "UT=単体、IT=結合、ST=総合。プレフィックスがtest_levelと対応する"
+    },
+    "functional_unit_id": {
+      "type": "string",
+      "pattern": "^FU-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+    },
+    "viewpoint": {
+      "type": "string",
+      "enum": [
+        "正常系",
+        "異常系",
+        "境界値",
+        "Null/Empty",
+        "型・形式",
+        "状態遷移",
+        "組み合わせ",
+        "例外",
+        "権限",
+        "セキュリティ",
+        "副作用",
+        "冪等性",
+        "並行性",
+        "時間"
+      ],
+      "description": "標準テスト観点。1つのTest Caseは1観点に対応する"
+    },
+    "applicability": {
+      "type": "string",
+      "enum": [
+        "applicable",
+        "not_applicable",
+        "deferred"
+      ],
+      "description": "この観点がこのFunctional Unitに適用されるか。deferredは対象外ではなく残存リスクとして扱う"
+    },
+    "applicability_reason": {
+      "type": "string",
+      "description": "not_applicable・deferredのときの理由。時間・工数・難しさ・後回しは理由にできない（tools/ledger_rules.yaml skip_rules）"
+    },
+    "applicability_reason_type": {
+      "type": "string",
+      "enum": [
+        "holds_without_implementation",
+        "covered_elsewhere",
+        "removed_by_decision",
+        "technically_infeasible"
+      ],
+      "description": "not_applicableの理由の種類。新しくnot_applicableにするときは必須（ledger.py import-planが確認する）。holds_without_implementation：対象の実装の有無によらず成立する（否定型・既存の共有処理が担う。確認は実装側のreview項目へ移す）。covered_elsewhere：別のTest Case・Task・Featureで確認済み（applicability_reasonにそのIDを書く）。removed_by_decision：要件・設計の変更で対象外になった（applicability_reasonにDEC-*を書く）。technically_infeasible：単体レベルの自動テストにできない技術的な理由がある（何がなぜできないかをapplicability_reasonに具体的に書く。結合テストへ送るならdeferredにする）"
+    },
+    "deferred_approver": {
+      "type": "string",
+      "description": "applicability=deferredのとき、承認者（役割）。単体テスト仕様書を承認したとき（ledger.py plan-gate --approve）に、承認した人をledger.pyが記録する。test-plannerは書かない"
+    },
+    "deferred_until": {
+      "type": "string",
+      "description": "applicability=deferredのとき、対応期限または対応条件。結合テストで確かめる観点は「結合テスト工程」とする"
+    },
+    "preparation_status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "implemented"
+      ],
+      "description": "テスト準備状態。applicability=applicableのときのみ意味を持つ"
+    },
+    "execution_result": {
+      "type": "string",
+      "enum": [
+        "not_run",
+        "passed",
+        "failed"
+      ],
+      "description": "テスト実行結果。Workerの自己申告ではなく、実行基盤（ledger.py validate）が実行して確認した値のみを正とする"
+    },
+    "red_confirmed_revision": {
+      "type": "string",
+      "description": "Test Task（TST-*）のvalidateで、実装前にこのTest Caseが失敗すること（TDDの赤）を確認した時点のgit commit。ledger.pyのみが書く"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "テストケース爆発の抑制。生成の優先順位付けに使う"
+    },
+    "generation_reason": {
+      "type": "string",
+      "description": "このTest Caseを作った理由（Requirement/AC対応、影響度、発生可能性、セキュリティ・法令・データ損失リスク等）"
+    },
+    "condition": {
+      "type": "string",
+      "description": "何をして確かめるか（前提・入力・操作）。単体テスト仕様書にそのまま載り、人が実装前に承認する"
+    },
+    "expected_result": {
+      "type": "string",
+      "description": "期待結果（何が起きれば合格か）。単体テスト仕様書にそのまま載る"
+    },
+    "test_level": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "integration",
+        "system"
+      ],
+      "description": "unit=Functional Unit単位、integration=Component間・DB・外部I/F、system=業務シナリオ"
+    },
+    "requirement_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^REQ-[0-9]{3}$"
+      }
+    },
+    "acceptance_criteria_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^AC-[0-9]{3}$"
+      }
+    },
+    "decision_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^DEC-[0-9]{3}(\\([0-9]+\\))?$"
+      },
+      "description": "このTest Caseが確かめる決定（未決事項・意思決定管理表のDEC-*）。Featureの着手以降に決まった、Featureに関係する決定は、FUのsource_decisionsとあわせて、いずれかのTest Caseから参照されている必要がある。本文が(1)(2)…の項目に分かれた決定は、DEC-XXX(3)のように項目ごとに参照する（ledger.pyがplan-gate・run-review・human-gateで検査する）"
+    },
+    "test_marker": {
+      "type": "string",
+      "description": "テストコード中でこのTest Case IDを識別するテスト名またはマーカー。例：test_search_returns_empty_when_no_match[UT-XXX]。ledger.pyがテスト結果とverified_byを照合する鍵になる"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "verification_mode": {
+      "type": "string",
+      "enum": [
+        "test_first",
+        "retrofit"
+      ],
+      "description": "このTest Caseをどう確認したか。ledger.pyのみが書く。test_first：実装前の失敗を確認した。retrofit：既存の実装に後付けしたテストで確認した（失敗確認なし）"
+    },
+    "integration_kind": {
+      "type": "string",
+      "enum": [
+        "contract",
+        "seam",
+        "real"
+      ],
+      "description": "結合テスト（test_level: integration）の種類。contract＝単体でモックした相手と実物の一致、seam＝機能間のつなぎ目（連携の地図の組）、real＝1つの機能を実物（実DB・別プロセス・実時間等）と組み合わせた挙動。結合テスト計画（INT-*）では必須"
+    },
+    "requires_elements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+      },
+      "description": "実行に必要な設計要素（機能一覧のID）。機能一覧でその要素を作る・後から足すとされたFeatureがすべて、要素を計画に含めてclosedになったら満たす。結合テスト計画（INT-*）の結合・業務シナリオのTest Caseでは必須（無ければ空の配列を書く）"
+    },
+    "requires_env": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ENV-[A-Z0-9-]+$"
+      },
+      "description": "実行に必要な環境の能力（ledger/environments/のENV-*）。env-readyで用意済みになったら満たす。結合テスト計画（INT-*）の結合・業務シナリオのTest Caseでは必須（無ければ空の配列を書く）"
+    },
+    "requires_decisions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(TBD|DEC)-[0-9]{3}$"
+      },
+      "description": "実行に必要な決定。TBD-*は未決事項・意思決定管理表の状態がOpenでなくなったら、DEC-*は存在すれば満たす"
+    },
+    "verification_method": {
+      "type": "string",
+      "enum": [
+        "automated",
+        "browser_automation",
+        "browser_agent",
+        "user_check"
+      ],
+      "description": "確かめ方。automated＝テストコード（pytest等）、browser_automation＝ブラウザの自動テスト（Playwright等）、browser_agent＝エージェントによるブラウザ操作（Claude in Chrome等）、user_check＝ユーザーが確認して記録する"
+    },
+    "origin_test_case_id": {
+      "type": "string",
+      "pattern": "^(IT|ST)-[0-9]{3,}$",
+      "description": "Featureの計画で結合テストへ送った観点（applicability: deferredのIT-*）を、結合テスト計画に取り込んだとき、元のITのID。元のITはFeature側にそのまま残す（承認済みの記録を書き換えない）。取り込まないと判断した観点も、元のIDを持つnot_applicable・deferredのTest Caseで記録する。結合テスト計画のplan-gateは、取り込み漏れがあれば承認を拒否する"
+    },
+    "executed_revision": {
+      "type": "string",
+      "description": "ledger.pyのみが書く。結果（合格・手で確かめた結果）を記録した時点のコミット。その後に製品コード（project_scope.product_code_paths）が変わったら、結合テスト計画では再実行が必要とみなす"
+    },
+    "sensitivity": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ledger.pyのみが書く（record-sensitivity）。つなぎ目を故意に壊すとテストが落ち、戻すと通ることを確かめた記録。壊せない場合は免除の理由",
+      "properties": {
+        "how": {"type": "string"},
+        "exempt_reason": {"type": "string"},
+        "checked_by": {"type": "string"},
+        "checked_at": {"type": "string"},
+        "revision": {"type": "string"}
+      }
+    },
+    "sensitivity_history": {
+      "type": "array",
+      "description": "ledger.pyのみが書く。無効になった感度確認の記録（テスト不良と分類した・テストコードを書き直したTaskが合格したときに、sensitivityから移す）",
+      "items": {"type": "object"}
+    },
+    "manual_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ledger.pyのみが書く（record-check）。自動テスト以外の確かめ方（user_check・browser_agent・browser_automation、業務シナリオ）の結果の記録",
+      "properties": {
+        "result": {"type": "string", "enum": ["passed", "failed"]},
+        "note": {"type": "string"},
+        "checked_by": {"type": "string"},
+        "checked_at": {"type": "string"}
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ledger.pyのみが書く（record-failure）。失敗の分類と戻し先。合格を記録したらfailure_historyへ移す",
+      "properties": {
+        "class": {"type": "string", "enum": ["product_defect", "test_defect", "contract_gap", "design_gap", "environment", "test_static"],
+                  "description": "単体（UT-*）は6つ。結合テストは、product_defect・test_defect・environmentの3つ（手順の版3）"},
+        "note": {"type": "string"},
+        "fix": {"type": "string", "description": "戻し先（修正のTask ID、FeatureのID、環境構築手順など）"},
+        "design": {"type": "string", "description": "product_defect（実装のずれ）のとき：破られている設計の記述。次の実行の依頼文に、テストの中身を含めずに渡す"},
+        "observed": {"type": "string", "description": "product_defectのとき：観察された振る舞い。テストの断言ではなく、実装が何をしたか"},
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "失敗の仕分けの確認（run-failure-review・import-failure-review）。test_defect・contract_gap・design_gapは、確認が済む（agreed・decided_by_user）まで戻し先へ進めない",
+          "properties": {
+            "status": {"type": "string", "enum": ["pending", "agreed", "disagreed", "decided_by_user"]},
+            "class": {"type": "string", "description": "確認（investigator）の仕分け。decided_by_userでは、ユーザーが決めた仕分け"},
+            "summary": {"type": "string"},
+            "reviewed_by": {"type": "string"},
+            "reviewed_at": {"type": "string"},
+            "report": {"type": "string"},
+            "quote_not_found_refs": {"type": "array", "items": {"type": "string"}},
+            "decided_by": {"type": "string"},
+            "decided_at": {"type": "string"},
+            "reason": {"type": "string"}
+          }
+        },
+        "no_pattern": {"type": "string", "description": "record-failure --no-pattern の理由（修正の型に当たらないとき）"},
+        "recorded_by": {"type": "string"},
+        "recorded_at": {"type": "string"}
+      }
+    },
+    "failure_history": {
+      "type": "array",
+      "description": "ledger.pyのみが書く。前の失敗の記録。合格を記録したときに移したもの（解消）と、合格の前に次の失敗を記録して置き換えたもの（replaced_at を持つ。record-failure）",
+      "items": {"type": "object"}
+    },
+    "connection_refs": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^LNK-[0-9]{3}$"},
+      "description": "このITが確かめる連携の地図の組（LNK-*）。連携の地図（ledger/connection_map.yaml）がある案件では、結合テスト計画の機能間のつなぎ目（integration_kind: seam）のITに必須"
+    }
+  },
+  "if": {
+    "properties": {
+      "applicability": {
+        "const": "deferred"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "applicability_reason",
+      "deferred_until"
+    ]
+  },
+  "additionalProperties": false
+}

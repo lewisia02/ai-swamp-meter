@@ -1,0 +1,159 @@
+/* 進み具合のタブ（上の帯・地図・右の枠の1画面。ページはスクロールしない）。セレクタはタブの中に閉じる（結合テストのタブとクラス名が重なるため） */
+#t-progress { grid-template-rows: auto minmax(0, 1fr); min-height: 0; height: 100%; }   /* 見せるかは page.css の .on が決める */
+#t-progress button { font: inherit; }
+
+/* 上の帯：機能と結合テストの2本（並行して進むので矢印でつながない）とコスト */
+#t-progress .top { display: flex; align-items: center; gap: 32px; padding: 12px 28px; border-bottom: 1px solid var(--border); }
+#t-progress .brand { display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
+#t-progress .brand b { color: var(--strong); font-size: 15px; font-weight: 600; white-space: nowrap; }
+#t-progress .brand span { color: var(--muted); font-size: 12px; }
+#t-progress .flow { display: flex; align-items: center; gap: 36px; }
+#t-progress .stepk { display: flex; flex-direction: column; min-width: 150px; }
+#t-progress .stepk .h { font-size: 12px; color: var(--muted); }
+#t-progress .stepk .v { color: var(--strong); font-size: 18px; font-weight: 600; line-height: 1.3; }
+#t-progress .stepk .v small { color: var(--muted); font-size: 12px; font-weight: 400; }
+#t-progress .stepk .bar { height: 4px; border-radius: 2px; background: #2c333e; overflow: hidden; margin-top: 3px; }
+#t-progress .stepk .bar i { display: block; height: 100%; background: var(--text); }
+#t-progress .stepk .sbar { height: 4px; margin-top: 3px; }
+#t-progress .stepk .sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+#t-progress .stepk.it { cursor: pointer; border-radius: 6px; padding: 2px 8px; margin: -2px -8px; border: 1px solid transparent; }
+#t-progress .stepk.it:hover { border-color: var(--border); }
+#t-progress .stepk.it.sel { border-color: var(--strong); }
+#t-progress .stepk.turn .h { color: var(--accent); }
+#t-progress .stepk.bad .h { color: var(--red); }
+#t-progress .cost { display: flex; flex-direction: column; }
+#t-progress .cost .v { color: var(--strong); font-size: 18px; font-weight: 600; line-height: 1.3; }
+#t-progress .cost .h { font-size: 12px; color: var(--muted); }
+#t-progress .upd { margin-left: auto; color: var(--faint); font-size: 12px; text-align: right; }
+
+#t-progress main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; }
+
+/* 地図 */
+#t-progress .mapwrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; padding: 16px 20px 12px 28px; }
+#t-progress .now { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 13px; color: var(--muted); }
+#t-progress .now .grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#t-progress .pill { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+#t-progress .pill.turn { border-color: var(--accent); }
+#t-progress .pill.bad { border-color: var(--red); }
+#t-progress .pill.go { border-style: dashed; border-color: var(--muted); }
+#t-progress .pill.sel { background: var(--strong); color: #111; }
+#t-progress .alert { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+#t-progress .alert div { border: 1px solid var(--red); background: rgba(239, 95, 95, .08); color: var(--strong); border-radius: 6px; padding: 6px 12px; font-size: 13px; }
+#t-progress .alert div.run { border-color: var(--muted); background: var(--surface); }
+#t-progress .alert b { color: var(--red); margin-right: 8px; }
+#t-progress .alert div.run b { color: var(--text); }
+#t-progress #map { width: 100%; height: 100%; display: block; }
+#t-progress .e { fill: none; stroke: #343b46; stroke-width: 1.3; }
+#t-progress .e.up { stroke: var(--strong); stroke-width: 2.4; }
+#t-progress .e.down { stroke: #7d8693; stroke-width: 2; }
+#t-progress .e.ext { stroke-dasharray: 5 4; }
+#t-progress .dimmed .e:not(.up):not(.down) { stroke: #22272f; }
+#t-progress .n { cursor: pointer; }
+#t-progress .n rect.b { fill: var(--raise); stroke: var(--border); stroke-width: 1; }
+#t-progress .n .id { font-size: 11px; fill: var(--muted); font-weight: 600; }
+#t-progress .n .nm { font-size: 13px; fill: var(--text); }
+#t-progress .n .st { font-size: 11px; fill: var(--muted); }
+#t-progress .n.done rect.b { fill: #191d24; }
+#t-progress .n.done .nm { fill: var(--muted); }
+#t-progress .n.done .ck { fill: var(--ok); font-size: 12px; }
+#t-progress .n.done .ext { fill: var(--accent); font-size: 11px; }
+#t-progress .n.idle rect.b { fill: none; stroke: var(--border); }
+#t-progress .n.idle .nm, #t-progress .n.idle .id { fill: var(--faint); }
+#t-progress .n.startable rect.b { fill: none; stroke: var(--muted); stroke-dasharray: 5 3; }
+#t-progress .n.startable .id { fill: var(--text); }
+#t-progress .n.active rect.b { fill: #232a35; stroke: #4a5566; }
+#t-progress .n.active .nm { fill: var(--strong); }
+#t-progress .n.turn rect.b { stroke: var(--accent); stroke-width: 1.8; }
+#t-progress .n.turn .st { fill: var(--accent); }
+#t-progress .n.bad rect.b { stroke: var(--red); stroke-width: 1.8; }
+#t-progress .n.bad .st { fill: var(--red); }
+#t-progress .n .bar0 { fill: #2c333e; }
+/* 箱の下の結合テストの帯（色は page.css の --s-*） */
+#t-progress .n .itbg { fill: #1a1f26; }
+#t-progress .n .itbar.pass { fill: var(--s-pass); }
+#t-progress .n .itbar.rerun { fill: var(--s-rerun); }
+#t-progress .n .itbar.fail { fill: var(--s-fail); }
+#t-progress .n .itbar.ready { fill: var(--s-ready); }
+#t-progress .n .itbar.wait { fill: none; stroke: var(--s-wait); stroke-width: .8; }
+#t-progress .n .bar1 { fill: var(--text); }
+#t-progress .n.sel rect.b { stroke: var(--strong); stroke-width: 2.8; }
+#t-progress .n:hover rect.b { stroke: var(--text); }
+#t-progress .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--faint); }
+#t-progress .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--border); }
+
+/* 右の枠：行動を上、記録を下 */
+#t-progress .side { border-left: 1px solid var(--border); background: var(--surface); padding: 20px 24px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; }
+#t-progress .side .fid { color: var(--muted); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; }
+#t-progress .side .fid a { color: var(--muted); cursor: pointer; text-decoration: none; font-weight: 400; }
+#t-progress .side .fid a:hover { color: var(--strong); }
+#t-progress .side h1 { margin: 2px 0 0; font-size: 22px; color: var(--strong); font-weight: 600; line-height: 1.3; }
+#t-progress .state { margin-top: 4px; font-size: 13px; color: var(--muted); }
+#t-progress .state b { color: var(--text); font-weight: 600; }
+#t-progress .state b.turn { color: var(--accent); }
+#t-progress .state b.bad { color: var(--red); }
+#t-progress .next { background: var(--raise); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+#t-progress .next.turn { border-color: var(--accent); }
+#t-progress .next.bad { border-color: var(--red); }
+#t-progress .next .lab { font-size: 12px; color: var(--muted); }
+#t-progress .next .what { font-size: 17px; color: var(--strong); font-weight: 600; line-height: 1.4; }
+#t-progress .next .detail { font-size: 13px; color: var(--text); }
+#t-progress .needs { font-size: 12px; border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; }
+#t-progress .needs .lab { color: var(--accent); font-weight: 600; }
+#t-progress .needs ul { margin: 4px 0 0; padding-left: 16px; color: var(--text); }
+#t-progress .wnote { display: block; font-size: 12px; color: var(--text); border-left: 3px solid var(--muted); padding: 2px 0 2px 10px; }
+#t-progress .wnote b { color: var(--strong); }
+#t-progress .since { font-size: 12px; color: var(--muted); margin-left: 10px; }
+#t-progress .needs .chip { display: inline-block; font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--strong); border: 1px solid var(--muted); border-radius: 4px; padding: 0 5px; margin: 2px 4px 0 0; }
+#t-progress .needs details { margin-top: 4px; }
+#t-progress .needs summary { cursor: pointer; color: var(--muted); }
+#t-progress .needs details p { margin: 4px 0; }
+#t-progress .needs li { margin: 2px 0; }
+#t-progress .cmd { display: flex; align-items: center; gap: 8px; background: #0b0e12; border-radius: 6px; padding: 7px 8px 7px 12px; }
+#t-progress .cmd code { flex: 1; font: 12px Consolas, monospace; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#t-progress .cmd button { background: var(--strong); color: #111; border: 0; border-radius: 4px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+#t-progress .cmdnote { font-size: 12px; color: var(--accent); margin-top: -4px; }
+#t-progress .docs { display: flex; flex-wrap: wrap; gap: 8px; }
+#t-progress .docs a { color: var(--strong); font-size: 13px; text-decoration: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; background: var(--surface); }
+#t-progress .docs a:hover { border-color: var(--muted); }
+#t-progress .why { font-size: 12px; color: var(--muted); }
+#t-progress .lane { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+#t-progress .lane.turn { border-color: var(--accent); }
+#t-progress .lane.bad { border-color: var(--red); }
+#t-progress .lane .k { font-size: 11px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
+#t-progress .lane .k b { font-weight: 600; }
+#t-progress .lane.turn .k b { color: var(--accent); }
+#t-progress .lane.bad .k b { color: var(--red); }
+#t-progress .lane .what { font-size: 15px; }
+#t-progress .lane .go, #t-progress .open { color: var(--text); cursor: pointer; font-weight: 400; }
+#t-progress .lane .go:hover, #t-progress .open:hover { color: var(--strong); }
+#t-progress .open { align-self: flex-start; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; font-size: 13px; }
+#t-progress .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-size: 13px; }
+#t-progress .kv span:nth-child(odd) { color: var(--muted); }
+#t-progress .kv b { color: var(--strong); font-weight: 600; }
+#t-progress h3 { margin: 0 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+#t-progress .track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+#t-progress .track i { height: 6px; border-radius: 3px; background: #2c333e; }
+#t-progress .track i.p { background: var(--muted); }
+#t-progress .track i.c { background: var(--strong); }
+#t-progress .trackcap { font-size: 12px; color: var(--muted); margin-top: 5px; }
+#t-progress .trackcap b { color: var(--strong); font-weight: 600; }
+#t-progress .line { font-size: 13px; color: var(--text); line-height: 1.7; }
+#t-progress .line b { color: var(--strong); font-weight: 600; }
+#t-progress .line .s { color: var(--faint); margin: 0 6px; }
+#t-progress .tasks { display: flex; flex-wrap: wrap; gap: 6px; }
+#t-progress .tk { font: 11px Consolas, monospace; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); }
+#t-progress .tk.completed { color: var(--text); }
+#t-progress .tk.completed::before { content: "✓ "; color: var(--ok); }
+#t-progress .tk.failed { border-color: var(--red); color: var(--red); }
+#t-progress .tk.ready { border-color: var(--muted); color: var(--strong); }
+#t-progress .tk sup { color: var(--faint); margin-left: 2px; }
+#t-progress .rank { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+#t-progress .rank li { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+#t-progress .rank li:hover { color: var(--strong); }
+#t-progress .rank li span:last-child { color: var(--muted); font-size: 12px; }
+@media (max-height: 800px) {
+  #t-progress .side { gap: 10px; padding: 12px 20px; }
+  #t-progress .side h1 { font-size: 19px; }
+  #t-progress .next { padding: 10px 12px; gap: 7px; }
+  #t-progress .next .what { font-size: 15px; }
+}

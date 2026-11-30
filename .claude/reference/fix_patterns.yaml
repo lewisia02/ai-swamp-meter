@@ -1,0 +1,100 @@
+# 修正・指摘の型の一覧（案件によらない）。形は tools/schemas/fix_patterns.schema.json。
+# 案件での発生は台帳（ledger/patterns/<id>.yaml）。`python tools/ledger.py patterns` で読む。
+# 1件の発生が複数の型に当たることがある。型は、指摘の type・失敗の分類とは別の軸（同じ型が複数の type に分かれる）。
+# 案件の台帳にだけある型（local-<名前>）はここに入れない。案件によらないと言えたら、仕組みの変更としてここへ移す。
+patterns:
+  - id: passes-before-implementation
+    title: 実装前から成立する Test Case
+    description: テスト先行で実装前に失敗するはずのテストが、既存の共有部品・前の Task の実装で既に通る。計画の直しと再承認が要る。
+    how_to_identify: 失敗の確認（red）の段で通ってしまう。計画の時点で「実装なしで成り立つ」と宣言したものは、規則どおりなので当たらない。
+    permanent_fix_kinds: [planner_fact, check]
+  - id: later-task-breaks-existing-test
+    title: 後の Task が既存のテストを壊す
+    description: 後の Task の変更で、前の Task の保護テストが落ちる。完了済みの Test Task は上書きできず、修正の Task と再承認が要る。
+    how_to_identify: 計画で予期して更新を含めたものは当たらない。予期せず落ちたものが当たる。
+    permanent_fix_kinds: [planner_fact, check]
+  - id: test-depends-on-unbuilt-feature
+    title: テストが未実装の機能で確かめる
+    description: 確認の手段や検査に、別の Task がまだ作っていない機能・依存を使い、Task の順と食い違う。
+    how_to_identify: 依存の向きが Task の順と逆になっている。実装の誤りでなく、順の誤り。
+    permanent_fix_kinds: [check]
+  - id: interface-contract-gap
+    title: 接点の契約の不足
+    description: テストと実装が、決まっていない名前・形式（項目名・パラメータ・公開の名前・画面の目印）を別々に推測する。
+    how_to_identify: 接点の契約に無い要素への依存、契約の照合の不合格、契約の漏れを指す指摘。
+    permanent_fix_kinds: [check, planner_fact]
+  - id: test-code-static-error
+    title: テストコードの lint・型の誤りが後で見つかる
+    description: テストファイルの静的な違反が、そのテストの Task でなく、対の Task・別の Task・締めの検査で初めて見つかる。
+    how_to_identify: 完了の検査に型検査・lint が入っていない Task で起きる。テストの振る舞いの誤りは当たらない。
+    permanent_fix_kinds: [check]
+  - id: report-vocabulary-violation
+    title: 報告・計画の固定語彙の違反
+    description: エージェントが Schema に無い語を報告・計画に書き、取り込み・検証が止まる。
+    how_to_identify: Schema の検査で止まり、中身でなく語の直しで通る。
+    permanent_fix_kinds: [check]
+  - id: environment-defect
+    title: 環境の不備
+    description: 実行環境の不足・食い違い（ツールが見つからない、接続先の違い、並行の実行の干渉）で、製品やテストの誤りでない失敗が起きる。
+    how_to_identify: 製品もテストも変えずに、環境を直すと通る。
+    permanent_fix_kinds: [check]
+  - id: integration-expected-result-wrong
+    title: 結合テストの期待結果の誤り・緩み
+    description: 結合テストの期待結果が設計（検査の順・同時実行の結果）と食い違う、または緩くて感度が無い。
+    how_to_identify: 期待結果そのものを設計に照らして直す。Test Case の文面とコードの食い違い（test-case-text-code-mismatch）とは別。
+    permanent_fix_kinds: [check]
+  - id: weak-assertion
+    title: 断言が弱い（感度が無い）
+    description: テストを通る誤った実装があり得る（完全一致で比べない、時刻を固定しない、など）。
+    how_to_identify: 誤った実装を当てても落ちない。テストを通る誤った実装を示す指摘。
+    permanent_fix_kinds: [planner_fact, check]
+  - id: same-defect-elsewhere
+    title: 同じ形の不具合が別の箇所で見つかる
+    description: 1か所を直しても、同じ形の別の箇所が後で見つかる。
+    how_to_identify: 先の修正で洗い出していれば見つかった箇所。別の型の再発は、その型に数える（両方に当たることはある）。
+    permanent_fix_kinds: [shared_code, check]
+  - id: date-basis
+    title: 日付の基準の取り違え
+    description: 日付の基準（協定世界時・業務のタイムゾーン・端末の地方時）や、当日を取る瞬間を取り違える。表示・判定・テストのどの層でも起きる。
+    how_to_identify: 日付の境界（日をまたぐ時刻）や、テストを読み込んだ時点の日付で結果が変わる。
+    permanent_fix_kinds: [shared_code, check]
+  - id: stale-name-import
+    title: 名前で取り込んだ例外・型が、再読み込みの後に別物になる
+    description: モジュールの再読み込みの後、名前で取り込んだ古いクラスと新しいクラスが別物になり、例外の捕捉や型の比較が外れる。
+    how_to_identify: 単独では通り、再読み込みするテストの後で落ちる。テストコード・製品コードのどちらでも起きる。
+    permanent_fix_kinds: [check, shared_code]
+  - id: test-couples-to-framework-internals
+    title: テストがフレームワークの内部構造に依存する
+    description: テストが、公開の振る舞いでなくフレームワークの内部の構造（ルートの一覧など）を読み、更新や構成の違いで壊れる。
+    how_to_identify: 製品の振る舞いが同じなのに、内部の構造が変わると落ちる。
+    permanent_fix_kinds: [check]
+  - id: framework-preprocessing-order
+    title: フレームワークの先行処理が、設計の検査順を崩す
+    description: 型変換・ルートの照合などの先行処理が、設計の検査の順より先に動き、応答や実装前の確認の結果が変わる。
+    how_to_identify: 設計の順なら別の応答になるはずが、フレームワークが先に応答している。
+    permanent_fix_kinds: [planner_fact, check]
+  - id: url-query-rule-undecided
+    title: 画面が URL のクエリを読む規則を、設計が決めていない
+    description: 不正な値・欠けた値・複数の値のときに画面がどう読むかが設計に無く、画面ごとに決め直しになる。
+    how_to_identify: 指摘が設計の不足を指し、設計への追記で閉じる。
+    permanent_fix_kinds: [planner_fact, check]
+  - id: hardcoded-vocabulary-drift
+    title: 固定語彙・表示名を画面ごとに直書きし、食い違う
+    description: 同じ固定語彙・表示名を複数の箇所に直書きし、画面によって表記や対応が食い違う。
+    how_to_identify: 正本があるのに写している、または正本が無い。文言の好みの違いは当たらない。
+    permanent_fix_kinds: [shared_code, check]
+  - id: task-definition-unverifiable
+    title: Task の定義が、検証の仕組みでは満たせない
+    description: Task の担当の単位・変更の許可範囲・完了の検査・Checklist の文が、検証の仕組みと合わず、実装が正しくても検証を通せない。
+    how_to_identify: 実装・テストを変えず、計画の Task の定義を直すと通る。
+    permanent_fix_kinds: [check]
+  - id: response-header-scope-undecided
+    title: 応答ヘッダの範囲・転送を、設計が決めていない
+    description: キャッシュの禁止・内容の種類・ファイル名などの応答ヘッダを、どの応答に付け、中継が転送するかが設計に無い。
+    how_to_identify: 指摘が設計の不足を指し、設計への追記で閉じる。
+    permanent_fix_kinds: [planner_fact, check]
+  - id: test-case-text-code-mismatch
+    title: 結合テストの Test Case の文面と、テストコードが食い違う
+    description: Test Case の条件・手順の文面と、実際のテストコードが食い違う。
+    how_to_identify: テストの振る舞いは正しく、文面かコードの一方を他方に合わせて閉じる。
+    permanent_fix_kinds: [check]

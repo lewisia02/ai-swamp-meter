@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adversary_report.schema.json",
+  "title": "計画の敵対検証の報告",
+  "description": "plan-adversaryが、実装計画（Functional Unit・Dev Task）とテスト設計（Test Case）を、それぞれ設計（要件・AC・決定・詳細設計）に照らして攻撃した結果。ledger.py run-adversaryが応答から取り出して検査し、保存する。指摘の種類と重大度は固定の語彙で、エージェントの定義（.claude/agents/plan-adversary.md）にも同じ語彙を書く。",
+  "type": "object",
+  "required": ["feature_id", "plan_version", "findings"],
+  "properties": {
+    "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$" },
+    "plan_version": { "type": "integer", "minimum": 1, "description": "攻撃した計画の版（依頼文で渡された値）" },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "判断に迷った点などの自由記述。確かめられなかった範囲はここではなく、kind=unverifiedの指摘にする"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "spec_ref": {
+      "type": "object",
+      "required": ["ref", "quote"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1, "description": "設計の記述の所在（REQ・AC・DEC・UCのID、または文書のパスと見出し）" },
+        "quote": { "type": "string", "minLength": 1, "description": "その記述の引用" }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["kind", "severity", "summary"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["passing_mutant", "plan_deviation", "spec_gap", "infeasible_test", "contract_gap", "unverified"],
+          "description": "passing_mutant=設計を破るのに全Test Caseを通る誤った実装がある、plan_deviation=実装計画と設計の食い違い、spec_gap=設計が決めていない・矛盾する入力や手順、infeasible_test=手順が意図した経路に届かない・設計と逆向きのTest Case、contract_gap=接点の契約の不足、unverified=確かめられなかった範囲"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "major", "minor"],
+          "description": "critical=使うとデータ・安全・業務が壊れる、major=設計と食い違う、または食い違いをテストが見逃す、minor=設計とは食い違わない品質・保守性・記録の不備"
+        },
+        "targets": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(FU|DEV|TST|UT|IT|ST)-[A-Z0-9-]+$" },
+          "description": "指摘の対象（Functional Unit・Task・Test CaseのID）"
+        },
+        "summary": { "type": "string", "minLength": 1 },
+        "counterexample": { "type": "string", "minLength": 1, "description": "誤った実装の具体的な形、または壊れる入力・状態・手順の具体例" },
+        "spec_refs": { "type": "array", "items": { "$ref": "#/$defs/spec_ref" } },
+        "plan_refs": { "type": "array", "items": { "$ref": "#/$defs/spec_ref" }, "description": "計画（FU・Task・Test Case）の該当記述の引用" },
+        "passing_cases": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(UT|IT|ST)-[0-9]{3,}$" },
+          "description": "誤った実装でも通ってしまうTest CaseのID"
+        },
+        "why_passes": { "type": "string", "minLength": 1 },
+        "suggested_fix": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "passing_mutant" } } },
+          "then": {
+            "required": ["targets", "counterexample", "spec_refs", "passing_cases", "why_passes"],
+            "properties": {
+              "spec_refs": { "minItems": 1 },
+              "passing_cases": { "minItems": 1 },
+              "severity": { "enum": ["critical", "major"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "plan_deviation" } } },
+          "then": {
+            "required": ["targets", "spec_refs", "plan_refs"],
+            "properties": { "spec_refs": { "minItems": 1 }, "plan_refs": { "minItems": 1 }, "severity": { "enum": ["critical", "major"] } }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "spec_gap" } } },
+          "then": { "required": ["targets", "counterexample"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "infeasible_test" } } },
+          "then": {
+            "required": ["targets", "spec_refs"],
+            "properties": { "spec_refs": { "minItems": 1 }, "severity": { "enum": ["critical", "major"] } }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "contract_gap" } } },
+          "then": { "required": ["targets"] }
+        }
+      ]
+    }
+  }
+}

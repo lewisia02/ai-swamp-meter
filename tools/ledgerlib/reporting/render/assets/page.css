@@ -1,0 +1,39 @@
+/* ページの枠：色の変数、タブ（進み具合・結合テスト）。進み具合のタブはページをスクロールさせず、結合テストのタブは中身だけをスクロールする */
+:root {
+  --bg: #0f1216; --surface: #161a20; --raise: #1c2129; --border: #262c36; --text: #d6dae0; --strong: #f3f5f7;
+  --muted: #8a929e; --faint: #5b6370; --accent: #f0b429; --red: #ef5f5f; --ok: #6fbf8f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; font-feature-settings: "tnum"; }
+.tabs { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--border); background: #0c0f13; }
+.tabs button { background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.tabs button.on { color: var(--strong); border-bottom-color: var(--strong); }
+.tabs .new { background: var(--accent); color: #1d1500; border-radius: 9px; padding: 0 6px; font-size: 11px; font-weight: 600; margin-left: 4px; }
+.tab { display: none; min-height: 0; }
+.tab.on { display: block; }
+#t-progress.on { display: grid; }
+#t-it.on { overflow: auto; }
+
+/* 結合テストの状態の色（2つのタブで共通。TDD になぞらえる：合格＝緑、失敗＝赤、再実行が必要＝黄。未実行は点線の灰、前提待ちは枠だけ） */
+:root { --s-pass: var(--ok); --s-rerun: var(--accent); --s-fail: var(--red); --s-ready: #9aa3ae; --s-wait: #5b6370; }
+.sbar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: #1a1f26; }
+.sbar i { display: block; height: 100%; }
+.sbar i.pass { background: var(--s-pass); }
+.sbar i.rerun { background: var(--s-rerun); }
+.sbar i.fail { background: var(--s-fail); }
+.sbar i.ready { background: repeating-linear-gradient(90deg, var(--s-ready) 0 3px, transparent 3px 5px); }
+.sbar i.wait { background: transparent; box-shadow: inset 0 0 0 1px var(--s-wait); }
+.skey { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.skey b { color: var(--strong); font-weight: 600; margin-left: 3px; }
+.skey .k::before { content: ""; display: inline-block; width: 10px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.skey .k.pass::before { background: var(--s-pass); }
+.skey .k.rerun::before { background: var(--s-rerun); }
+.skey .k.fail::before { background: var(--s-fail); }
+.skey .k.ready::before { background: var(--s-ready); }
+.skey .k.wait::before { box-shadow: inset 0 0 0 1px var(--s-wait); }
+.c-rerun { color: var(--s-rerun); }
+.c-fail { color: var(--s-fail); }
+.c-ready { color: var(--s-ready); }
+.c-wait { color: var(--muted); }

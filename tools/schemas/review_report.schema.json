@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review_report.schema.json",
+  "title": "Reviewer報告",
+  "description": "完了したFeatureに対するReviewerの報告。ledger.py import-reviewが検証してRVF-*（Review Finding）を登録する。",
+  "type": "object",
+  "required": ["feature_id", "reviewed_tasks", "findings", "overall_judgment"],
+  "properties": {
+    "feature_id": {
+      "type": "string",
+      "pattern": "^(FUNC|INT)-[0-9]{3}$"
+    },
+    "reviewed_tasks": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$" },
+      "minItems": 1
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "severity", "description"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["spec_conformance", "design_quality", "code_quality", "test_adequacy", "traceability", "unverified"],
+            "description": "spec_conformance=仕様適合性、design_quality=設計品質、code_quality=コード品質、test_adequacy=テスト妥当性、traceability=トレーサビリティ、unverified=確認できなかった項目（読めなかった・実行できなかった・突合できなかった範囲。問題が見つかったのではなく、確認できていないという事実。承認の際に人が受け入れるかを判断する）"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "major", "minor"],
+            "description": "critical=使うとデータ・安全・業務が壊れる、major=設計（要件・AC・決定・詳細設計）と食い違う、または食い違いをテストが見逃す、minor=設計とは食い違わない品質・保守性・記録の不備（開発ルールの違反を含む。lint・型・テストの不合格はledger.pyが機械で止める）。critical・majorはFeature完了を止める（ユーザーが受け入れたものを除く）"
+          },
+          "description": { "type": "string" },
+          "related_task_id": { "type": "string", "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$" },
+          "related_checklist_id": { "type": "string", "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?-C[0-9]{2}$" },
+          "related_functional_unit_id": { "type": "string", "pattern": "^FU-(INT-)?[0-9]{3}(-[0-9]{2})?$" },
+          "suggested_fix": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "overall_judgment": {
+      "type": "string",
+      "enum": ["approved", "rework_required"],
+      "description": "critical・majorのFindingが無ければapproved（Reviewer自身が判定する。ledger.pyは登録したFindingのseverityと矛盾していないかだけを機械的に確認する）"
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "判断に迷った点などの自由記述の注記（Feature.last_review.notesに保存し、提出物に出す）。確認できなかった項目はここではなく、type=unverifiedのFindingにする（notesは承認の条件にならない）"
+    }
+  },
+  "additionalProperties": false
+}

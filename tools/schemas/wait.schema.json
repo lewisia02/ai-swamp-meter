@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wait（人の答えを待っている記録の1件）",
+  "description": "人の判断・確認を待って止まっている所の記録。開くのは wait-open（メインのセッション）、答えは答えのコマンド（plan-gate 等）が answer_ref として結び付ける。『解けたか』は台帳の今の状態から導き、ここには持たない（持つのは開いた理由・時刻・答えの参照・人が付けた項目だけ）。種類・止める理由の語彙は ledgerlib/vocab.py（WAIT_KINDS・STOP_REASONS）と同じ（tests/test_wait_ledger.py が確かめる）。",
+  "type": "object",
+  "required": ["id", "kind", "target", "opened_at"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^WAIT-[0-9]{3,}$"},
+    "kind": {"type": "string", "enum": ["plan_approval", "final_approval", "legacy_decision", "review_override", "task_cancel", "accept_major", "failure_final", "design_gap", "env_ready", "manual_check", "loop_limit", "loop_budget"]},
+    "stop_reason": {"type": ["string", "null"], "enum": ["task_failed", "quality_findings_open", "design_elements_unrecorded", "design_elements_uncovered", "plan_findings_untriaged", "plan_findings_blocking", "plan_approval", "final_approval", "it_failed", "it_closing", "it_env_schedule", null], "description": "止めた理由のコード（next の stop）。next が返さない待ちは null"},
+    "stage": {"type": ["string", "null"], "description": "開いたときの段の名前（STAGES・IT_STAGES のどちらか）"},
+    "target": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"type": "string", "enum": ["feature", "task", "test_case", "environment", "review_finding", "decision"]},
+        "id": {"type": "string", "minLength": 1, "description": "対象の ID。design_gap は TBD・DEC の ID への参照だけを持ち、本文・選択肢を写さない"}
+      }
+    },
+    "opened_at": {"type": "string"},
+    "answers": {
+      "type": "array",
+      "description": "選べる答えと、それを記録するコマンドの雛形（開いたときの next の moves から）",
+      "items": {
+        "type": "object",
+        "required": ["command"],
+        "additionalProperties": false,
+        "properties": {
+          "command": {"type": "string", "minLength": 1},
+          "summary": {"type": "string"}
+        }
+      }
+    },
+    "answer_ref": {"type": ["string", "null"], "description": "答えた記録の参照（<サブコマンド>:<対象ID>）。答えのコマンドが成功したときに結び付ける。状態は変えない"},
+    "answered_at": {"type": ["string", "null"]},
+    "support": {"type": "string", "enum": ["explanation", "investigation", "document_guide", "none"], "description": "人を支えた方法（人かメインが付ける）"},
+    "chosen_move": {"type": ["string", "null"], "maxLength": 200, "description": "人が選んだ一手（人かメインが付ける）"},
+    "role": {"type": ["string", "null"], "pattern": "^STK-[A-Za-z0-9-]+$", "description": "人の役割（STK-*）。氏名は書かない"},
+    "note": {"type": ["string", "null"], "maxLength": 200, "description": "自由な文のメモ。長さに上限があり、保存の前に秘密らしい文字列を検査する"}
+  }
+}

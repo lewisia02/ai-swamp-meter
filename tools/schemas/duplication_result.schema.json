@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "duplication_result.schema.json",
+  "title": "重複の検出の結果（共通の形）",
+  "description": "案件の設定（project_scope.yamlのquality_checks.duplication_check）に書いた道具の出力を、ledger.pyが対応表に従って読み替えた共通の形。字面が同じコードの塊の組を並べる。道具の名前・出力の形には依存しない。",
+  "type": "object",
+  "required": ["pairs"],
+  "properties": {
+    "pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["a", "b"],
+        "properties": {
+          "a": { "$ref": "#/$defs/span" },
+          "b": { "$ref": "#/$defs/span" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "span": {
+      "type": "object",
+      "required": ["file", "start", "end"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "ワークスペース直下からの相対パス（/区切り）" },
+        "start": { "type": "integer", "minimum": 1 },
+        "end": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

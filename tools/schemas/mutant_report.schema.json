@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mutant report（変異の書き手の報告）",
+  "description": "mutant-writer が、計画の敵対検証の指摘（passing_mutant）の反例を、製品コードへの最小の編集案として返したもの。応答の ```yaml の中に JSON で書く（行頭の空白を含む文字列を、1つの文字列としてそのまま渡すため。YAMLのブロック文字列はインデントを失うことがあった）。ledger.py run-mutants が取り出して検査し、台帳の mutant にする。編集案（edits）か、作れない理由（not_applicable_reason）のどちらか一方を持つ。",
+  "type": "object",
+  "required": ["mutant_id", "summary", "scope_check", "edits", "not_applicable_reason", "equivalent_reason"],
+  "additionalProperties": false,
+  "properties": {
+    "mutant_id": {"type": "string", "minLength": 1},
+    "summary": {"type": "string", "minLength": 1, "description": "何をどう壊したかの一文（編集の内容と一致させる）"},
+    "scope_check": {"type": "string", "minLength": 1, "description": "一致／広い：どこが広いか／反例の前提がコードと違う：どう違うか"},
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "old_string", "new_string"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string", "minLength": 1},
+          "old_string": {"type": "string", "minLength": 1},
+          "new_string": {"type": "string"}
+        }
+      }
+    },
+    "not_applicable_reason": {"type": ["string", "null"]},
+    "equivalent_reason": {"type": ["string", "null"]}
+  },
+  "oneOf": [
+    {"properties": {"edits": {"minItems": 1}, "not_applicable_reason": {"type": "null"}}},
+    {"properties": {"edits": {"maxItems": 0}, "not_applicable_reason": {"type": "string", "minLength": 1}}}
+  ]
+}

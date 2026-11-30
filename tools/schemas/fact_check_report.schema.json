@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fact_check_report.schema.json",
+  "title": "指摘の事実確認の報告",
+  "description": "計画の敵対検証・テストコードの敵対レビューの指摘1件を、仕分けの前に、別のエージェント（fact-checker）が現物で確かめた結果。ledger.py run-fact-check が応答から取り出して検査し、台帳の事実確認の記録（fact_check.schema.json。FCK-*）にする。指摘の中心の主張（反例・食い違い）の判定と、それとは別に見つけた付随する事実を分ける（仕分けは、中心の主張で決まる。付随する事実は、計画・テストの小さな直しの候補）。",
+  "type": "object",
+  "required": ["finding_id", "counterexample_holds", "evidence", "side_facts", "alternative_views"],
+  "properties": {
+    "finding_id": { "type": "string", "pattern": "^RVF-[0-9]{3,}$" },
+    "counterexample_holds": {
+      "type": "string",
+      "enum": ["holds", "does_not_hold", "cannot_tell"],
+      "description": "指摘の中心の主張（反例・食い違い）が現物で成り立つか。holds=成り立つ、does_not_hold=成り立たない、cannot_tell=判定できない（確かめ方を evidence に書く）"
+    },
+    "evidence": { "type": "string", "minLength": 1, "description": "中心の主張の判定の根拠（ファイルと行の引用、または実行したコマンドと出力の要点）" },
+    "side_facts": {
+      "type": "array",
+      "description": "中心の主張とは別に見つけた事実（文面の抜け・記述の不正確さなど）。中心の主張の判定を変えないもの。無ければ空の一覧",
+      "items": {
+        "type": "object",
+        "required": ["fact", "evidence"],
+        "properties": {
+          "fact": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "alternative_views": { "type": "string", "minLength": 1, "description": "別の見方（無ければ「なし」と、検討したことを1行）" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Environment（結合テストの環境の能力）",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ENV-[A-Z0-9-]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "setup_ref": {
+      "type": "string",
+      "description": "用意の手順の参照先（環境構築・実行手順の節など）"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_ready",
+        "ready"
+      ],
+      "description": "ledger.pyのみが書く。env-readyでreadyにする"
+    },
+    "ready_by": {
+      "type": "string"
+    },
+    "ready_at": {
+      "type": "string"
+    }
+  }
+}

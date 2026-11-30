@@ -1,0 +1,198 @@
+# project_scope.yaml の雛形（キーと構造の説明だけ。値は入っていない）。
+#
+# 新しい案件では、このファイルをワークスペース直下に `project_scope.yaml` としてコピーし、
+# 実際の値を埋める。`project_scope.yaml` 自体はコピーしない（案件固有、`.claude/README.md`参照）。
+#
+# `.claude/hooks/policy.yaml`・`enforce_scope.py`・`tools/ledger.py`は、この値を
+# キー名（`project_scope.product_code_paths`のような`*_source`）で参照するだけで、
+# 案件のディレクトリ構成を直接は知らない。
+
+# tester・test-decomposition-auditorが直接の変更・読取を禁止される、製品コード本体のパス
+# （router・service・repository・フロントエンド製品コード等）。
+# テストコード自体（例：src/backend/tests/**）は含めない。
+# 値は「開発ルール.md」のディレクトリ構成の節（章番号は案件ごとに変わるため見出し名で探す）を正とする。
+product_code_paths: []
+# 例：
+#   - "src/backend/app/**"
+#   - "src/frontend/app/**"
+
+# 任意：主ブランチ（Taskの枝 feature/<Task ID> を作る元で、Taskの完了後に戻すブランチ）。宣言すると、ledger.py run は、
+# 今のブランチがこれでなければ何も記録せずに止まる。Taskの枝の上で始めると、実行記録の base_branch が枝自身になり、
+# validate が差分の基準を取れない。宣言が無い案件は、Taskの枝（feature/*）の上でだけ止める。
+# integration_branch: <主ブランチ名>
+
+# plan-adversaryが読取を禁止される、テストコードのパス（攻撃の対象はテスト設計で、テストコードではないため）。
+# 製品コードのパス（product_code_paths）と重ならないように書く。空のままだと、plan-adversaryは安全側ですべての読取を拒否される。
+# 値は「開発ルール.md」のディレクトリ構成の節を正とする。
+test_code_paths: []
+# 例：
+#   - "src/backend/tests/**"
+#   - "src/frontend/tests/**"
+
+# 任意：実装後の品質チェック（ledger.py run-quality-check）で使う、言語に依存する検査。無ければ機械の検査を飛ばし、
+# レビュアーが意味で代わりに見る。duplication_check：字面の重複の検出。{outdir}はledger.pyが出力先に置き換える。
+# mappingは、道具の出力（result_fileのJSON）のどの項目が、共通の形（重複の組：2つの場所のファイル・開始行・終了行。
+# tools/schemas/duplication_result.schema.json）に当たるかの対応表（ドット区切りで入れ子を指す）。
+# quality_checks:
+#   duplication_check:
+#     cwd: "."
+#     command: [<重複の検出の道具>, <対象のディレクトリ>..., <JSONで出力する指定>, "{outdir}"]
+#     result_file: "{outdir}/<結果のファイル名>"
+#     mapping:
+#       items: <組の一覧のキー>
+#       pair: [<1つ目の場所のキー>, <2つ目の場所のキー>]
+#       file: <ファイル名のキー>
+#       start: <開始行のキー>
+#       end: <終了行のキー>
+
+# 任意：plan-adversaryに読ませない、過去の指摘・検証を書いた記録の置き場所（成果物の外のもの。例：仕組みの検証の記録）。
+# 無い・空なら何も足さない。
+review_history_paths: []
+
+# 任意：ヘッドレスの子（ledger.py が起動する claude -p）に、基本の許可リストへ足して渡す環境変数の名前。
+# 基本の一覧は tools/ledger_rules.yaml の headless_execution.env_allowlist（OS・認証・プロキシの基本の名前）。
+# ここに無い名前は、親の環境にあっても子に渡らない（DB の接続情報などの秘密を、子に渡さないため）。
+# 書式：名前、または末尾が * の前方一致。大文字・小文字は区別しない。* だけは使えない。
+# 子の起動・認証・接続が環境変数の不足で失敗したときは、ledger.py が、渡さなかった名前のうち認証・接続に関わりそうなものを標準エラーに出す。
+# 例：認証がクラウド経由の案件は、その方式が要る変数
+# headless_env_extra:
+#   - AWS_PROFILE
+#   - AWS_REGION
+
+# 任意：外部通信（curl・wget・Invoke-WebRequest・git push 等）の、許可する宛先と「誰が」の組（.claude/hooks/policy.yaml の network_commands）。
+# 許可の宛先は、ループバック（127.0.0.1・localhost・::1。常に許可）と、ここに書いたもの。
+# サブエージェントは、許可の宛先以外への通信を拒否される。メインセッションは、許可の宛先以外を確認される。
+# 書式：host（ホスト名。ポート・URL の形は書かない。大文字・小文字は区別しない。完全一致）と、agents（通信する人の一覧。
+#   サブエージェントの名前（.claude/agents/ のファイル名）、メインセッションは main、全員なら "*"）。
+# 例：
+# network_allow:
+#   - host: dev.example.com
+#     agents: [ticket-manager, main]
+
+# 任意：開発の記録の送信（tools/export_telemetry.py と、ヘッドレスの起動の終了時の送信）を、この案件で行うか（プロジェクト定義書 1.12）。
+# send: true なら、ledger.py check-env が、送信の部品と接続文字列があるかを確かめる（値は読まない・出さない）。
+# send: false なら、接続文字列が端末にあっても送らない（ホーム直下の .env.telemetry は案件ごとでないため、別の案件の宛先へ送らない）。
+# 書かなければ、接続文字列があれば送る。接続文字列そのものは、ここにも定義書にも書かない（置き場所はホーム直下の .env.telemetry）。
+# どちらでも、送るのは、作業ツリー直下の .env.telemetry に TELEMETRY_SEND_FROM_HERE=true と書いた作業ツリーからだけ
+# （このファイルは複製に写るので、ここでは決めない。.env.telemetry は git の管理外で、worktree・clone には写らない）。
+# telemetry:
+#   send: true
+
+# 決定の波及（ledger.py propagate-pack・propagate-apply）が使う、文書の置き場所。無い・欠けた項目があると、これらのコマンドは止まる。
+# 値は docs/README.md の置き場所と、案件で作る文書（プロジェクト定義書 1.10）を正とする。
+# - searchable_paths：決定に関わる記述を探す範囲（ファイルのパターン。台帳 ledger/ も読む）。空にできない。
+# - generated_paths：台帳から生成される文書（直さず、台帳側を直して再生成する）。無ければ []。
+# - read_only_paths：過去の事実を書いた記録（振り返り・承認依頼書など。決定の波及で書き換えない）。無ければ []。
+# 上のどちらにも当たらない文書が、書いてよい文書。迷うものは、書かない側に入れる。
+propagation:
+  searchable_paths: []
+  # 例：
+  #   - "docs/**/*.md"
+  #   - "project_state.yml"
+  #   - "ledger/**/*.yaml"
+  generated_paths: []
+  read_only_paths: []
+
+# ledger.py がTaskの検証（completion_checks の再実行、テストごとの結果の読み取り）に使う設定。
+# 値は「開発ルール.md」のテスト方針・完了条件の節を正とする。
+test_runner:
+  default_component: ""  # componentsのキーのいずれか
+  components: {}
+  # 例：
+  # backend:
+  #   cwd: src/backend
+  #   test_env:
+  #     DATABASE_URL: TEST_DATABASE_URL   # 渡す名前: 値の出どころの名前（OS環境変数、次にcwd/.envの順で探す）
+  #   task_scoped_checks: [lint, type_check]   # 任意。Taskの検証でこのcheckを担当範囲に絞る（下記）
+  #   task_scoped_suffixes: [".py"]            # 任意。絞った担当範囲のうち、この拡張子のファイルだけを渡す（設定ファイル等でツールが失敗しないように）
+  #   test_first_static_checks: [lint]         # 任意。テスト先行のTest Taskの completion_checks に必ず入れる静的検査（語彙：lint・type_check）。
+  #                                            # import-plan が、足りない計画を拒否する。type_check は、実装が無くても流せるコンポーネントだけに挙げる
+  #                                            # （テストが未実装のモジュールを静的に取り込む書き方では、実装前は型検査が必ず落ちる）。commands に同名のコマンドが要る
+  #   retrofit_static_checks: [lint, type_check] # 任意。結合テストの後付けのTest Task（TST-INT-*）の completion_checks に必ず入れる静的検査（語彙：lint・type_check）。
+  #                                            # import-plan が、足りない計画を拒否する。後付けは実装が既にあるので、型が解決するコンポーネントなら type_check も挙げる。commands に同名のコマンドが要る
+  #   check_timeouts: {integration_test: 3600} # 任意。checkごとの時間の上限（秒）。無ければ ledger_rules.yaml の checks.timeout_sec
+  #   mutation: true                           # 任意。変異の待ち行列（queue_mutation・run-mutants・apply-mutants）の対象にする。
+  #                                            # HEADから作った作業ツリーで、主の作業ツリーの .venv・.env を使って unit_test を流せるものだけ
+  #   shared_test_setup:                       # 任意。テストの共通の準備の置き場。tester・integration-tester の依頼文（ledger.py run）に載る
+  #     - path: tests/conftest.py              #   cwd からの相対パス
+  #       for: [unit_test]                     #   commands のキー名。tester には unit_test、integration-tester には integration_test の項目を渡す。省略すると両方
+  #       use: "<何を提供するか、1行。定義し直してはいけない名前>"  # 取り決めの正本は開発ルール。ここは届けるための要約
+  #                                            # tester は開発ルールを読まないため、宣言が無いと、共通の準備は既存のテストの書き写しでしか届かない
+  #   no_tests_exit_code: 5                    # 任意。commands.test_collection が「テストが0件」のときに返す終了コード（pytest は5）。check-env の動作の段は、
+  #                                            # これも合格に数える（テストを書く前でも、収集のコマンドが動くことは確かめられる）。言語プロファイルから init-scope が写す
+  #   commands:
+  #     lint: [ruff, check, .]
+  #     type_check: [mypy, .]
+  #     unit_test: [python, -m, pytest, tests/, --continue-on-collection-errors, "--junitxml={junit}"]
+  #     integration_test: [python, -m, pytest, tests/integration/, --continue-on-collection-errors, "--junitxml={junit}"]
+  #     test_collection: [python, -m, pytest, --collect-only, -q, tests/]
+  #     # 言語に依存する検査の変換器（案件側のコマンド。規約：tools/adapter_conventions.md）。ワークスペース直下で実行され、
+  #     # 対象のファイルのパス（ワークスペース直下からの相対パス）が引数の末尾に渡される。標準出力に、共通の形のJSONを出す。
+  #     # 変換器は案件の側に置く（.claude/・tools/には置かない）。言語ごとに、コンポーネントに合うものを設定する。
+  #     # test_references：契約の照合（Test Taskのvalidateの4段め）で使う（tools/schemas/test_references_result.schema.json：
+  #     #   テストファイルごとの、取り込んでいる製品コードの要素と、使っている画面の目印）
+  #     # symbol_index：公開関数の一覧（ledger.py symbols。tools/schemas/symbol_index_result.schema.json）
+  #     test_references: [<テストから参照を取り出すコマンド>]
+  #     symbol_index: [<製品コードの公開要素を取り出すコマンド>]
+  #   # 用意しないコンポーネントには、理由を書く（空は不可）。用意しない検査は、飛ばして記録し、レビュアーが代わりに見る
+  #   code_checks_waiver: "<用意しない理由>"
+  #   # 任意。commands から導けない、環境の前提（ledger.py check-env の「依存サービス」の段が確かめる）
+  #   requires:
+  #     env: [<名前>]                          # OS環境変数か cwd/.env で値を持つべき名前（値は書かない）。test_env の出どころは自動で確かめる
+  #     services:                              # TCPで繋がるべきサービス
+  #       - {name: <表示名>, tcp: {host: localhost, port: <番号>}, fix: "<直し方>"}
+  #     checks:                                # 型に無いもの（ファイル型のDB・コンテナ等）。environment_checks と同じ書き方（終了コード0なら合格）
+  #       - {name: <表示名>, run: [<コマンド>], fix: "<直し方>"}
+  #   # commands を持たない（検証しない）コンポーネントには、理由を書く。無いと check-env・セッション開始が「未定義」と報告する
+  #   env_checks_waiver: "<理由>"
+  #
+  # 使う道具と環境が動くかの確認：python tools/ledger.py check-env（段：存在・動作・依存サービス・結果の取り方。実装の入口〔機能一覧と最初の Feature の着手の前〕で全段合格を前提にする）。
+  # commands の各道具（npx・python -m 等の後ろの、実際の道具）の存在、スクリプト・shared_test_setup のファイルの有無、test_collection の起動、
+  # test_env の名前の解決、unit_test・integration_test の {junit} は、ここから導く（下の environment_checks に書かなくてよい）。
+  # セッション開始は「存在」だけ、run・run-review の前は「存在」と「依存サービス」を確かめ、後者は動かなければ止める。
+  #
+  # プロジェクトのはじめに、コンポーネントごとの変換器の有無を確かめる：python tools/ledger.py check-adapters
+  # （未設定で理由も無いものは、セッション開始時にも知らされ、手順の版が3以上になると、ledger.py startがFeatureの着手を止める）
+  # 変換器が規約を満たすかの確認：python tools/ledger.py adapter-test --kind <種類> --component <名前> --fixtures <正解データのディレクトリ>
+  #
+  # unit_test・integration_testには、テストごとの結果をJUnit XMLで出力させる。出力先は{junit}と書く
+  # （ledger.pyが一時ファイルのパスに置き換える）。1つのテストファイルの収集エラーで全体が実行されない
+  # ランナーでは、それを避けるオプションを付ける（pytestは--continue-on-collection-errors）。
+  #
+  # task_scoped_checks：Taskの検証で、挙げたcheck（lint・type_check）のコマンド末尾に、Taskの担当範囲
+  # （allowed_scopeのうちcomponentのcwd配下にある実在パス。Dev Taskでは、対のTest Task（depends_onの
+  # TST-*）のallowed_scope＝テストファイルも足す）を足して、担当範囲だけを対象にする。全体を対象にすると、
+  # テスト先行ですでにある後続Taskのテストの、担当外の指摘で止まるため。コマンド中の全体を指す「.」は、
+  # 担当範囲のパスに置き換わる。type_checkでは、他の未完了Dev Taskと対のTest Taskも変更するテストファイルを
+  # 除く（後続Task分のテストが未実装の呼び出し先を参照するため。そのファイルは最後のDev Taskが確かめる）。
+  # ファイル指定で設定（tsconfig等）が無視されるツール（tsc）には付けない。担当範囲に、そのツールが扱わない
+  # ファイル（.env.example等）が含まれるときは、task_scoped_suffixesで拡張子を絞る。
+  # 同じ理由で、Dev Taskのunit_test・integration_testは、失敗がすべて「他の未完了Dev Taskが担当する
+  # Test Case」なら合格として扱う（それ以外の失敗が1件でもあれば不合格。設定は不要）。
+
+# セッション開始時（SessionStart Hook：.claude/hooks/check_environment.py）に確かめる、作業に必要な環境。
+# 動かないものだけが報告される（直さない・止めない。全部動くときは何も出ない）。
+# test_runner.components から導ける確認（上の check-env）は書かない。ここには、導けないもの（依存パッケージの取り込み、DBの存在・
+# マイグレーションの版など）を書く。cwd と道具（npx・python -m 等の後ろの、実際の道具）が導いた項目と同じなら、こちらが優先される。
+# 値は環境構築・実行手順を正とする。項目：
+#   name    表示名
+#   cwd     実行する場所（ワークスペース直下からの相対。省略時は直下）
+#   run     コマンドの引数のリスト。終了コード0なら合格。先頭の実行ファイルは、cwd配下の.venvにあればそれを使う
+#   tcp     {host, port}。接続できれば合格（runの代わりに書く）
+#   timeout 秒（省略時20）
+#   fix     動かないときの直し方
+environment_checks: []
+# 例：
+#   - name: backendのPython仮想環境
+#     cwd: src/backend
+#     run: [python, -c, "import fastapi"]
+#     fix: "uv venv && uv pip install -r requirements.txt"
+#   - name: データベース
+#     tcp: {host: localhost, port: 5432}
+#     fix: "データベースのサービスを起動する"
+# 接続先が .env の値で決まる・DBの存在やマイグレーションの版まで確かめたいときは、tcp の固定のポートではなく、
+# 案件側のスクリプトを run で呼ぶ（終了コード0で合格。出力は動かない点の1行ずつ。接続文字列は出さない）：
+#   - name: データベース
+#     cwd: src/backend
+#     run: [python, -m, scripts.check_db_env]
+#     fix: "DBの作成・マイグレーションの手順（環境構築・実行手順の節）"

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mutant（変異の待ち行列の1件）",
+  "description": "計画の敵対検証の指摘（passing_mutant）を、実装の後に、誤った実装の編集案として隔離した作業ツリーに当ててテストを流した記録。編集案は読み取り専用の書き手（mutant-writer）が書き、ledger.py（run-mutants・apply-mutants）だけがこのファイルを書く。状態の語彙は ledgerlib/vocab.py の MUTANT_STATUSES と同じ。",
+  "type": "object",
+  "required": ["id", "feature_id", "finding_id", "attempt", "summary", "scope_check", "edits", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^MUT-[0-9]{3,}$"},
+    "feature_id": {"type": "string", "minLength": 1},
+    "finding_id": {"type": "string", "pattern": "^RVF-[0-9]{3,}$", "description": "元の指摘（review_finding）"},
+    "plan_version": {"type": ["integer", "string"], "description": "編集案を作った時点の計画の版"},
+    "attempt": {"type": "integer", "minimum": 1, "description": "同じ指摘に対する何回目の編集案か（壊れた変異のやり直しで増える）"},
+    "summary": {"type": "string", "minLength": 1},
+    "scope_check": {"type": "string", "minLength": 1, "description": "書き手の自己申告：編集が変える振る舞いが反例の条件と一致するか（一致／広い：…／反例の前提がコードと違う：…）"},
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "old_string", "new_string"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string", "minLength": 1, "description": "リポジトリの根からの相対パス"},
+          "old_string": {"type": "string", "minLength": 1, "description": "編集前のファイルにちょうど1回現れる文字列"},
+          "new_string": {"type": "string"}
+        }
+      }
+    },
+    "not_applicable_reason": {"type": ["string", "null"]},
+    "equivalent_reason": {"type": ["string", "null"]},
+    "writer_execution": {"type": "string", "description": "書き手の実行記録の置き場所"},
+    "status": {
+      "type": "string",
+      "enum": ["queued", "killed", "survived", "broken", "apply_failed", "not_applicable", "equivalent_suspected", "baseline_failed"],
+      "description": "queued=未実行、killed=テストが落ちた、survived=全て通った（テストの穴）、broken=落ちたのが全て構文・取り込み・収集の失敗、apply_failed=編集を当てられない、not_applicable=書き手が作れないと返した、equivalent_suspected=書き手が等価と考え、全て通った、baseline_failed=変異を当てる前に元のテストが通らない"
+    },
+    "result": {
+      "type": "object",
+      "required": ["base_revision", "tests", "failed", "ran_at"],
+      "additionalProperties": false,
+      "properties": {
+        "base_revision": {"type": "string", "minLength": 1, "description": "変異を当てたコミット"},
+        "tests": {"type": "array", "items": {"type": "string"}, "description": "実行したテスト（ファイル）。全体で流したときは component:<名前>"},
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["test"],
+            "additionalProperties": false,
+            "properties": {"test": {"type": "string"}, "message": {"type": "string"}}
+          }
+        },
+        "seconds": {"type": "number"},
+        "ran_at": {"type": "string"},
+        "note": {"type": "string"}
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "required": ["kind", "by", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"type": "string", "enum": ["equivalent", "accepted_survivor"], "description": "equivalent=人が等価と裁定した、accepted_survivor=人が今回直せない生き残りを受け入れた（TBD登録）"},
+        "by": {"type": "string", "minLength": 1},
+        "ref": {"type": "string"},
+        "reason": {"type": "string"},
+        "at": {"type": "string"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "not_applicable"}}},
+      "then": {"required": ["not_applicable_reason"], "properties": {"not_applicable_reason": {"type": "string", "minLength": 1}, "edits": {"maxItems": 0}}},
+      "else": {"properties": {"edits": {"minItems": 1}}}
+    }
+  ]
+}

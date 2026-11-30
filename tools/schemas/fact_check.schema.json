@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fact_check.schema.json",
+  "title": "Fact Check（指摘の事実確認の記録 FCK-*）",
+  "description": "指摘1件を、仕分けの前に fact-checker が現物で確かめた記録。ledger.py run-fact-check だけが書く（書き換えない。指紋が変われば、新しい記録を足す）。指紋（fingerprint）は、指摘の中身と、指摘が引く記述（設計・計画・テストコード）の今の中身から作る。今の指紋と同じ記録が、その指摘の有効な事実確認。判定の語彙は fact_check_report.schema.json と同じ。",
+  "type": "object",
+  "required": ["id", "finding_id", "feature_id", "fingerprint", "counterexample_holds", "evidence", "side_facts", "alternative_views", "checked_at", "attempts"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^FCK-[0-9]{3,}$" },
+    "finding_id": { "type": "string", "pattern": "^RVF-[0-9]{3,}$" },
+    "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$" },
+    "fingerprint": { "type": "string", "minLength": 1 },
+    "counterexample_holds": { "type": "string", "enum": ["holds", "does_not_hold", "cannot_tell"] },
+    "evidence": { "type": "string", "minLength": 1 },
+    "side_facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fact", "evidence"],
+        "properties": { "fact": { "type": "string", "minLength": 1 }, "evidence": { "type": "string", "minLength": 1 } },
+        "additionalProperties": false
+      }
+    },
+    "alternative_views": { "type": "string", "minLength": 1 },
+    "checked_at": { "type": "string", "minLength": 1 },
+    "attempts": { "type": "integer", "minimum": 1, "description": "起動した回数（報告の書式が合わず、1回やり直したときは2）" },
+    "execution": { "type": "string", "description": "実行記録の置き場所（runs/reports/）" }
+  }
+}

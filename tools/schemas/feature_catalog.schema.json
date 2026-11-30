@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature_catalog.schema.json",
+  "title": "Feature Catalog",
+  "description": "コーディング工程で実装する機能（FUNC-*）の一覧。設計要素（文書フレームワークの「設計要素のID」のうち、案件が画面・外部I_F一覧の冒頭で選んだ種類と共通部分のMOD）ごとに実装を担うFeatureを1つに決め、推奨の着手順とその理由を持つ。人が承認した固定の部分だけを持ち、進捗（状態）は持たない（進捗の正本はFeature・Task・Test Case）。ledger.py import-catalogが検証して ledger/catalog.yaml に保存する。",
+  "type": "object",
+  "required": [
+    "design_elements",
+    "features"
+  ],
+  "properties": {
+    "catalog_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "ledger.py import-catalogが取り込みのたびに上げる"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "一覧を承認した人（役割。STK-*等）。ledger.py import-catalogが書く"
+    },
+    "approved_at": {
+      "type": "string"
+    },
+    "subject_revision": {
+      "type": "string",
+      "description": "承認した時点のgit commit"
+    },
+    "design_elements": {
+      "type": "array",
+      "description": "詳細設計書のトレーサビリティ表にある設計要素の全件（今回の実装対象外も含める）。IDの種類は文書フレームワークのID体系に従い、ここでは固定しない（implements・usesはこの一覧にあるIDだけを参照できる）",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "scope"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "in_scope",
+              "deferred"
+            ],
+            "description": "in_scope：この工程で実装する。deferred：今回の実装対象外（どのFeatureも実装・利用しない）。一部だけ対象外の要素はin_scopeとし、対象外の部分をnoteに書く"
+          },
+          "deferred_reason": {
+            "type": "string",
+            "description": "scopeがdeferredのときの根拠（DEC-*を含める）"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "properties": {
+            "scope": {
+              "const": "deferred"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "deferred_reason"
+          ]
+        },
+        "additionalProperties": false
+      }
+    },
+    "features": {
+      "type": "array",
+      "description": "システム機能一覧のFUNC-*の全件（今回の実装対象外も含める）",
+      "items": {
+        "type": "object",
+        "required": [
+          "feature_id",
+          "title",
+          "scope",
+          "implements",
+          "uses"
+        ],
+        "properties": {
+          "feature_id": {
+            "type": "string",
+            "pattern": "^FUNC-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "in_scope",
+              "deferred"
+            ]
+          },
+          "deferred_reason": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "推奨の着手順。in_scopeのFeatureで一意。依存先（usesの担当Feature）より後でなければならない"
+          },
+          "order_reason": {
+            "type": "string",
+            "description": "なぜこの位置か（全層を最初に1本通す、データを作る側が先、不確実なものを早く、等）を1行で"
+          },
+          "source_requirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^REQ-[0-9]{3}$"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^AC-[0-9]{3}$"
+            }
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "implements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+            },
+            "description": "このFeatureが実装を担う設計要素。in_scopeの設計要素は、ちょうど1つのFeatureのimplementsに入る"
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+            },
+            "description": "他のFeatureが実装する設計要素のうち、このFeatureが使うもの。担当Featureへの依存（着手前に完了しているべきもの）として扱う"
+          },
+          "extends": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+            },
+            "description": "他のFeatureが土台を作る設計要素に、このFeatureが後から足すもの（例：他のFeatureが作る画面に、このFeatureの操作を足す）。依存（着手順）には使わない。足す作業はこのFeatureの計画のdesign_elementsで記録し、済むまでboardは完了に数えない"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "in_scope"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "order",
+                "order_reason",
+                "source_requirements"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "deferred"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "deferred_reason"
+              ]
+            }
+          }
+        ],
+        "additionalProperties": false
+      }
+    },
+    "upstream_notes": {
+      "type": "array",
+      "description": "上流（画面・外部I_F一覧の対応FUNC欄）が挙げるが、機能一覧のそのFeatureが設計要素を持たない理由。import-catalogの「上流との不一致」の警告を、理由つきで消す（理由が無いものは警告に残る）",
+      "items": {
+        "type": "object",
+        "required": [
+          "feature_id",
+          "element_id",
+          "reason"
+        ],
+        "properties": {
+          "feature_id": {
+            "type": "string",
+            "pattern": "^FUNC-[0-9]{3}$"
+          },
+          "element_id": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,5}-[0-9]{3}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

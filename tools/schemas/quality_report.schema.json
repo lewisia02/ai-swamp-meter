@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quality_report.schema.json",
+  "title": "実装後の品質チェックの報告",
+  "description": "implementation-quality-reviewerが、実装の終わったFeatureのテストの意味的な品質と、重複・類似処理（同じ処理が複数の場所に無いこと）を見た結果。ledger.py run-quality-checkが応答から取り出して検査し、import-qualityが台帳（review_findings）に登録する。指摘の種類と重大度は固定の語彙で、エージェントの定義（.claude/agents/implementation-quality-reviewer.md）にも同じ語彙を書く。",
+  "type": "object",
+  "required": ["feature_id", "findings"],
+  "properties": {
+    "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$" },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "判断に迷った点などの自由記述。確かめられなかった範囲はここではなく、kind=unverifiedの指摘にする"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "location": {
+      "type": "object",
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "spec_ref": {
+      "type": "object",
+      "required": ["ref", "quote"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1, "description": "設計の記述・Test Caseの所在（ID、または文書のパスと見出し）" },
+        "quote": { "type": "string", "minLength": 1, "description": "その記述の引用" }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["kind", "severity", "summary"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["duplicate_logic", "duplicate_text", "inconsistent_basis", "test_intent_mismatch",
+                   "test_couples_to_internals", "test_nondeterministic", "case_code_mismatch",
+                   "expected_from_product", "unverified"],
+          "description": "duplicate_logic=書き方は違うが同じことをしている処理、duplicate_text=字面の重複のうち寄せるべきもの、inconsistent_basis=同じ概念をテスト・処理ごとに違う基準で扱っている、test_intent_mismatch=テストの名前・意図と断言が合わない、test_couples_to_internals=振る舞いではなく実装の内部を確かめている、test_nondeterministic=時刻や実行順で結果が変わる、case_code_mismatch=承認したTest Caseとテストコードの食い違い、expected_from_product=期待値を設計からではなく製品コードの値から取っている、unverified=確かめられなかった範囲"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "major", "minor"],
+          "description": "critical=使うとデータ・安全・業務が壊れる、major=設計と食い違う、または食い違いをテストが見逃す（写しどうし・写しと設計が既に食い違っている重複を含む）、minor=設計とは食い違わない品質・保守性の不備（食い違う『おそれ』にとどまる重複を含む）"
+        },
+        "summary": { "type": "string", "minLength": 1 },
+        "locations": { "type": "array", "items": { "$ref": "#/$defs/location" } },
+        "canonical": { "type": "string", "minLength": 1, "description": "重複を寄せる先（正本にすべき場所）。意図的な重複と判断した場合はその理由" },
+        "spec_refs": { "type": "array", "items": { "$ref": "#/$defs/spec_ref" } },
+        "related_test_cases": { "type": "array", "items": { "type": "string", "pattern": "^(UT|IT|ST)-[0-9]{3,}$" } },
+        "related_task_id": { "type": "string", "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$" },
+        "suggested_fix": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "enum": ["duplicate_logic", "duplicate_text", "inconsistent_basis"] } } },
+          "then": { "required": ["locations", "canonical"], "properties": { "locations": { "minItems": 2 } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "case_code_mismatch" } } },
+          "then": {
+            "required": ["locations", "related_test_cases", "spec_refs"],
+            "properties": { "locations": { "minItems": 1 }, "related_test_cases": { "minItems": 1 }, "spec_refs": { "minItems": 1 } }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["test_intent_mismatch", "test_couples_to_internals", "test_nondeterministic", "expected_from_product"] } } },
+          "then": { "required": ["locations"], "properties": { "locations": { "minItems": 1 } } }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "task.schema.json",
+  "title": "Dev Task / Test Task",
+  "description": "Agentへ委譲でき、独立して完了判定できる作業単位。過剰分割は禁止：ファイル作成のみ・import追加のみ等はTaskにせずChecklistで表現する。",
+  "type": "object",
+  "required": [
+    "id",
+    "feature_id",
+    "title",
+    "objective",
+    "status",
+    "execution_mode",
+    "checklist"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$",
+      "description": "Dev TaskはDEV-*、Test TaskはTST-*"
+    },
+    "feature_id": {
+      "type": "string",
+      "pattern": "^(FUNC|INT)-[0-9]{3}$"
+    },
+    "functional_units": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^FU-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+      },
+      "description": "対応するFunctional Unit。1対1である必要はない"
+    },
+    "title": {
+      "type": "string"
+    },
+    "objective": {
+      "type": "string",
+      "description": "目的と完了条件が一文で説明できること"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "blocked",
+        "ready",
+        "running",
+        "verification",
+        "failed",
+        "completed",
+        "cancelled"
+      ],
+      "description": "状態変更はledger.pyのみが行い、Agentは完了報告によって次状態を要求するに留める。正本はtools/ledger_rules.yamlのtask_states"
+    },
+    "execution_mode": {
+      "type": "string",
+      "enum": [
+        "headless",
+        "subagent"
+      ],
+      "description": "headless（`claude -p`）を既定とする"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+      }
+    },
+    "allowed_scope": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "このTaskが変更してよいファイル・パス（glob可）。enforce_scope.pyが範囲外の書込みを拒否する"
+    },
+    "protected_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "変更禁止のパス（保護テスト等）。enforce_scope.pyが拒否する"
+    },
+    "forbidden_changes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "パスでは表現しにくい禁止事項（例：公開API仕様の変更）"
+    },
+    "checklist": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "required",
+          "verified_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?-C[0-9]{2}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "verified_by": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "次の3種類のいずれか。Test Case ID（例：UT-XXX。validateがテスト結果と照合する）／\"review\"（Workerが完了報告にEvidenceを添えて示し、validateがEvidenceの有無で判定する）／\"gate\"（Workerには満たせない、メインセッション・人の確認。code-review・security-review等。validateは判定せず、ledger.py record-gateで登録したEvidenceを待つ）。未確定は空配列を許容し、test-plannerの照合結果で埋める"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "completion_checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "type_check",
+          "unit_test",
+          "lint",
+          "integration_test",
+          "security_scan",
+          "test_collection"
+        ]
+      },
+      "description": "コードパス・シンボルの存在は達成の証明にしない。自動検証の種類をここに列挙する。実行するコマンドは案件側の設定（project_scope.yamlのtest_runner.components.<component>.commands）に定義し、定義の無いcheckは不合格になる。test_collectionは、テストが収集できることだけを確認する（Test Taskでは、これとは別にvalidateがテストを実行して、テスト先行なら失敗、後付けなら成功を確認する）"
+    },
+    "component": {
+      "type": "string",
+      "description": "このTaskの検証（completion_checks・テストの実行）に使う、案件側の設定（project_scope.yamlのtest_runner.components）の名前。省略時はdefault_component"
+    },
+    "test_mode": {
+      "type": "string",
+      "enum": [
+        "test_first",
+        "retrofit"
+      ],
+      "description": "Test Task（TST-*）の進め方。test_first（既定）：実装より先にテストを書き、実装前に失敗することをvalidateが確認する。retrofit：既存の実装に後からテストを書き、通ることを確認する（失敗確認はできない）"
+    },
+    "cancelled": {
+      "type": "object",
+      "description": "中止（status: cancelled）の記録（ledger.py cancelが書く）",
+      "required": [
+        "decided_by",
+        "decided_at",
+        "reason"
+      ],
+      "properties": {
+        "decided_by": {
+          "type": "string"
+        },
+        "decided_at": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "interface_contract": {
+      "type": "array",
+      "minItems": 1,
+      "description": "接点の契約。テストと実装が出会う点（置き場所・公開する関数・APIの呼び方・画面の要素の目印・表示の文言）を、計画の時点で書く。Dev Taskだけが持つ（Test Taskは、depends_onで対になるDev Taskの契約を使う）。書かないときは項目ごと省く（空の配列は不可）。`integration_kind: contract`（結合テストの種類）・テストコードの「契約コメント」（モックの出典）とは別のもの",
+      "items": {
+        "type": "object",
+        "required": ["kind", "basis"],
+        "properties": {
+          "kind": {
+            "enum": ["module", "function", "api_call", "ui_marker", "message"],
+            "description": "module＝モジュール・ファイルの置き場所／function＝公開する関数・コンポーネントの名前と引数・戻り値／api_call＝呼び出すAPIと本文の項目／ui_marker＝画面の要素の目印（data-testid）と、それが指す要素／message＝テストが確かめる表示の文言（設計にある文言の写し）"
+          },
+          "basis": { "$ref": "#/$defs/basis" },
+          "path": { "type": "string", "minLength": 1, "description": "module・function・ui_marker：ファイルの置き場所（ワークスペース直下からの相対パス、/区切り）。api_call：APIのパス（URL）" },
+          "name": { "type": "string", "minLength": 1, "description": "function：公開する関数・コンポーネントの名前" },
+          "signature": { "type": "string", "minLength": 1, "description": "function：引数と戻り値" },
+          "method": { "type": "string", "minLength": 1, "description": "api_call：HTTPメソッド" },
+          "fields": { "type": "array", "items": { "type": "string" }, "description": "api_call：本文・応答の項目名" },
+          "marker": { "type": "string", "minLength": 1, "description": "ui_marker：画面の要素の目印（data-testidの値）" },
+          "target": { "type": "string", "minLength": 1, "description": "ui_marker：目印が指す要素" },
+          "text": { "type": "string", "minLength": 1, "description": "message：テストが確かめる表示の文言" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "module" } }, "required": ["kind"] },
+            "then": { "required": ["path"], "propertyNames": { "enum": ["kind", "basis", "path"] } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "function" } }, "required": ["kind"] },
+            "then": { "required": ["path", "name", "signature"], "propertyNames": { "enum": ["kind", "basis", "path", "name", "signature"] } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "api_call" } }, "required": ["kind"] },
+            "then": { "required": ["method", "path", "fields"], "propertyNames": { "enum": ["kind", "basis", "method", "path", "fields"] } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "ui_marker" } }, "required": ["kind"] },
+            "then": { "required": ["marker", "path", "target"], "propertyNames": { "enum": ["kind", "basis", "marker", "path", "target"] } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "message" } }, "required": ["kind"] },
+            "then": { "required": ["text"], "propertyNames": { "enum": ["kind", "basis", "text"] } }
+          }
+        ],
+        "additionalProperties": false
+      }
+    },
+    "test_side_check": {
+      "type": "object",
+      "description": "対のテストファイルの静的検査（lint・型。Dev Taskのvalidateの、実装の検査とは別の判定）の最後の結果（ledger.py validateが書く）。ngのときは、Taskをfailedにせず、verificationのまま「テスト側の直し待ち」で止める（テストの不備は、Workerには直せないため）",
+      "required": ["status", "detail", "checked_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "ng", "skipped"] },
+        "detail": { "type": "array", "items": { "type": "string" } },
+        "checked_at": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "contract_check": {
+      "type": "object",
+      "description": "契約の照合（Test Taskのvalidateの4段め）の最後の結果（ledger.py validateが書く）。skippedは、確認できなかった範囲（契約が無い・案件の設定のtest_referencesが無い）を残すもの",
+      "required": ["status", "detail", "checked_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "ng", "skipped"] },
+        "detail": { "type": "array", "items": { "type": "string" } },
+        "checked_at": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "test_code_review": {
+      "type": "object",
+      "description": "テストコードの敵対レビュー（段5a）を最後に取り込んだ記録（ledger.py import-test-code-reviewが書く）。reviewed_revisionは、取り込んだ時点のTaskの枝（feature/<Task ID>）の先頭。cycleが、同じ版のテストコードを二度レビューしないために使う。枝の先頭が分からない（gitの作業ツリーでない・枝が無い）ときはnullで、レビュー済みと見なさない",
+      "required": ["reviewed_revision", "reviewed_at", "findings"],
+      "properties": {
+        "reviewed_revision": { "type": ["string", "null"] },
+        "reviewed_at": { "type": "string" },
+        "findings": { "type": "integer", "minimum": 0, "description": "取り込んだ指摘の数" }
+      },
+      "additionalProperties": false
+    },
+    "reopen_history": {
+      "type": "array",
+      "description": "完了済みのTest Taskを、テストコードだけの不備の直しのために開き直した記録（ledger.py reopen-test-taskが書く。計画の取り直しではないため、計画の版は上がらない）",
+      "items": {
+        "type": "object",
+        "required": ["reason_refs", "reopened_at"],
+        "properties": {
+          "reason_refs": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "直す理由になった単体のTest Case（UT-*）" },
+          "reopened_at": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fixes_feature": {
+      "type": "string",
+      "pattern": "^FUNC-[0-9]{3}$",
+      "description": "結合テスト計画（INT-*）の中の修正Task（DEV-INT-*）が、どのFeatureの不具合を直すか。そのFeatureの提出物・boardに「結合テストで見つかった修正」として出す"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "basis": {
+      "type": "string",
+      "minLength": 1,
+      "description": "契約の出どころ。設計にあるものは、文書と節（例：「<文書名> <設計要素のID>」）。設計に無く、計画が決めたもの（画面の目印など）は plan_decision（承認の場で人が見る）"
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pattern.schema.json",
+  "title": "Pattern（修正・指摘の型の、この案件での記録）",
+  "description": "ledger/patterns/<型のID>.yaml の形。ledger.py record-pattern が発生を足す。型の名前と説明は一覧（fix_patterns.schema.json）にあり、ここには持たない（案件の台帳にだけある local- の型は、local に持つ）。洗い出し・恒久策・反応・上書きの欄は、記録されるまで現れない。",
+  "type": "object",
+  "required": ["id", "occurrences"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "local": {
+      "type": "object",
+      "required": ["title", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+    "occurrences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["occurrence", "feature_id", "kind", "note", "recorded_at"],
+        "additionalProperties": false,
+        "properties": {
+          "occurrence": { "type": "string", "pattern": "^(?:(?:DEC|TBD|RVF|UT|IT|ST)-[0-9]{3,}|(?:DEV|TST)-(?:INT-)?[0-9]{3}(?:-[0-9]{2})?)$", "description": "発生の ID（決定・未決事項・指摘・Test Case・Task）" },
+          "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$", "description": "発生した Feature（Test Case のときは、壊れた Test Case の持ち主でなく、起きたときに作業していた Feature）" },
+          "kind": { "type": "string", "enum": ["fix", "finding", "design_gap"], "description": "fix：直した。finding：レビューの指摘。design_gap：設計が決めていない" },
+          "note": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "recorded_at": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "sweeps": {
+      "type": "array",
+      "description": "同種の洗い出しの記録（ledger.py record-sweep が足す。やり直したときは足し、読むときは新しい方を使う）",
+      "items": {
+        "type": "object",
+        "required": ["occurrence", "feature_id", "method", "candidates", "recorded_at"],
+        "additionalProperties": false,
+        "properties": {
+          "occurrence": { "type": "string", "minLength": 1, "description": "洗い出しのきっかけの発生" },
+          "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$" },
+          "method": { "type": "string", "minLength": 1, "description": "同じ形かどうかの確かめ方（文字列の有無で判定しない）" },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["location", "outcome", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "location": { "type": "string", "minLength": 1 },
+                "outcome": { "type": "string", "enum": ["included", "left", "not_applicable"], "description": "included：今回の修正に含める。left：直さない（提出物に出す）。not_applicable：同じ形ではなかった" },
+                "reason": { "type": "string", "minLength": 1, "description": "この候補で何を確かめて、なぜこの結果か" }
+              }
+            }
+          },
+          "recorded_at": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "permanent_fixes": {
+      "type": "array",
+      "description": "機械の恒久策の記録",
+      "items": {
+        "type": "object",
+        "required": ["kind", "location", "summary", "recorded_at"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "$ref": "#/$defs/permanent_fix_kind" },
+          "location": { "type": "string", "minLength": 1, "description": "置き場所（実在を確かめる）" },
+          "summary": { "type": "string", "minLength": 1 },
+          "recorded_at": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "reactions": {
+      "type": "array",
+      "description": "恒久策が過去の発生に反応することを確かめた記録",
+      "items": {
+        "type": "object",
+        "required": ["occurrence", "command", "result", "recorded_at"],
+        "additionalProperties": false,
+        "properties": {
+          "occurrence": { "type": "string", "minLength": 1 },
+          "command": { "type": "string", "minLength": 1 },
+          "result": { "type": "string", "enum": ["reacted", "did_not_react"] },
+          "recorded_at": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "description": "恒久策を AI が作れないときの、人の上書きの記録",
+      "items": {
+        "type": "object",
+        "required": ["feature_id", "by", "reason", "recorded_at"],
+        "additionalProperties": false,
+        "properties": {
+          "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$" },
+          "by": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 },
+          "recorded_at": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "if": { "properties": { "id": { "pattern": "^local-" } } },
+  "then": { "required": ["local"] },
+  "else": { "not": { "required": ["local"] } },
+  "$defs": {
+    "permanent_fix_kind": {
+      "type": "string",
+      "enum": ["check", "shared_code", "planner_fact"],
+      "description": "check：検査（ledger.py の検査・Hook・アーキテクチャのテスト・lint の規則）。shared_code：共通化（直す場所を1か所にする）。planner_fact：計画役への事実の受け渡し（機械が集めて依頼文に入れる）"
+    }
+  }
+}

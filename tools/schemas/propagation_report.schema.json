@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Propagation report（決定の波及の書き手の報告）",
+  "description": "decision-propagator が、承認された決定1件を既存の文書に反映する修正案として返したもの。応答の ```yaml の中に JSON で書く（行頭の空白を含む文字列を、1つの文字列としてそのまま渡すため）。ledger.py propagate-run が取り出して検査し、propagate-apply が、検査を通ったときだけ文書に当てる。edits は、決定の本文から導ける反映だけ。導けない判断（桁数・名前・値）は open_questions に返す。",
+  "type": "object",
+  "required": ["decision_id", "edits", "not_changed", "open_questions"],
+  "additionalProperties": false,
+  "properties": {
+    "decision_id": {"type": "string", "pattern": "^DEC-[0-9]{3,}$", "description": "反映する決定のID（依頼文の値をそのまま写す）"},
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "old_string", "new_string", "reason", "derivable"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string", "minLength": 1, "description": "ワークスペース直下からの相対パス"},
+          "old_string": {"type": "string", "minLength": 1, "description": "その文書に1回だけ現れる文字列（行頭のインデントを含めて原文のとおり）。ほかの edits と重ならない"},
+          "new_string": {"type": "string"},
+          "reason": {"type": "string", "minLength": 1, "description": "一文で。根拠（決定の本文のどこか）を書く"},
+          "derivable": {"type": "boolean", "description": "この編集の内容が、決定の本文と既存の文書から導けるか（導けず、書き手が判断を加えたなら false。人が承認の場で確かめる）"}
+        }
+      }
+    },
+    "not_changed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question", "derivable"],
+        "additionalProperties": false,
+        "properties": {
+          "question": {"type": "string", "minLength": 1},
+          "derivable": {"type": "boolean", "description": "決定の本文から導けるのに確かめたい問いなら true、導けない判断を人に返す問いなら false"}
+        }
+      }
+    }
+  }
+}

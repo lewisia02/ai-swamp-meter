@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "execution.schema.json",
+  "title": "Execution Attempt",
+  "description": "TaskとExecution Attemptを分離する。Taskは達成すべき仕事、Execution Attemptはその一回の試行。再試行時も過去のAttemptを上書きしない。",
+  "type": "object",
+  "required": ["execution_id", "task_id", "attempt", "plan_version", "status", "started_at"],
+  "properties": {
+    "execution_id": {
+      "type": "string",
+      "pattern": "^EXEC-(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?-[0-9]{2}$",
+      "description": "Task ID＋Attempt番号（例：EXEC-DEV-XXX-01-02）"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?$"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "base_revision": {
+      "type": "string",
+      "description": "実行開始時点のgit commit（短縮SHA可）"
+    },
+    "base_branch": {
+      "type": ["string", "null"],
+      "description": "実行を始めたブランチ（主ブランチ）。validateが、Taskのブランチとの分岐点を差分検査の基準にする"
+    },
+    "plan_version": {
+      "type": "integer",
+      "description": "実行時点のFeature Plan版。現在のTask版・Plan版と一致しない結果は採用しない"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["running", "succeeded", "failed", "cancelled", "superseded"]
+    },
+    "execution_mode": {
+      "type": "string",
+      "enum": ["headless", "subagent"]
+    },
+    "agent_type": {
+      "type": "string",
+      "description": "実測で確認したagent_type。dev-worker／testerなど"
+    },
+    "usage": {
+      "type": "object",
+      "description": "claude -p --output-format json の usage をそのまま保持する",
+      "additionalProperties": true
+    },
+    "model_usage": {
+      "type": ["object", "null"],
+      "description": "claude -p --output-format json の modelUsage（モデル名ごとのトークン数・costUSD）をそのまま保持する",
+      "additionalProperties": true
+    },
+    "total_cost_usd": {
+      "type": "number"
+    },
+    "num_turns": {
+      "type": "integer",
+      "description": "claude -pの出力のnum_turns。記録のみ。--max-turnsの判定に使われる数え方（モデルの応答の回数）とは一致しないことがある（2回の応答で完了した実行が4と報告された）"
+    },
+    "terminal_reason": {
+      "type": "string",
+      "description": "claude -pの出力のterminal_reason（例：max_turns、api_error）。正常終了では入らないことがある"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "supersedes": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^EXEC-(DEV|TST)-(INT-)?[0-9]{3}(-[0-9]{2})?-[0-9]{2}$" },
+      "description": "遅れて返った古いAttemptの結果を無効化する対象"
+    },
+    "blind_audit": {
+      "type": "object",
+      "description": "テストを見ないWorker（版3のFeatureのDev Task）の実行の会話記録の監査の結果（ledger.py validateが書く）。violation＝テストの実行・履歴からの読み出し・禁止パスの読み取りの形跡がある（validateは不合格）。accepted_unaudited＝会話記録が見つからなかったが、人が認めて進めた（byに記録）",
+      "required": ["status", "audited_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "violation", "accepted_unaudited"] },
+        "findings": { "type": "array", "items": { "type": "string" } },
+        "audited_at": { "type": "string" },
+        "by": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "excluded_from_attempts": {
+      "type": "boolean",
+      "description": "試行（max_attempts）に数えない実行。テストコードの敵対レビューのゲートが不合格になったときの、直前の実行に、ledger.py record-gateが付ける（Workerに原因が無い再実行で、試行を使い切らないため。周回の上限は別に数える）。runが途中で止まったとき（Ctrl+C・ledger.pyの例外ではrun自身が、強制終了・端末の終了ではrecoverが）も付ける"
+    },
+    "excluded_reason": {
+      "type": "string",
+      "description": "試行に数えない理由（失敗の仕分けが実装のずれ以外だったとき、record-failureが書く。runの中断では、run・recoverが中断の種類を書く）"
+    },
+    "executor": {
+      "type": "string",
+      "description": "この実行を行った人の名前（環境変数 TELEMETRY_USER_NAME、無ければ git config user.name。runが実行の記録を作るときに書く）。開発の記録の送信で、誰の実行かを分けるのに使う。古い記録には無い（書き足さない）"
+    },
+    "runner_pid": {
+      "type": "integer",
+      "description": "runを実行したledger.pyのプロセスのpid。途中で止まったかを、claude（worker_pid）と合わせて見分ける（実行中の目印はgitの設定に置き、こちらは記録として残す）"
+    },
+    "worker_pid": {
+      "type": "integer",
+      "description": "runが起動したclaude -pのプロセスのpid（起動できたときだけ）"
+    },
+    "transcript_ref": {
+      "type": "string",
+      "description": "headless実行のtranscript、またはsubagent実行時の<session>/subagents/agent-<id>.jsonlへの参照"
+    },
+    "brief": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "description": "run --brief で渡したファイル（リポジトリの中ならリポジトリの直下からの相対）"},
+        "sha256": {"type": "string", "description": "渡した時点の中身の指紋（後でファイルが変わっても、どの版を渡したか分かる）"}
+      },
+      "additionalProperties": false,
+      "description": "依頼文の末尾に足した、メインセッションの補足（画面の下見など）"
+    }
+  },
+  "additionalProperties": false
+}

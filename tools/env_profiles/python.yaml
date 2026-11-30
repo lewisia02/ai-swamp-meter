@@ -1,0 +1,12 @@
+# 言語プロファイル：Python（pytest・ruff・mypy）。ledger.py init-scope が、定義書 1.7 の言語が「Python」のコンポーネントの
+# project_scope.yaml の test_runner.components.<名前>.commands の雛形に写す。値は、この仕組みを使った案件で実測したもの。
+# 足す・変える手順：tools/env_profiles/README.md
+language: Python
+commands:
+  lint: [ruff, check, .]
+  type_check: [python, -m, mypy, .]
+  unit_test: [python, -m, pytest, tests/, --ignore=tests/integration, --continue-on-collection-errors, "--junitxml={junit}"]
+  integration_test: [python, -m, pytest, tests/integration/, --continue-on-collection-errors, "--junitxml={junit}"]
+  test_collection: [python, -m, pytest, --collect-only, -q, tests/, --ignore=tests/integration]
+# test_collection が「テストが0件」で返す終了コード（pytest の「no tests collected」）。テストを書く前でも、収集が動けば合格に数える
+no_tests_exit_code: 5

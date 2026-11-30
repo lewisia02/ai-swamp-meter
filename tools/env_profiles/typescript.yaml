@@ -1,0 +1,10 @@
+# 言語プロファイル：TypeScript（vitest・eslint・tsc）。ledger.py init-scope が、定義書 1.7 の言語が「TypeScript」のコンポーネントの
+# project_scope.yaml の test_runner.components.<名前>.commands の雛形に写す。値は、この仕組みを使った案件で実測したもの。
+# 結合テスト（画面を通すものなど）のランナーは案件ごとに違うため、integration_test は置かない（手で書く）。
+# 足す・変える手順：tools/env_profiles/README.md
+language: TypeScript
+commands:
+  lint: [npx, eslint, --max-warnings, "0", .]
+  type_check: [npx, tsc, --noEmit]
+  unit_test: [npx, vitest, run, --reporter=junit, "--outputFile={junit}"]
+  test_collection: [npx, vitest, list]

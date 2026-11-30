@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "code_facts_report.schema.json",
+  "title": "Code Facts Report（既存のコードの事実の報告）",
+  "description": "run-plan が、計画の前に fact-checker に調べさせた既存のコードの事実。計画役の依頼文へは、ledger.py が決めた項目だけを書き出す（evidence は渡さない）。",
+  "type": "object",
+  "required": ["feature_id", "facts"],
+  "additionalProperties": false,
+  "properties": {
+    "feature_id": { "type": "string", "pattern": "^FUNC-[0-9]{3}$" },
+    "facts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/fact" }
+    }
+  },
+  "$defs": {
+    "design_element_id": { "type": "string", "pattern": "^[A-Z]{2,5}-[0-9]{3}$" },
+    "evidence": {
+      "type": "object",
+      "required": ["file", "line", "quote"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "根拠のファイル（リポジトリ直下からのパス）" },
+        "line": { "type": "integer", "minimum": 1 },
+        "quote": { "type": "string", "minLength": 1, "description": "その行の引用。ledger.py が引用元に実在することを確かめる。計画役には渡さない" }
+      }
+    },
+    "caller": {
+      "type": "object",
+      "required": ["path", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "design_element": { "$ref": "#/$defs/design_element_id" }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "required": ["target", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "target": { "type": "string", "minLength": 1, "maxLength": 200, "description": "調べた対象（設計要素の ID か名前）" },
+        "kind": { "type": "string", "enum": ["definition", "caller", "capability", "absent"] },
+        "path": { "type": "string", "minLength": 1, "description": "定義しているファイル（製品コードの下）" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200, "description": "公開の名前" },
+        "signature": { "type": "string", "maxLength": 300, "description": "引数と戻り値（同期か非同期かを含む）。関数の本文は書かない" },
+        "design_element": { "$ref": "#/$defs/design_element_id" },
+        "callers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/caller" } },
+        "question": { "type": "string", "minLength": 1, "maxLength": 300, "description": "capability：確かめたこと（既存の部品で<書式>を実現できるか）" },
+        "answer": { "type": "string", "enum": ["can", "cannot", "unknown"] },
+        "searched": { "type": "string", "minLength": 1, "maxLength": 300, "description": "absent：探した語と場所" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "definition" } } }, "then": { "required": ["path", "name", "evidence"] } },
+        { "if": { "properties": { "kind": { "const": "caller" } } }, "then": { "required": ["path", "name", "callers", "evidence"] } },
+        { "if": { "properties": { "kind": { "const": "capability" } } }, "then": { "required": ["question", "answer", "evidence"] } },
+        { "if": { "properties": { "kind": { "const": "absent" } } }, "then": { "required": ["searched"] } }
+      ]
+    }
+  }
+}

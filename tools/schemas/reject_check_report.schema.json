@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reject_check_report.schema.json",
+  "title": "「採らない」にした指摘の確認の報告",
+  "description": "計画の敵対検証の指摘のうち、メインセッションが採らない（reject）とした致命的・重要のものを、別のエージェント（investigator）が、理由に書かれた手順と証拠どおりに指摘が事実と違うかを確かめた結果。ledger.py verify-rejectsが取り出して検査し、指摘に反映する。",
+  "type": "object",
+  "required": ["feature_id", "results"],
+  "properties": {
+    "feature_id": { "type": "string", "pattern": "^(FUNC|INT)-[0-9]{3}$" },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["finding_id", "verdict", "evidence"],
+        "properties": {
+          "finding_id": { "type": "string", "pattern": "^RVF-[0-9]{3,}$" },
+          "verdict": {
+            "type": "string",
+            "enum": ["finding_is_wrong", "finding_is_correct", "cannot_tell"],
+            "description": "finding_is_wrong=理由の手順と証拠どおり、指摘は事実と違う（採らないを認める）、finding_is_correct=指摘は正しい（採らないを取り消す）、cannot_tell=判断できない（採らないを取り消し、仕分けをやり直す）"
+          },
+          "evidence": { "type": "string", "minLength": 1, "description": "判定の根拠（文書・台帳の該当箇所の引用）" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
