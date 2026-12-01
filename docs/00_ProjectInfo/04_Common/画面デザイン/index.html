@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI沼診断 — あなたは沼の、どの生き物?</title>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<style>
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(24px, 5vw, 64px); align-items: center; padding: clamp(18px, 4.5vw, 50px) 0 26px; }
+  .hero h1 { font-size: clamp(2.6rem, 8vw, 4.6rem); margin: 0 0 14px; letter-spacing: .14em; line-height: 1.15; }
+  .hero h1 .numa { color: var(--moss); }
+  .hero .tag { font-family: var(--serif); font-size: clamp(1.1rem, 2.4vw, 1.4rem); font-weight: 600; margin-bottom: 12px; line-height: 1.6; }
+  .hero .desc { color: var(--ink-2); max-width: 34em; }
+  .start-row { display: flex; gap: 14px 18px; flex-wrap: wrap; align-items: center; margin: 22px 0 8px; }
+  .meta-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .86rem; color: var(--ink-3); margin: 0; }
+  .meta-line span::before { content: "・"; }
+  .meta-line span:first-child::before { content: ""; }
+  /* 2回目以降 */
+  .again-box { margin-top: 20px; padding: 14px 16px; display: grid; gap: 6px; max-width: 470px; }
+  .again-box .h { font-family: var(--serif); font-weight: 700; }
+  .again-box .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .again-box .note { margin: 0; }
+  .visit-tg { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .82rem; color: var(--ink-3); margin-top: 14px; }
+
+  .table { position: relative; aspect-ratio: 1 / .95; }
+  .table .print { position: absolute; width: 56%; transition: transform .5s ease; }
+  .table .p1 { left: 0; top: 4%; transform: rotate(-6deg); z-index: 1; }
+  .table .p2 { right: 0; top: 0; transform: rotate(4deg); z-index: 2; }
+  .table .p3 { left: 22%; bottom: 0; transform: rotate(-1deg); z-index: 3; }
+  .table:hover .p1 { transform: rotate(-9deg) translate(-8px, -4px); }
+  .table:hover .p2 { transform: rotate(7deg) translate(8px, -6px); }
+
+  /* 世界観 */
+  .world { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: start; }
+  .axes4 { display: grid; gap: 4px; }
+  .ax { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; padding: 10px 0; border-bottom: 1px dashed color-mix(in srgb, var(--ink-3) 50%, transparent); }
+  .ax .sw { grid-row: span 2; width: 12px; height: 40px; border-radius: 2px; filter: url(#kasure); }
+  .ax b { font-family: var(--serif); }
+  .ax span { font-size: .9rem; color: var(--ink-2); }
+  .soakline { margin-top: 14px; font-size: .93rem; color: var(--ink-2); }
+  .soakline b { color: var(--ink); font-family: var(--serif); }
+  .habitat { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .habitat figure { margin: 0; }
+  .habitat figcaption { margin-top: 8px; font-family: var(--serif); font-weight: 700; font-size: .98rem; }
+  .habitat figcaption small { display: block; font-family: var(--sans); font-weight: 400; color: var(--ink-3); font-size: .78rem; }
+
+  /* 変遷 */
+  .hen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: center; }
+  .hen-road { display: flex; align-items: center; }
+  .hen-road .print { width: 28%; flex: none; }
+  .hen-road .print:nth-child(1) { transform: rotate(-3deg); opacity: .85; }
+  .hen-road .print:nth-child(5) { transform: rotate(2deg); }
+  .hen-road .flow { flex: 1; height: 30px; background: var(--water); opacity: .55; -webkit-mask: var(--ryusui) repeat-x 0 50% / 120px 30px; mask: var(--ryusui) repeat-x 0 50% / 120px 30px; }
+
+  /* 仕組み */
+  .promise { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .promise > div { padding: 18px 22px; border-left: 1px dashed color-mix(in srgb, var(--ink-3) 60%, transparent); }
+  .promise > div:first-child { border-left: 0; }
+  .promise h3 { font-size: 1.05rem; margin: 6px 0 6px; }
+  .promise p { color: var(--ink-2); font-size: .92rem; margin: 0; }
+  .promise .kanji { font-family: var(--serif); font-size: 1.8rem; color: var(--moss); line-height: 1; }
+  .csp { font-family: var(--mono); font-size: .78rem; background: color-mix(in srgb, var(--paper-3) 55%, transparent); padding: 1px 6px; border-radius: 2px; word-break: break-all; }
+
+  /* 流れ */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .steps li { padding: 18px 20px 16px; }
+  .steps .n { font-family: var(--serif); font-size: .8rem; color: var(--ink-3); letter-spacing: .2em; }
+  .steps h3 { font-size: 1.05rem; margin: 2px 0 6px; }
+  .steps p { font-size: .92rem; color: var(--ink-2); margin: 0; }
+  .steps .t { display: inline-block; margin-top: 8px; font-size: .78rem; border: 1px solid var(--ink-3); border-radius: 999px; padding: 0 8px; color: var(--ink-2); }
+
+  /* 手元版 */
+  .local { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .local h3 { font-size: 1.08rem; margin: 0 0 6px; }
+  .local ol { margin: 0; padding-left: 1.3em; font-size: .93rem; }
+  .local ol li { margin-bottom: 6px; }
+  .cmp-tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .cmp-tbl th, .cmp-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 40%, transparent); vertical-align: top; }
+  .cmp-tbl th { font-weight: 400; color: var(--ink-3); font-size: .8rem; }
+  .cmd { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--line); color: var(--paper); border-radius: 3px; margin: 6px 0; }
+  .cmd code { flex: 1; overflow: auto; white-space: nowrap; }
+
+  .final { text-align: center; padding: 26px 0 10px; }
+  .final p { color: var(--ink-2); }
+
+  @media (max-width: 820px) {
+    .hero, .world, .hen, .local { grid-template-columns: 1fr; }
+    .table { max-width: 420px; width: 100%; margin: 6px auto 0; }
+    .promise, .steps { grid-template-columns: 1fr; }
+    .promise > div { border-left: 0; border-top: 1px dashed color-mix(in srgb, var(--ink-3) 60%, transparent); }
+    .promise > div:first-child { border-top: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="site-h">
+    <div class="wrap">
+      <a class="logo" href="index.html"><span class="seal" aria-hidden="true">沼</span>AI沼診断</a>
+      <span class="modetag only-web">公開版</span><span class="modetag only-local">手元版 /numa</span>
+      <nav class="site-nav" aria-label="サイト内">
+        <a href="index.html" aria-current="page">はじめに</a>
+        <a href="start.html">診断する</a>
+        <a href="result.html">結果(見本)</a>
+      </nav>
+      <a class="setbtn" href="settings.html">⚙ 設定</a>
+      <button class="themebtn" id="themeBtn" type="button">☀ 昼の和紙</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="h1">
+      <div>
+        <p class="kicker">Claude Code ユーザーのための タイプ診断</p>
+        <h1 id="h1">AI<span class="numa">沼</span>診断</h1>
+        <p class="tag">どれだけ使ったか、ではなく<br>どう付き合っているか。</p>
+        <p class="desc">Claude Code のログから、AI との付き合い方を4つのものさしで測り、沼とその水辺に棲む生き物にたとえて、一枚の刷り物にして返します。使い方がどう移り変わってきたかも、並べて見られます。</p>
+        <div class="start-row">
+          <a class="btn btn-main cta-start" href="start.html">診断をはじめる</a>
+        </div>
+        <p class="meta-line">
+          <span class="only-web">所要 約1〜2分</span><span class="only-web">インストール不要(ブラウザだけ)</span><span class="only-web">ログは外に出ません</span>
+          <span class="only-local">所要 約1分(③の確定を含めると +1〜2分)</span><span class="only-local">手元版で開いています</span>
+        </p>
+
+        <!-- 2回目以降の人(結果は押すまで出さない) -->
+        <div class="again-box ink-frame thin soft" id="againBox" hidden>
+          <span class="h">おかえりなさい</span>
+          <div class="row"><a class="btn sm" href="result.html">前回の診断を開く(15日前・11/12)</a></div>
+          <p class="note">30日以内にもう一度診断すると、記録が途切れずにつながります(あと15日)。<span class="only-web">記録はこのブラウザの中にあります。</span></p>
+        </div>
+        <div class="visit-tg" role="group" aria-label="見本の切り替え">
+          <span>見本:</span>
+          <button class="chipbtn" type="button" data-visit="first" aria-pressed="true">はじめて</button>
+          <button class="chipbtn" type="button" data-visit="again" aria-pressed="false">2回目以降</button>
+        </div>
+      </div>
+      <div class="table" aria-hidden="true">
+        <span class="print p1"><img src="img/DCEW-s.jpg" alt="" width="400" height="400"></span>
+        <span class="print p2"><img src="img/PRSW-s.jpg" alt="" width="400" height="400"></span>
+        <span class="print p3"><img src="img/DRSW-s.jpg" alt="" width="400" height="400"></span>
+      </div>
+    </section>
+
+    <div class="ryusui" aria-hidden="true"></div>
+
+    <section class="sec" aria-labelledby="h-world" style="margin-top:28px">
+      <h2 class="sec-h" id="h-world"><span class="no" aria-hidden="true">一</span>4つのものさしと、沼の生き物<small>どちらの極も長所です</small></h2>
+      <div class="world">
+        <div>
+          <div class="axes4">
+            <div class="ax"><span class="sw" style="background:var(--ax1)"></span><b>① 指示のしかた</b><span>おまかせ(D)↔ こだわり(P)</span></div>
+            <div class="ax"><span class="sw" style="background:var(--ax2)"></span><b>② 関わり方</b><span>放牧(R)↔ 伴走(C)</span></div>
+            <div class="ax"><span class="sw" style="background:var(--ax3)"></span><b>③ 使い道</b><span>相談(E)↔ 制作(S)</span></div>
+            <div class="ax"><span class="sw" style="background:var(--ax4)"></span><b>④ 広げ方</b><span>拡張派(W)↔ 標準派(B)</span></div>
+          </div>
+          <p class="soakline">4つの組み合わせで、あなたに似た生き物が決まります。量は軸にせず、「<b>足湯</b>/<b>肩まで</b>/<b>頭まで</b>」の浸かり具合として名前に添えるだけです。</p>
+        </div>
+        <div class="habitat" aria-label="棲む場所の例">
+          <figure><span class="print"><img src="img/PCEW-s.jpg" alt="カワウソのカード" width="400" height="400"></span><figcaption>水中・湿地の住人<small>道具や仲間を従える拡張派</small></figcaption></figure>
+          <figure><span class="print"><img src="img/PREB-s.jpg" alt="アオサギのカード" width="400" height="400"></span><figcaption>岸辺の住人<small>身ひとつで使いこなす標準派</small></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-hen">
+      <h2 class="sec-h" id="h-hen"><span class="no" aria-hidden="true">二</span>使い方の、移り変わり</h2>
+      <div class="hen ink-frame sheet">
+        <div class="hen-road" aria-hidden="true">
+          <span class="print"><img src="img/DCSB-s.jpg" alt="" width="400" height="400"></span>
+          <span class="flow"></span>
+          <span class="print"><img src="img/DCSW-s.jpg" alt="" width="400" height="400"></span>
+          <span class="flow"></span>
+          <span class="print"><img src="img/DRSW-s.jpg" alt="" width="400" height="400"></span>
+        </div>
+        <div>
+          <p>「いま何者か」だけでなく、<b>どう変わってきたか</b>も見せます。ログに残る約30日を7日ごとに区切った推移と、診断のたびにためた集計値から描く、数か月の道のり。過去の分も、いまの物差しで測り直します。</p>
+          <p class="note">Agent や MCP を使い始めた日を印にして、その前後で動いた軸を並べます。動きは「傾向」として描き、言い切るのは確かめの判定を通った軸だけです。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-local">
+      <h2 class="sec-h" id="h-local"><span class="no" aria-hidden="true">三</span>ログは、外に出ません</h2>
+      <div class="promise ink-frame sheet only-web">
+        <div>
+          <span class="kanji" aria-hidden="true">閉</span>
+          <h3>このページは通信できません</h3>
+          <p>ページの設定(<span class="csp">connect-src 'none'</span>)で、外への通信と送信を禁じています。計測タグも外部のフォントもありません。</p>
+        </div>
+        <div>
+          <span class="kanji" aria-hidden="true">内</span>
+          <h3>選んだフォルダだけを、ブラウザの中で</h3>
+          <p>あなたが選んだ <code>.claude</code> フォルダを、このブラウザの中だけで読んで集計します。本文は集計したら捨て、残すのは数字の集計値だけです。</p>
+        </div>
+        <div>
+          <span class="kanji" aria-hidden="true">開</span>
+          <h3>ソースは公開しています</h3>
+          <p>このページがどのコミットから作られたかを、ページの下に表示しています。中身はいつでも確かめられます。</p>
+        </div>
+      </div>
+      <div class="promise ink-frame sheet only-local">
+        <div>
+          <span class="kanji" aria-hidden="true">内</span>
+          <h3>手元のサーバーだけで</h3>
+          <p><code>127.0.0.1</code> で動く補助プログラムが <code>~/.claude</code> を読みます。ツール自身は外と通信しません。</p>
+        </div>
+        <div>
+          <span class="kanji" aria-hidden="true">確</span>
+          <h3>送る前に、中身を見られる</h3>
+          <p>③を確定するときだけ、マスク済みの抜粋を<b>あなたの <code>claude</code></b> に渡します。件数・伏せた箇所・全文を確かめてから。</p>
+        </div>
+        <div>
+          <span class="kanji" aria-hidden="true">札</span>
+          <h3>カードに載るのは、決まった項目だけ</h3>
+          <p>会話の本文、パス、プロジェクト名、費用はカードに載りません。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-flow">
+      <h2 class="sec-h" id="h-flow"><span class="no" aria-hidden="true">四</span>はじめ方<small class="only-web">合わせて 約1〜2分</small></h2>
+      <ol class="steps">
+        <li class="ink-frame thin">
+          <span class="n">その一</span>
+          <h3 class="only-web">.claude フォルダを選ぶ</h3><h3 class="only-local">読み込む範囲を確かめる</h3>
+          <p class="only-web">「診断をはじめる」を押すと、フォルダの選び方を案内します。Chrome か Edge がおすすめです。</p>
+          <p class="only-local">除外したいプロジェクトがあれば外せます。初めての方は、保存場所を用意します。</p>
+          <span class="t">30秒ほど</span>
+        </li>
+        <li class="ink-frame thin">
+          <span class="n">その二</span>
+          <h3>刷り上がりを待つ</h3>
+          <p>ブラウザの中で集計しているあいだ、和紙に版を刷っていきます。</p>
+          <span class="t">数秒</span>
+        </li>
+        <li class="ink-frame thin">
+          <span class="n">その三</span>
+          <h3>結果と移り変わりを見る</h3>
+          <p>①②④、浸かり具合、称号、変遷が出ます。<span class="only-web">③は「未確定」で、候補の2タイプを示します。</span><span class="only-local">③は、送る中身を確かめてから Claude で確定できます。</span></p>
+          <span class="t">好きなだけ</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="sec" aria-labelledby="h-numa">
+      <h2 class="sec-h" id="h-numa"><span class="no" aria-hidden="true">五</span>③まで確定したい人へ — 手元版 <code>/numa</code></h2>
+      <div class="local ink-frame sheet">
+        <div>
+          <h3>Claude Code から開く手元版</h3>
+          <p style="font-size:.93rem">③(相談/制作)は、発言の意図を Claude に分類してもらわないと決まりません。手元版は Claude Code のプラグインで、あなたの <code>claude</code> を使って③を確定し、解説文も書きます。</p>
+          <ol>
+            <li>Claude Code で、プラグインを入れる(初回だけ)
+              <div class="cmd"><code>/plugin install &lt;user&gt;/ai-numa</code></div>
+              <span class="note">※ 導入コマンドは仮のものです。Node.js が必要です。</span></li>
+            <li>Claude Code で <code>/numa</code> と打つ。ブラウザが開きます</li>
+            <li>③を確定するときは、送る中身と利用枠の消費を確かめてから</li>
+          </ol>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="cmp-tbl">
+            <caption class="sr">公開版と手元版のちがい</caption>
+            <thead><tr><th></th><th>公開版(このページ)</th><th>手元版(/numa)</th></tr></thead>
+            <tbody>
+              <tr><td>はじめ方</td><td>URL を開くだけ</td><td>プラグインを入れる</td></tr>
+              <tr><td>わかること</td><td>①②④・浸かり具合・称号・変遷</td><td>加えて ③の確定と解説文</td></tr>
+              <tr><td>記録</td><td>このブラウザの中</td><td>パソコンの保存場所</td></tr>
+              <tr><td>外への通信</td><td>なし</td><td><code>claude</code> の呼び出しだけ</td></tr>
+              <tr><td>利用枠</td><td>使いません</td><td>③の確定で少し使います</td></tr>
+            </tbody>
+          </table>
+          <p class="note" style="margin-top:8px">記録は書き出したファイルで、公開版と手元版のあいだを引き継げます。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="final" aria-label="はじめる">
+      <a class="btn btn-main cta-start" href="start.html">診断をはじめる</a>
+      <p class="note" style="margin-top:10px">開いた時点では、まだ何も読み込んでいません。</p>
+    </section>
+  </main>
+
+  <footer class="site-f">
+    <div class="ryusui" aria-hidden="true"></div>
+    <span class="only-web">AI沼診断 公開版 — このページは外部と通信しません/公開中のページは commit <code>3f9a2c1</code> から作られています(ソース:github.com/&lt;user&gt;/ai-numa)</span>
+    <span class="only-local">AI沼診断 手元版 — 127.0.0.1 で動作中。外へ通信するのは claude の呼び出しだけです</span>
+    <span class="modeline">デザインモック「刷り物」/ <a data-mode-switch="local" class="only-web" data-keep href="#">手元版の見本に切り替える</a><a data-mode-switch="web" class="only-local" data-keep href="#">公開版の見本に戻る</a></span>
+  </footer>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.getElementById("againBox");
+  const set = v => {
+    box.hidden = v !== "again";
+    document.querySelectorAll("[data-visit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.visit === v)));
+  };
+  document.querySelectorAll("[data-visit]").forEach(b => b.addEventListener("click", () => {
+    set(b.dataset.visit); history.replaceState(null, "", b.dataset.visit === "again" ? "#again" : location.pathname + location.search);
+  }));
+  set(location.hash === "#again" ? "again" : "first");
+});
+</script>
+</body>
+</html>

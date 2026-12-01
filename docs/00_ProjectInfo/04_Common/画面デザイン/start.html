@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログを読み込む — AI沼診断</title>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<style>
+  main.wrap { width: min(860px, 100% - 32px); }
+  .intro { padding: 18px 0 6px; }
+  .intro h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); margin: 0 0 8px; }
+  .stepno { font-family: var(--serif); font-size: .82rem; letter-spacing: .2em; color: var(--ink-3); display: block; }
+  .card { margin-bottom: 24px; }
+  .card h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .tabpanel { font-size: .93rem; }
+  .tabpanel p { margin-bottom: .5em; }
+  kbd { font-family: var(--mono); font-size: .86em; border: 1px solid var(--ink-3); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: var(--paper); }
+  .pick { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 4px; }
+  .picked { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: .95rem; }
+  .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; margin-top: 12px; }
+  .scope h3 { font-size: .98rem; margin: 0 0 4px; }
+  .scope ul { margin: 0; padding-left: 1.1em; font-size: .9rem; }
+  .scope li { margin-bottom: 3px; }
+  .nosend { display: flex; gap: 14px; align-items: center; padding: 14px 16px; }
+  .nosend .big { font-family: var(--serif); font-weight: 700; font-size: 1.15rem; }
+  .drop { border: 2px dashed color-mix(in srgb, var(--ink-3) 70%, transparent); border-radius: 3px; padding: 20px; text-align: center; color: var(--ink-2); font-size: .92rem; transition: background .2s; }
+  .drop.over { background: color-mix(in srgb, var(--ochre-hi) 14%, transparent); }
+  .drop .note { margin: 6px 0 0; }
+  .go { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0 30px; }
+  .projs { list-style: none; margin: 8px 0; padding: 0; border-top: 1.5px solid var(--line); }
+  .projs li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 40%, transparent); font-size: .93rem; }
+  .projs input { width: 18px; height: 18px; accent-color: var(--line); }
+  .projs .why { font-size: .8rem; color: var(--ink-3); }
+  .mockbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .82rem; color: var(--ink-3); margin: 6px 0 18px; }
+  @media (max-width: 600px) { .scope { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="site-h">
+    <div class="wrap">
+      <a class="logo" href="index.html"><span class="seal" aria-hidden="true">沼</span>AI沼診断</a>
+      <span class="modetag only-web">公開版</span><span class="modetag only-local">手元版 /numa</span>
+      <nav class="site-nav" aria-label="サイト内">
+        <a href="index.html">はじめに</a>
+        <a href="start.html" aria-current="page">診断する</a>
+        <a href="result.html">結果(見本)</a>
+      </nav>
+      <a class="setbtn" href="settings.html">⚙ 設定</a>
+      <button class="themebtn" id="themeBtn" type="button">☀ 昼の和紙</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ================= 公開版 ================= -->
+    <div class="only-web">
+      <div class="intro">
+        <p class="kicker">ログの読み込み</p>
+        <h1>.claude フォルダを選んでください</h1>
+        <p class="lead">Claude Code のログは、ホームフォルダの中の <code>.claude</code> にあります。選んだフォルダは、このブラウザの中だけで読みます。</p>
+      </div>
+      <div class="mockbar" role="group" aria-label="見本の切り替え">
+        <span>見本:</span>
+        <button class="chipbtn" type="button" data-browser="cr" aria-pressed="true">Chrome / Edge</button>
+        <button class="chipbtn" type="button" data-browser="other" aria-pressed="false">そのほかのブラウザ</button>
+      </div>
+
+      <section class="card ink-frame sheet" aria-labelledby="h-where">
+        <span class="stepno">その一</span>
+        <h2 id="h-where">フォルダの場所</h2>
+        <div class="tabs" role="tablist" aria-label="OS">
+          <button class="chipbtn" type="button" role="tab" data-os="win" aria-selected="true" aria-pressed="true">Windows</button>
+          <button class="chipbtn" type="button" role="tab" data-os="mac" aria-selected="false" aria-pressed="false">Mac</button>
+          <button class="chipbtn" type="button" role="tab" data-os="linux" aria-selected="false" aria-pressed="false">Linux</button>
+        </div>
+        <div class="tabpanel" data-panel="win">
+          <p>場所:<span class="path">C:\Users\&lt;user&gt;\.claude</span></p>
+          <p>選ぶ画面のアドレス欄に <span class="path">%USERPROFILE%\.claude</span> と入れると、すぐに開けます。</p>
+        </div>
+        <div class="tabpanel" data-panel="mac" hidden>
+          <p>場所:<span class="path">/Users/&lt;user&gt;/.claude</span>(<span class="path">~/.claude</span>)</p>
+          <p><code>.claude</code> は隠しフォルダです。選ぶ画面でホームを開き、<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd>(ピリオド)を押すと見えるようになります。</p>
+          <p>または <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> を押して、<span class="path">~/.claude</span> と入力します。</p>
+        </div>
+        <div class="tabpanel" data-panel="linux" hidden>
+          <p>場所:<span class="path">~/.claude</span></p>
+          <p>選ぶ画面で <kbd>Ctrl</kbd> + <kbd>H</kbd> を押すと、隠しフォルダが見えるようになります。</p>
+        </div>
+      </section>
+
+      <section class="card ink-frame sheet" aria-labelledby="h-pick">
+        <span class="stepno">その二</span>
+        <h2 id="h-pick">フォルダを選ぶ</h2>
+        <p class="note" data-bnote="cr">Chrome・Edge では、フォルダをそのまま選べます(おすすめ)。</p>
+        <p class="note" data-bnote="other" hidden>このブラウザでは、フォルダを「アップロード」する形で選びます。ブラウザが「アップロード」と表示しますが、このページは通信できないため、ファイルはどこにも送られません。Chrome か Edge だと、より簡単です。</p>
+        <div class="pick">
+          <button class="btn btn-main" type="button" id="pickBtn"><span data-bnote="cr">.claude フォルダを選ぶ</span><span data-bnote="other" hidden>フォルダを指定する</span></button>
+          <span class="note" id="pickHint">まだ何も読み込んでいません</span>
+        </div>
+        <div id="pickedBox" hidden>
+          <div class="callout ok picked"><span class="st ok">OK</span><span><b>.claude</b> を選びました。会話ログのフォルダ(projects)が見つかりました。</span></div>
+          <div class="scope">
+            <div>
+              <h3>読むもの</h3>
+              <ul>
+                <li><code>projects</code> の中の会話ログ(<code>.jsonl</code>)</li>
+                <li>設定ファイルが<b>あるかどうか</b>(<code>settings.json</code>、skills、commands、agents、plugins)。④の判定に使い、中身は読みません</li>
+              </ul>
+            </div>
+            <div>
+              <h3>読まないもの</h3>
+              <ul>
+                <li>認証情報のファイル(<code>.credentials.json</code> など)</li>
+                <li>上のほかのファイル</li>
+                <li>各プロジェクトの設定(公開版では見ないため、④の K は低めに出ることがあります)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="nosend ink-frame thin" role="note">
+        <span class="seal" aria-hidden="true">閉</span>
+        <span><span class="big">どこにも送りません。</span><br><span style="font-size:.9rem">このページは通信を禁じています。本文はブラウザの中で集計したら捨て、残すのは数字の集計値だけです。</span></span>
+      </div>
+      <div class="callout warn" role="note" style="margin-top:14px"><span class="st warn">注意</span> ログには業務のコードや会話が含まれます。社内規程を確認してください。結果カードを共有する前に、中身を確かめてください。</div>
+
+      <section class="card" aria-labelledby="h-zip" style="margin-top:24px">
+        <span class="stepno">任意</span>
+        <h2 id="h-zip">claude.ai の会話も一緒に診断する</h2>
+        <div class="drop" id="drop">
+          claude.ai から書き出した zip を、ここにドロップ<br>
+          <button class="btn sm" type="button" id="zipBtn" style="margin-top:8px">zip を選ぶ</button>
+          <p class="note">「Code ではナマズ、チャットではカルガモ」のように、別々に診断します。なくてもかまいません。</p>
+        </div>
+      </section>
+
+      <div class="go">
+        <a class="btn btn-main cta-start" href="opening.html" id="goBtn" aria-disabled="true">診断する</a>
+        <span class="note" id="goNote">先にフォルダを選んでください</span>
+      </div>
+    </div>
+
+    <!-- ================= 手元版 ================= -->
+    <div class="only-local">
+      <div class="intro">
+        <p class="kicker">ログの読み込み(手元版)</p>
+        <h1>読み込む範囲を確かめる</h1>
+        <p class="lead">補助プログラムが <span class="path">C:\Users\&lt;user&gt;\.claude</span> を直接読みます。外したいプロジェクトがあれば、チェックを外してください。</p>
+      </div>
+      <div class="mockbar" role="group" aria-label="見本の切り替え">
+        <span>見本:</span>
+        <button class="chipbtn" type="button" data-first="0" aria-pressed="true">2回目以降</button>
+        <button class="chipbtn" type="button" data-first="1" aria-pressed="false">はじめて使う</button>
+      </div>
+      <div class="callout" id="firstBox" hidden>
+        <b>はじめて使う方へ。</b>先に、記録をためる保存場所と、Claude の作業フォルダを用意します。
+        <div class="row" style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap"><a class="btn btn-main sm" href="setup.html">保存場所を用意する</a></div>
+      </div>
+      <section class="card ink-frame sheet" aria-labelledby="h-proj">
+        <h2 id="h-proj">プロジェクト</h2>
+        <ul class="projs">
+          <li><input type="checkbox" checked id="p1"><label for="p1">ai-numa-shindan</label></li>
+          <li><input type="checkbox" checked id="p2"><label for="p2">blog-renewal</label></li>
+          <li><input type="checkbox" checked id="p3"><label for="p3">dotfiles</label></li>
+          <li><input type="checkbox" id="p4"><label for="p4">work-api</label><span class="why">業務らしい名前のため、外しています</span></li>
+          <li><input type="checkbox" disabled id="p5"><label for="p5">ai-numa の作業フォルダ</label><span class="why">診断のための Claude 実行。自動で外します</span></li>
+        </ul>
+        <p class="note">外したプロジェクトは、集計にも Claude への送信にも使いません。</p>
+      </section>
+      <div class="callout warn" role="note"><span class="st warn">注意</span> ログには業務のコードや会話が含まれます。社内規程を確認してください。</div>
+      <div class="go" style="margin-top:16px">
+        <a class="btn btn-main cta-start" href="opening.html" id="goLocal">診断する</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-f">
+    <div class="ryusui" aria-hidden="true"></div>
+    <span class="only-web">AI沼診断 公開版 — このページは外部と通信しません/公開中のページは commit <code>3f9a2c1</code> から作られています(ソース:github.com/&lt;user&gt;/ai-numa)</span>
+    <span class="only-local">AI沼診断 手元版 — 127.0.0.1 で動作中。外へ通信するのは claude の呼び出しだけです</span>
+    <span class="modeline">デザインモック「刷り物」/ <a data-mode-switch="local" class="only-web" data-keep href="#">手元版の見本に切り替える</a><a data-mode-switch="web" class="only-local" data-keep href="#">公開版の見本に戻る</a></span>
+  </footer>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const { toast } = window.NUMA;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const parts = location.hash.slice(1).split("&");
+  // OS
+  function setOS(os) {
+    $$("[data-os]").forEach(b => { const on = b.dataset.os === os; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-selected", String(on)); });
+    $$("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== os);
+  }
+  $$("[data-os]").forEach(b => b.addEventListener("click", () => setOS(b.dataset.os)));
+  setOS(/Mac/.test(navigator.platform) ? "mac" : /Linux/.test(navigator.platform) ? "linux" : "win");
+  // ブラウザ
+  function setBrowser(b) {
+    $$("[data-browser]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.browser === b)));
+    $$("[data-bnote]").forEach(x => x.hidden = x.dataset.bnote !== b);
+  }
+  $$("[data-browser]").forEach(x => x.addEventListener("click", () => setBrowser(x.dataset.browser)));
+  setBrowser(parts.includes("browser=other") ? "other" : "cr");
+  // フォルダを選ぶ(モック)
+  const go = $("#goBtn");
+  go.addEventListener("click", e => { if (go.getAttribute("aria-disabled") === "true") { e.preventDefault(); toast("先に .claude フォルダを選んでください"); } });
+  function picked() {
+    $("#pickedBox").hidden = false; $("#pickHint").textContent = "選び直すこともできます";
+    go.setAttribute("aria-disabled", "false"); $("#goNote").textContent = "読み込みはブラウザの中だけで行います";
+  }
+  $("#pickBtn").addEventListener("click", () => { toast("モック:フォルダを選ぶ画面が開きます"); picked(); });
+  if (parts.includes("picked")) picked();
+  // zip
+  const drop = $("#drop");
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); if (t === "drop") toast("モック:zip を読み込みました(ブラウザの中だけ)"); }));
+  $("#zipBtn").addEventListener("click", () => toast("モック:zip を選ぶ画面が開きます"));
+  // 手元版:はじめて
+  function setFirst(on) { $("#firstBox").hidden = !on; $$("[data-first]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.first === +on))); }
+  $$("[data-first]").forEach(b => b.addEventListener("click", () => setFirst(b.dataset.first === "1")));
+  setFirst(parts.includes("first"));
+});
+</script>
+</body>
+</html>
