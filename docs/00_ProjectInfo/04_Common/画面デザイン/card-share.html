@@ -8,87 +8,103 @@
 <link rel="stylesheet" href="site.css">
 <script src="site.js"></script>
 <style>
-  /* この見本は、画面設計 1.0(DOC-F2-002)の 5章と SCR-007 の人に見せる用の表示を、
-     実案件の確かめ(DEC-111・DEC-173・BD-21)のために画面デザインへ足したもの。データはすべて見本。 */
-  main.wrap { width: min(980px, 100% - 32px); }
+  /* この見本は、結果の画面(SCR-007)を「まずカード(表)、詳細はカードの裏」の形で見せるためのもの。
+     Claude Code を主にし、claude.ai は切り替えで見る。実案件の確かめ(DEC-111・DEC-173・BD-21)に使う。データはすべて見本。 */
+  main.wrap { width: min(860px, 100% - 32px); }
   .mockbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: .84rem; color: var(--ink-3); padding: 6px 0 0; }
   .mockbar .sep { opacity: .5; }
 
   /* 上部の切り替え */
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 18px 0 8px; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0 6px; }
   .seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; }
   .seg button { font: inherit; font-size: .9rem; padding: 5px 16px; background: none; color: var(--ink-2); border: 0; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--line); color: var(--paper); font-weight: 700; }
   .seg.sm button { font-size: .82rem; padding: 3px 12px; }
-  .lbl { font-size: .82rem; color: var(--ink-3); margin-right: 6px; }
-  .hint { font-size: .8rem; color: var(--ink-3); margin: 0 0 18px; }
-  .hint::before { content: "ⓘ "; }
+  .hint { font-size: .78rem; color: var(--ink-3); margin: 0 0 12px; }
   [data-view="self"] .only-share, [data-view="share"] .only-self { display: none !important; }
 
-  /* カード */
-  .cardframe { box-shadow: var(--shadow); line-height: 0; margin: 10px 0; }
-  .cardframe svg { width: 100%; height: auto; display: block; }
-  .cardframe.sq { max-width: 560px; }
-  .cardopts { display: grid; gap: 10px; margin: 16px 0; font-size: .9rem; }
-  .cardopts .grp { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
-  .cardopts .grp > span:first-child { width: 7em; color: var(--ink-3); font-size: .84rem; }
-  .cardopts label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
-  .cardopts .dis { color: var(--ink-3); }
-  .share { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
-  .postprev { font-size: .9rem; padding: 12px 14px; background: var(--paper-2); border-left: 3px solid var(--ink-3); margin: 8px 0; }
-  .postprev textarea { width: 100%; font: inherit; font-size: .92rem; min-height: 4.6em; padding: 8px 10px; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink-3); border-radius: 2px; resize: vertical; }
-  .postprev .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  /* カードの表と裏(回す) */
+  .flip { perspective: 1800px; margin: 8px 0 10px; }
+  .flip-in { position: relative; transition: transform .6s ease, height .3s ease; transform-style: preserve-3d; }
+  .flip.is-back .flip-in { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0 0 auto 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face.back { transform: rotateY(180deg); }
+  .face.front { line-height: 0; box-shadow: var(--shadow); }
+  .face.front svg { width: 100%; height: auto; display: block; }
+  .flip.sq .face.front { max-width: 520px; margin: 0 auto; }
+  @media (prefers-reduced-motion: reduce) { .flip-in { transition: none; } }
+  .flipbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 14px; }
 
-  /* 人に見せる用の表示 */
-  .cols { display: grid; gap: 26px; }
-  .cols.two { grid-template-columns: 1fr 1fr; }
-  .panel { padding: 22px 22px 18px; }
-  .panel .series { font-size: .8rem; letter-spacing: .1em; color: var(--ink-3); margin: 0 0 8px; }
-  .phero { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
-  .cols.two .phero { grid-template-columns: 110px 1fr; }
-  .phero img { width: 100%; height: auto; display: block; box-shadow: var(--shadow); }
-  .phero h2 { font-size: 1.9rem; margin: 0; letter-spacing: .08em; }
-  .phero h2 .soak { display: inline-block; font-size: .48em; vertical-align: middle; margin-left: .5em; padding: .1em .7em; border: 1.5px solid var(--ink-2); border-radius: 999px; color: var(--ink-2); }
-  .phero .sub { font-family: var(--serif); font-weight: 700; color: var(--moss); margin: 2px 0 6px; }
-  .phero .catch { font-family: var(--serif); padding-left: 12px; border-left: 3px solid var(--ochre-hi); margin: 0 0 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font-size: .8rem; border: 1.5px solid color-mix(in srgb, var(--ink-3) 80%, transparent); border-radius: 999px; padding: 0 10px; color: var(--ink-2); }
+  /* 裏(詳細) */
+  .back-in { padding: 20px 22px 16px; }
+  .back-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 4px; }
+  .back-h h2 { font-size: 1.5rem; margin: 0; letter-spacing: .08em; }
+  .back-h .soak { font-size: .82rem; padding: .05em .7em; border: 1.5px solid var(--ink-2); border-radius: 999px; color: var(--ink-2); }
+  .meta { font-size: .8rem; color: var(--ink-3); margin: 0 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  .chip { font-size: .78rem; border: 1.5px solid color-mix(in srgb, var(--ink-3) 80%, transparent); border-radius: 999px; padding: 0 9px; color: var(--ink-2); }
   .chip.code { font-family: var(--mono); letter-spacing: .14em; color: var(--ink); border-color: var(--ink); }
   .chip.kisui { border-style: dashed; border-color: var(--water); color: var(--ink); }
-  .obs { font-size: .84rem; color: var(--ink-3); margin: 10px 0 0; }
-  .blk { margin-top: 18px; padding-top: 12px; border-top: 1.5px solid var(--line); }
-  .blk h3 { font-size: 1rem; margin: 0 0 8px; letter-spacing: .1em; }
-  .blk h3 small { font-weight: 400; font-size: .78rem; color: var(--ink-3); margin-left: .6em; letter-spacing: 0; }
-  .kv { display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 12px; font-size: .92rem; margin: 0; }
+  .blk { margin-top: 14px; padding-top: 10px; border-top: 1.5px solid var(--line); }
+  .blk h3 { font-size: .95rem; margin: 0 0 6px; letter-spacing: .1em; }
+  .kv { display: grid; grid-template-columns: 8.2em 1fr; gap: 3px 12px; font-size: .9rem; margin: 0; }
+  .kv dt { white-space: nowrap; }
   .kv dt { color: var(--ink-3); }
   .kv dd { margin: 0; }
-  .note { font-size: .8rem; color: var(--ink-3); margin: 6px 0 0; }
-  .stars { color: var(--ochre); letter-spacing: .06em; }
-  .ttl { display: inline-block; font-family: var(--serif); font-weight: 700; color: var(--seal); border: 2px solid var(--seal); padding: 0 10px; margin: 0 6px 4px 0; transform: rotate(-1deg); }
-  .axrow { display: grid; grid-template-columns: 6.6em 3.4em minmax(40px, 1fr) 3.4em auto; gap: 6px; align-items: center; font-size: .86rem; margin: 6px 0; }
-  .axrow .st { white-space: nowrap; }
+  .stars { color: var(--ochre); letter-spacing: .04em; }
+  .ttl { display: inline-block; font-family: var(--serif); font-weight: 700; font-size: .88rem; color: var(--seal); border: 2px solid var(--seal); padding: 0 8px; margin: 0 4px 2px 0; }
+  .axrow { display: grid; grid-template-columns: 7.4em 4.2em minmax(40px, 1fr) 4.2em; gap: 6px; align-items: center; font-size: .84rem; margin: 5px 0; white-space: nowrap; }
+  .back-top { display: flex; justify-content: flex-end; margin: -6px 0 2px; }
+  .back-top button { font: inherit; font-size: .82rem; background: none; border: 0; color: var(--ink-2); text-decoration: underline; cursor: pointer; padding: 2px 0; }
   .axrow .bar { position: relative; height: 10px; border-bottom: 1.5px solid var(--ink-3); }
   .axrow .bar::after { content: ""; position: absolute; left: 50%; top: 0; height: 14px; border-left: 1.5px solid var(--ink-3); }
   .axrow .fill { position: absolute; top: 3px; height: 7px; border-radius: 3px; }
   .axrow .on { font-weight: 700; color: var(--ink); }
   .axrow .off { color: var(--ink-3); }
-  .ref { font-size: .72rem; border: 1px dashed var(--ink-3); padding: 0 5px; color: var(--ink-2); margin-left: 4px; }
-  table.ev { width: 100%; border-collapse: collapse; font-size: .84rem; }
-  table.ev th, table.ev td { text-align: left; padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 40%, transparent); vertical-align: top; }
-  table.ev th { color: var(--ink-3); font-weight: 400; }
-  .side-k { color: var(--moss); } .side-f { color: var(--water); }
-  .road { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; font-size: .86rem; }
-  .road li { padding: 2px 10px; border: 1.5px solid var(--ink-3); border-radius: 3px; }
+  .ref { font-size: .7rem; border: 1px dashed var(--ink-3); padding: 0 4px; color: var(--ink-2); margin-left: 3px; }
+  .says { font-family: var(--serif); }
+  .says .one { font-weight: 700; margin: 0 0 4px; }
+  .says .desc { margin: 0; font-size: .92rem; }
+  .road { list-style: none; padding: 0; margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: .84rem; }
+  .road li { padding: 1px 9px; border: 1.5px solid var(--ink-3); border-radius: 3px; }
   .road li.now { border-color: var(--ink); font-weight: 700; }
   .road .arr { border: 0; padding: 0; color: var(--ink-3); }
-  .says { font-family: var(--serif); }
-  .says .one { font-weight: 700; margin: 0 0 6px; }
+  details.more { margin-top: 10px; font-size: .86rem; }
+  details.more summary { cursor: pointer; color: var(--ink-2); }
+  details.more .body { padding: 6px 0 0 2px; color: var(--ink-2); }
+  details.more .body p { margin: 0 0 6px; }
+  table.ev { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  table.ev th, table.ev td { text-align: left; padding: 3px 5px; border-bottom: 1px solid color-mix(in srgb, var(--ink-3) 40%, transparent); vertical-align: top; }
+  table.ev th { color: var(--ink-3); font-weight: 400; }
+  .side-k { color: var(--moss); } .side-f { color: var(--water); }
+  .small { font-size: .8rem; color: var(--ink-3); }
+  .inl { display: block; font-size: .78rem; color: var(--ink-3); margin: 1px 0 3px; }
+  .selfmark { font-size: .78rem; color: var(--ink-2); background: var(--paper-2); border-left: 3px solid var(--ochre-hi); padding: 4px 8px; margin: 0 0 10px; }
+  .chg { font-size: .72rem; border: 1.5px solid var(--seal); color: var(--seal); border-radius: 3px; padding: 0 5px; margin-left: 6px; }
+  .flipnote { font-size: .78rem; color: var(--ink-3); margin: -8px 0 12px; }
+  .rec { font-size: .82rem; color: var(--ink-3); margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .rec a { color: var(--ink-2); }
+  .hasai { font-size: .78rem; color: var(--seal); }
+  .stars .off { opacity: .25; }
+  .crt { width: 64px; height: 64px; float: right; margin: 0 0 6px 10px; box-shadow: var(--shadow); }
+  .catch2 { font-family: var(--serif); font-size: .9rem; margin: 2px 0 6px; padding-left: 10px; border-left: 3px solid var(--ochre-hi); }
+  .sub2 { font-family: var(--serif); font-weight: 700; color: var(--moss); margin: 0; font-size: .95rem; }
 
-  @media (max-width: 760px) {
-    .cols.two { grid-template-columns: 1fr; }
-    .phero, .cols.two .phero { grid-template-columns: 100px 1fr; }
-    .axrow { grid-template-columns: 5.6em 3em 1fr 3em; }
-    .axrow .st { grid-column: 2 / -1; }
+  /* カードの項目を選ぶ(自分用) */
+  details.opts { margin: 0 0 12px; font-size: .9rem; }
+  details.opts summary { cursor: pointer; color: var(--ink-2); }
+  .cardopts { display: grid; gap: 8px; margin: 10px 0 4px; }
+  .cardopts .grp { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .cardopts .grp > span:first-child { width: 6em; color: var(--ink-3); font-size: .84rem; }
+  .cardopts label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .cardopts .dis { color: var(--ink-3); }
+  .postprev { font-size: .9rem; padding: 12px 14px; background: var(--paper-2); border-left: 3px solid var(--ink-3); margin: 8px 0; }
+  .postprev textarea { width: 100%; font: inherit; font-size: .92rem; min-height: 4.6em; padding: 8px 10px; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink-3); border-radius: 2px; resize: vertical; }
+  .postprev .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+
+  @media (max-width: 600px) {
+    .axrow { grid-template-columns: 6.6em 3.6em 1fr 3.6em; font-size: .78rem; }
+    .back-in { padding: 16px 14px 12px; }
   }
 </style>
 </head>
@@ -106,69 +122,66 @@
       <button class="chipbtn" type="button" id="mkBoth" aria-pressed="true">Claude Code と claude.ai を診断</button>
       <button class="chipbtn" type="button" id="mkCc" aria-pressed="false">Claude Code だけ</button>
       <span class="sep">|</span>
-      <span>画面設計 1.0 の結果カード(5章)と人に見せる用の表示(SCR-007)の見本。データはすべて見本です</span>
+      <span>結果の画面(SCR-007)の見本:まずカード、詳細はカードの裏。データはすべて見本です</span>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- 上部:自分用/人に見せる用 と 見せる系列(DEC-164・DEC-170) -->
     <div class="topbar">
       <div class="seg" role="group" aria-label="表示">
         <button type="button" data-view-btn="self" aria-pressed="true">自分用</button>
         <button type="button" data-view-btn="share" aria-pressed="false">人に見せる用</button>
       </div>
-      <span id="showSeriesWrap"><span class="lbl">見せる系列</span>
-        <span class="seg sm" role="group" aria-label="見せる系列">
-          <button type="button" data-show="cc" aria-pressed="false">Claude Code</button>
-          <button type="button" data-show="ai" aria-pressed="false">claude.ai</button>
-          <button type="button" data-show="both" aria-pressed="true">両方</button>
-        </span>
+      <span class="seg sm" role="group" aria-label="系列" id="serSeg">
+        <button type="button" data-ser="cc" aria-pressed="true">Claude Code</button>
+        <button type="button" data-ser="ai" aria-pressed="false">claude.ai</button>
+      </span>
+      <span class="hasai" id="hasAi">claude.ai の結果もあります</span>
+    </div>
+    <p class="hint only-share">(あなたへの案内)解説文・一言コメントは外せません。使い方の傾向が書かれています。</p>
+
+    <div class="flip" id="flip">
+      <div class="flip-in" id="flipIn">
+        <div class="face front" id="faceFront" aria-hidden="false"></div>
+        <div class="face back ink-frame sheet" id="faceBack" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="flipbar">
+      <button class="btn btn-main" type="button" id="flipBtn" aria-controls="flip">カードの裏側を見る</button>
+      <span class="only-self" id="frontOps">
+        <button class="btn" type="button" id="savePng">画像で保存</button>
+        <button class="btn" type="button" id="mkPost">投稿の文面を作る</button>
       </span>
     </div>
-    <p class="hint">解説文・一言コメントは外せません。使い方の傾向が書かれています(称号と舵取りの段階の名前は書かれません)。称号と舵取りは、下の結果カードで外すと、人に見せる用の表示でも出ません。</p>
+    <p class="flipnote" id="flipNote">型の解説・★・根拠の数字はカードの裏にあります</p>
 
-    <!-- ===== 自分用:結果カード(5章) ===== -->
-    <section class="sec only-self" aria-labelledby="h-card">
-      <h2 class="sec-h" id="h-card"><span class="no" aria-hidden="true">札</span>結果カード<small id="cardSizeLbl">1200×630</small></h2>
-      <div class="cardopts">
-        <div class="grp" id="cardSeriesGrp"><span>作る系列</span>
-          <span class="seg sm" role="group" aria-label="作る系列">
-            <button type="button" data-card-series="cc" aria-pressed="true">Claude Code</button>
-            <button type="button" data-card-series="ai" aria-pressed="false">claude.ai</button>
-          </span>
-        </div>
-        <div class="grp"><span>大きさ</span>
-          <span class="seg sm" role="group" aria-label="カードの大きさ">
-            <button type="button" data-size="wide" aria-pressed="true">1200×630</button>
-            <button type="button" data-size="sq" aria-pressed="false">1080×1080</button>
-          </span>
-        </div>
-      </div>
-      <div class="cardframe" id="cardFrame"></div>
-      <div class="cardopts">
-        <div class="grp" id="optTitles"></div>
-        <div class="grp" id="optStat"></div>
-        <div class="grp" id="optSteer"></div>
-      </div>
-      <div class="share">
-        <button class="btn btn-main" type="button" id="savePng">画像で保存</button>
-        <button class="btn" type="button" id="mkPost">投稿の文面を作る</button>
-      </div>
+    <div class="only-self">
+      <p class="rec">30日以内にもう一度診断すると、記録が途切れずにつながります(あと 26日)
+        <a href="#">送った内容をもう一度見る</a><a href="#">もう一度診断する</a><a href="settings.html">記録の確認・削除 →</a></p>
       <div class="postprev" id="postPrev" hidden>
-        <label for="postText"><b>投稿の文面</b>(カードに載せた項目だけから作りました。投稿の画面は開きません)</label>
+        <label for="postText"><b>投稿の文面</b>(カードに載せた項目だけから作りました)</label>
         <textarea id="postText" readonly></textarea>
-        <div class="row"><button class="btn sm" type="button" id="copyPost">文面を写す</button><small>画像は、保存した PNG をご自身で添付してください。</small></div>
+        <div class="row"><button class="btn sm" type="button" id="copyPost">文面を写す</button><small>画像は、保存した PNG を添付してください。</small></div>
       </div>
-      <p class="note">選び方は、「画像で保存」か「投稿の文面を作る」を押したときに系列ごとに覚えます。保存する前の選び方も、人に見せる用の表示にそのまま効きます(DEC-175)。</p>
-    </section>
-
-    <!-- ===== 人に見せる用(SCR-007) ===== -->
-    <section class="only-share" aria-label="人に見せる用の表示">
-      <div class="cols" id="sharePanels"></div>
-    </section>
+      <details class="opts" id="optsBox">
+        <summary>カードの項目と大きさを選ぶ</summary>
+        <div class="cardopts">
+          <div class="grp"><span>大きさ</span>
+            <span class="seg sm" role="group" aria-label="カードの大きさ">
+              <button type="button" data-size="wide" aria-pressed="true">1200×630</button>
+              <button type="button" data-size="sq" aria-pressed="false">1080×1080</button>
+            </span>
+          </div>
+          <div class="grp" id="optTitles"></div>
+          <div class="grp" id="optStat"></div>
+          <div class="grp" id="optSteer"></div>
+        </div>
+        <p class="small">選び方は保存・投稿の文面を作ったときに系列ごとに覚え、人に見せる用の表示にも効きます。</p>
+      </details>
+    </div>
   </main>
 
-  <footer class="site-f"><div class="wrap"><span>デザインモック「刷り物」/ 結果カードと人に見せる用の表示の見本(DEC-173)/ <a href="result.html">結果(見本)に戻る</a></span></div></footer>
+  <footer class="site-f"><div class="wrap"><span>デザインモック「刷り物」/ 結果の画面の見本(DEC-173)/ <a href="result.html">結果(見本)に戻る</a></span></div></footer>
 </div>
 
 <script>
@@ -179,12 +192,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const star = (n, cap) => "★".repeat(n) + "☆".repeat((cap || 5) - n);
+  const NO = ["①", "②", "③", "④"];
 
   /* ---------- 見本データ ---------- */
   const SER = {
     cc: {
       label: "Claude Code", code: "DRSW", soak: "頭まで", soakWord: "どっぷり", group: "水中・湿地の住人",
-      date: "2026-12-04", obs: "1,240発言", period: "30日", ruler: "v0.3", kisui: "②は汽水域:トノサマガエル寄り",
+      date: "2026-12-04", obs: "1,240件", period: "30日", ruler: "v0.3", kisui: "②は汽水域:トノサマガエル寄り",
+      cnt: ["1,240件", "1,240件", "540件", "—"], rev: "反対側なら:②はトノサマガエル型",
+      trend: [[-0.3, -0.5, -0.62], [0.1, -0.05, -0.12], [-0.2, 0.2, 0.55], [-0.6, -0.7, -0.78]], comp: "前回の診断(11月3日)から:③が相談から制作へ動いた。ほかの軸は傾向どおり", chg: [2],
+      comment: "道具を増やすにつれて、任せる範囲が広がってきました。", excl: "外した量:プロジェクト1つ・発言12件",
       axes: [
         { n: "指示のしかた", L: "おまかせ", R: "こだわり", v: -0.62, s: 5, c: "--ax1" },
         { n: "関わり方", L: "放牧", R: "伴走", v: -0.12, s: 1, c: "--ax2", why: "汽水域" },
@@ -208,11 +225,17 @@ document.addEventListener("DOMContentLoaded", () => {
       road: [["カワセミ", "流れまかせ"], ["カワセミ", "ときどき舵"], ["ナマズ", "ときどき舵"]],
       summary: "③が相談から制作へ動いた(変化あり)",
       one: "動かずして、沼をまるごと回しはじめた30日。",
-      desc: "道具と仲間をそろえ、自分は方向だけを示して任せる使い方が見えます。依頼は具体的で、計画を書いてから進める日が多く、作る作業が中心になってきました。関わり方は日によって揺れ、放牧と伴走のあいだを行き来しています。",
+      desc: "道具と仲間をそろえ、自分は方向だけを示して任せる使い方が見えます。依頼は具体的で、計画を書いてから進める日が多く、作る作業が中心になってきました。",
+      log: "アクティブ 26日・最長セッション 3時間12分・連続 12日",
+      match: "◎ 補い合う:オシドリ型/刺激し合う:カワセミ型",
+      roam: "回遊度 62:いろいろな沼を行き来しています",
     },
     ai: {
       label: "claude.ai", code: "PCEB", soak: "肩まで", soakWord: "ほどよく", group: "岸辺の住人",
-      date: "2026-12-04", obs: "310発言", period: "30日", ruler: "v0.3", kisui: "",
+      date: "2026-12-04", obs: "310件", period: "30日", ruler: "v0.3", kisui: "",
+      cnt: ["310件", "41会話", "229件", "41会話"], rev: "",
+      trend: [[0.2, 0.35, 0.41], [0.4, 0.3, 0.33], [-0.4, -0.5, -0.58], [0.3, 0.5, 0.47]], comp: "前回の診断(11月3日)から:大きな変化はありません", chg: [],
+      comment: "", excl: "外した量:会話2件",
       axes: [
         { n: "指示のしかた", L: "おまかせ", R: "こだわり", v: 0.41, s: 4, c: "--ax1" },
         { n: "関わり方", L: "放牧", R: "伴走", v: 0.33, s: 3, c: "--ax2", why: "②④は★3まで(claude.ai)" },
@@ -226,15 +249,18 @@ document.addEventListener("DOMContentLoaded", () => {
       road: [["カピバラ", ""], ["オシドリ", ""]],
       summary: "④の推移は件数が少なく「参考」",
       one: "ゆっくり言葉を重ねて、考えを確かめていく相手。",
-      desc: "自分の書き方で細かく条件を伝え、やり取りを重ねて答えを詰めていく使い方が見えます。作らせるより、考えを整理する相談が中心です。道具は増やさず、会話そのものを大事にしています。",
+      desc: "自分の書き方で細かく条件を伝え、やり取りを重ねて答えを詰めていく使い方が見えます。作らせるより、考えを整理する相談が中心です。",
+      log: "アクティブ 17日・最長の会話 1時間05分・連続 5日",
+      match: "◎ 補い合う:ナマズ型/刺激し合う:カピバラ型",
+      roam: "回遊度 35:決まった沼でじっくり",
     },
   };
-  // カードの下書きの選び方(系列ごと。DEC-175 で人に見せる用もこれに従う)
+  // カードの下書きの選び方(系列ごと。人に見せる用もこれに従う。DEC-175)
   const PICK = { cc: { titles: [0, 1], stat: true, steer: true }, ai: { titles: [0, 1], stat: true, steer: false } };
 
-  let view = "self", show = "both", cardSer = "cc", size = "wide", hasAi = true;
+  let view = "self", ser = "cc", size = "wide", hasAi = true, back = false;
 
-  /* ---------- 結果カード ---------- */
+  /* ---------- カード(表) ---------- */
   function cardSvg(k) {
     const d = SER[k], t = BY[d.code], p = PICK[k], sq = size === "sq";
     const VW = sq ? 1080 : 1200, VH = sq ? 1080 : 630;
@@ -242,10 +268,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const X = sq ? 60 : 640, W = sq ? 960 : 500;
     const img = sq ? `<image href="img/${d.code}.jpg" x="60" y="60" width="380" height="380"/>`
                    : `<image href="img/${d.code}.jpg" x="50" y="44" width="520" height="520"/>`;
-    let y = sq ? 0 : 0, r = "";
-    // 見出し
+    let y = 0, r = "";
     const hx = sq ? 480 : X, hw = sq ? 540 : W, hy = sq ? 100 : 76;
-    r += `<text x="${hx}" y="${hy}" style="${serif};fill:var(--ink-2)" font-size="22" font-weight="700" letter-spacing="4">AI沼診断</text>
+    r += `<text x="${hx}" y="${hy}" style="${serif};fill:var(--ink-2)" font-size="22" font-weight="700" letter-spacing="4">AI沼診断<tspan style="${sans};fill:var(--ink)" font-size="19" letter-spacing="1" dx="14">${d.label}</tspan></text>
       <text x="${hx + hw}" y="${hy}" text-anchor="end" style="${mono};fill:var(--ink-2)" font-size="20" letter-spacing="4">${d.code}</text>
       <text x="${hx}" y="${hy + 90}" style="${serif};fill:var(--ink)" font-size="${sq ? 72 : 76}" font-weight="700" letter-spacing="6">${esc(t.name)}型</text>
       <text x="${hx}" y="${hy + 136}" style="${serif};fill:var(--moss)" font-size="30" font-weight="700" letter-spacing="3">${esc(t.sub)}</text>
@@ -253,24 +278,22 @@ document.addEventListener("DOMContentLoaded", () => {
       <text x="${hx + 16}" y="${hy + 184}" style="${serif};fill:var(--ink)" font-size="${sq ? 24 : 25}">「${esc(t.catch)}」</text>
       <text x="${hx}" y="${hy + 232}" style="${sans};fill:var(--ink-2)" font-size="21">浸かり具合 <tspan style="fill:var(--ink)" font-weight="700">${d.soak}</tspan>「${d.soakWord}」</text>`;
     y = sq ? 480 : hy + 268;
-    // 4軸のバーと★(判定の確かさ)
-    r += `<text x="${X}" y="${y}" style="${sans};fill:var(--ink-3)" font-size="16">4つの泳ぎ方 ・ ★ 判定の確かさ${k === "ai" ? "(②④は★3まで(claude.ai))" : ""}</text>`;
+    // ★はカードに載せない(裏に載せる。DEC-199)
+    r += `<text x="${X}" y="${y}" style="${sans};fill:var(--ink-3)" font-size="16">4つの泳ぎ方</text>`;
     y += 32;
-    const lw = 96, sw = 120, tx = X + lw + 8, tw = W - lw - sw - 90, gap = sq ? 56 : 36;
+    const lw = 96, tx = X + lw + 8, tw = W - lw - 96, gap = sq ? 56 : 36;
     d.axes.forEach((ax, i) => {
-      const yy = y + i * gap, mid = tx + tw / 2, pos = mid + ax.v * tw / 2, on = ax.v < 0 ? "L" : "R";
-      const cap = k === "ai" && (i === 1 || i === 3) ? 3 : 5;
+      const yy = y + i * gap, mid = tx + tw / 2, pos = mid + ax.v * tw / 2;
+      const on = ax.why === "汽水域" ? "" : (ax.v < 0 ? "L" : "R"); // 汽水域の軸は寄った側を太字にしない(DEC-201)
       r += `<text x="${X + lw}" y="${yy + 7}" text-anchor="end" style="${sans};fill:${on === "L" ? "var(--ink)" : "var(--ink-3)"}" font-size="18" font-weight="${on === "L" ? 700 : 400}">${ax.L}</text>
         <line x1="${tx}" x2="${tx + tw}" y1="${yy}" y2="${yy}" style="stroke:var(--ink-3)" stroke-width="2" ${ax.ref ? 'stroke-dasharray="5 5"' : ""}/>
         <line x1="${mid}" x2="${mid}" y1="${yy - 9}" y2="${yy + 9}" style="stroke:var(--ink-3)" stroke-width="1.5"/>
         <rect x="${Math.min(pos, mid)}" y="${yy - 4}" width="${Math.abs(pos - mid)}" height="8" rx="3" style="fill:var(${ax.c})" ${ax.ref ? 'opacity=".45"' : ""}/>
         <circle cx="${pos}" cy="${yy}" r="8" style="fill:${ax.ref ? "var(--paper)" : `var(${ax.c})`};stroke:var(${ax.c})" stroke-width="3"/>
-        <text x="${tx + tw + 8}" y="${yy + 7}" style="${sans};fill:${on === "R" ? "var(--ink)" : "var(--ink-3)"}" font-size="18" font-weight="${on === "R" ? 700 : 400}">${ax.R}</text>
-        <text x="${X + W}" y="${yy + 7}" text-anchor="end" style="fill:var(--ochre)" font-size="18" letter-spacing="1">${star(ax.s, cap)}${ax.ref ? "" : ""}</text>`;
-      if (ax.ref) r += `<text x="${X + W - sw - 4}" y="${yy - 8}" text-anchor="end" style="${sans};fill:var(--ink-2)" font-size="13">参考</text>`;
+        <text x="${tx + tw + 8}" y="${yy + 7}" style="${sans};fill:${on === "R" ? "var(--ink)" : "var(--ink-3)"}" font-size="18" font-weight="${on === "R" ? 700 : 400}">${ax.R}</text>`;
+      if (ax.ref) r += `<text x="${tx + tw}" y="${yy - 8}" text-anchor="end" style="${sans};fill:var(--ink-2)" font-size="13">参考</text>`;
     });
     y += 4 * gap + (sq ? 30 : 4);
-    // 称号(欄ごと)・統計・舵取り
     const ti = p.titles.map(i => d.titles[i]).filter(Boolean);
     let cx = X;
     ti.forEach((x, i) => {
@@ -284,30 +307,127 @@ document.addEventListener("DOMContentLoaded", () => {
     if (p.stat) line.push(`${d.stat.k} <tspan style="fill:var(--ink)" font-weight="700">${esc(d.stat.v)}</tspan>`);
     if (k === "cc" && p.steer) line.push(`舵取り(傾向):<tspan style="fill:var(--ink)" font-weight="700">${d.steer}</tspan>`);
     if (line.length) r += `<text x="${X}" y="${y + 16}" style="${sans};fill:var(--ink-2)" font-size="19">${line.join("　")}</text>`;
-    // 隅:診断日・観測した量・物差しの版・系列、ハッシュタグ
     const fy = VH - 32;
     r += `<text x="${sq ? 60 : 40}" y="${fy}" style="${sans};fill:var(--ink-3)" font-size="16">${d.date} 診断 ・ 観測 約${d.obs}/${d.period} ・ 物差し ${d.ruler} ・ ${d.label}</text>
       <text x="${VW - 40}" y="${fy}" text-anchor="end" style="${sans};fill:var(--ink-3)" font-size="17" font-weight="700">#AI沼診断</text>`;
-    return `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="結果カードのプレビュー(${VW}×${VH})">
+    return `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="結果カード(${d.label}・${VW}×${VH})">
       <rect width="${VW}" height="${VH}" style="fill:var(--paper)"/>
       <rect width="${VW}" height="${VH}" style="fill:var(--paper-2)" opacity=".5"/>
       <rect x="14" y="14" width="${VW - 28}" height="${VH - 28}" rx="3" style="fill:none;stroke:var(--line)" stroke-width="3" filter="url(#kasure)" opacity=".85"/>
       ${img}${r}</svg>`;
   }
-  function renderCard() {
-    $("#cardFrame").className = "cardframe" + (size === "sq" ? " sq" : "");
-    $("#cardFrame").innerHTML = cardSvg(cardSer);
-    $("#cardSizeLbl").textContent = size === "sq" ? "1080×1080" : "1200×630";
-    const d = SER[cardSer], p = PICK[cardSer];
+
+  /* ---------- カードの裏(詳細)。self=true は自分用 ---------- */
+  function backHtml(k, self) {
+    const d = SER[k], t = BY[d.code], p = PICK[k];
+    const ti = self ? d.titles : p.titles.map(i => d.titles[i]).filter(Boolean);
+    const steerOn = k === "cc" && (self || p.steer);
+    const cap = i => (k === "ai" && (i === 1 || i === 3) ? 3 : 5);
+    // ★は5つの枠。claude.ai の②④は上限より先を薄い印(DEC-201)
+    const star5 = (n, c) => "★".repeat(n) + "☆".repeat(c - n) + (c < 5 ? `<span class="off">${"☆".repeat(5 - c)}</span>` : "");
+    const SHORT = ["指示", "関わり", "使い道", "広げ方"];
+    const axes = d.axes.map((ax, i) => {
+      const kisui = ax.why === "汽水域", on = kisui ? "" : (ax.v < 0 ? "L" : "R"), l = 50 + Math.min(0, ax.v) * 50, w = Math.abs(ax.v) * 50;
+      return `<div class="axrow"><span>${NO[i]} ${ax.n}</span><span class="${on === "L" ? "on" : "off"}">${ax.L}</span>
+        <span class="bar"><span class="fill" style="left:${l}%;width:${w}%;background:var(${ax.c})${ax.ref ? ";opacity:.45" : ""}"></span></span>
+        <span class="${on === "R" ? "on" : "off"}">${ax.R}${ax.ref ? '<span class="ref">参考</span>' : ""}</span></div>`;
+    }).join("");
+    const caps = d.axes.map((ax, i) => (ax.why && ax.why !== "汽水域" && !ax.why.startsWith("②④") ? `${NO[i]} ${ax.why}` : "")).filter(Boolean);
+    const road = d.road.map((s, i) => `<li class="${i === d.road.length - 1 ? "now" : ""}">${s[0]}${steerOn && s[1] ? `<small>・${s[1]}</small>` : ""}</li>`).join('<li class="arr">→</li>');
+    const spark = (vals, c) => { const W = 120, H = 28, pts = vals.map((v, j) => `${(j / (vals.length - 1)) * W},${H / 2 - v * (H / 2 - 2)}`).join(" ");
+      return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--ink-3)" stroke-width="1" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" style="stroke:var(${c})" stroke-width="2.5"/></svg>`; };
+    const steerEv = steerOn ? `<p><b>舵取り</b>(場面ごとの指標と寄り方)</p>
+      <table class="ev"><tr><th>場面</th><th>指標</th><th>寄り方</th></tr>${d.steerEv.map(s =>
+        `<tr><td>${s.scene}</td><td>${s.rows.map(r => `${r[0]} ${r[1]}<span class="${r[2] === "k" ? "side-k" : "side-f"}">(${r[2] === "k" ? "自分の考え" : "任せて流れる"})</span>`).join("<br>")}</td><td>${s.lean}</td></tr>`).join("")}
+        <tr><td>承認するとき</td><td colspan="2">${d.approve.map(a => `${a[0]} ${a[1]}`).join("<br>")}<br><span class="small">段階の計算には使っていません(確認の画面が出るか・隔離した環境かで値が変わるため)</span></td></tr></table>` : "";
+    return `<div class="back-in">
+      <div class="back-top"><button type="button" data-flip-front>表に戻す ↺</button></div>
+      ${self ? `<p class="selfmark">自分用:カードで外した項目も出ます。人に見せるときは「人に見せる用」に</p>` : ""}
+      <img class="crt" src="img/${d.code}-s.jpg" alt="" width="64" height="64">
+      <div class="back-h"><h2>${esc(t.name)}型</h2><span class="soak">${d.soak}「${d.soakWord}」</span></div>
+      <p class="sub2">${esc(t.sub)}</p><p class="catch2">「${esc(t.catch)}」</p>
+      <p class="meta">${d.label} ・ ${d.date} 診断 ・ 観測 約${d.obs}/${d.period}</p>
+      <div class="chips"><span class="chip code">${d.code}</span><span class="chip">${d.group}</span>${d.kisui ? `<span class="chip kisui">${d.kisui}</span>` : ""}</div>
+
+      <div class="blk"><h3>ステータス</h3><dl class="kv">
+        <dt>浸かり具合</dt><dd>${d.soak}「${d.soakWord}」<span class="inl">使う量の目安で、深いほど良い・悪いではありません</span></dd>
+        ${ti.length ? `<dt>称号</dt><dd>${ti.map(x => `<span class="ttl">${esc(x.t)}</span>`).join("")}<span class="inl">${ti.map(x => x.cond).join("/")}</span></dd>` : ""}
+        <dt>★ 判定の確かさ</dt><dd>${d.axes.map((ax, i) => `${NO[i]}${SHORT[i]} <span class="stars">${star5(ax.s, cap(i))}</span>`).join("　")}
+          <span class="inl">その軸で、どちら側かがどれだけはっきり出たか。★が少ないのは中ほど・件数が少ないなどのためで、使い方の良し悪しではありません${k === "ai" ? "。②④は★3まで(claude.ai)" : ""}${caps.length ? "。" + caps.join("/") : ""}</span></dd>
+        ${k === "cc" ? (steerOn ? `<dt>舵取り</dt><dd>舵取り(傾向):${d.steer}<span class="inl">発言と、計画・止め方から見た傾向です</span></dd>` : "")
+          : `<dt>舵取り</dt><dd class="small">claude.ai には承認の情報が無いため、舵取りはありません</dd>`}
+      </dl></div>
+
+      <div class="blk"><h3>4軸の向き</h3>${axes}</div>
+
+      <div class="blk says"><h3>${esc(t.name)}からひとこと</h3><p class="one">${esc(d.one)}</p><p class="desc">${esc(d.desc)}</p><span class="inl">Claude が書いた解説 — 画面だけ。カードには載りません</span></div>
+
+      <div class="blk"><h3>使い方の変遷${d.chg.map(i => `<span class="chg">${NO[i]}変化あり</span>`).join("")}</h3><ol class="road">${road}</ol><p class="small">${d.summary}</p></div>
+
+      <details class="more" data-key="read"><summary>読み方</summary><div class="body">
+        ${ti.length ? `<p>称号は、目立った使い方の印です。</p>` : ""}
+        ${steerOn ? `<p>舵取りの段階:流れまかせ/ときどき舵/舵を握る は使い方の違いで、上下ではありません。</p>` : ""}
+        <p>変遷の線は、作業の中身が違うだけでも動きます。印は原因とは限りません。</p>
+        <p>同じ物差し(${d.ruler})で、過去の分も測り直しています。</p>
+      </div></details>
+      <details class="more" data-key="trend"><summary>推移と比べる相手</summary><div class="body">
+        ${d.axes.map((ax, i) => `<p>${NO[i]} ${ax.n} ${spark(d.trend[i], ax.c)}</p>`).join("")}
+        <p class="small">この30日(初め)/蓄積の全期間 ・ ${d.comp}</p>
+        ${self && d.comment ? `<p>${esc(d.comment)}</p>` : ""}
+      </div></details>
+      <details class="more" data-key="nums"><summary>4軸の数値</summary><div class="body">
+        <p>${d.axes.map((ax, i) => `${NO[i]} ${d.cnt[i]}`).join(" ・ ")}</p>
+        ${d.rev ? `<p>${d.rev}</p>` : ""}${self && d.axes.some(a => a.ref) ? `<p>「参考」の理由:${d.axes.filter(a => a.ref).map(a => a.why).join("/")}</p>` : ""}
+      </div></details>
+      <details class="more" data-key="ev"><summary>根拠の数字</summary><div class="body">${steerEv}<p><b>4軸</b> ${d.axEv}</p>${self ? `<p>${d.excl}</p>` : ""}</div></details>
+      ${self ? `<details class="more" data-key="log"><summary>沼のきろく・相性・回遊度・生き物</summary><div class="body"><p>${d.log}</p><p>${d.match}</p><p>${d.roam}</p><p>${esc(t.name)}という生き物:(情景・鳴き声・愛される癖。TYPES.md の文言)</p></div></details>` : ""}
+    </div>`;
+  }
+
+  /* ---------- 表と裏を描く・回す ---------- */
+  function fitHeight() {
+    const f = back ? $("#faceBack") : $("#faceFront");
+    $("#flipIn").style.height = f.offsetHeight + "px";
+  }
+  // 折りたたみの開閉は、系列・自分用と人に見せる用を切り替えても保つ(DEC-201)
+  const openKeys = new Set();
+  function render() {
+    $$("#faceBack details[data-key]").forEach(el => el.open ? openKeys.add(el.dataset.key) : openKeys.delete(el.dataset.key));
+    $("#flip").classList.toggle("sq", size === "sq");
+    $("#faceFront").innerHTML = cardSvg(ser);
+    $("#faceBack").innerHTML = backHtml(ser, view === "self");
+    $$("#faceBack details[data-key]").forEach(el => { el.open = openKeys.has(el.dataset.key); });
+    renderOpts();
+    requestAnimationFrame(fitHeight);
+  }
+  function setBack(b) {
+    back = b;
+    $("#flip").classList.toggle("is-back", b);
+    $("#faceFront").setAttribute("aria-hidden", String(b));
+    $("#faceBack").setAttribute("aria-hidden", String(!b));
+    if ("inert" in HTMLElement.prototype) { $("#faceFront").inert = b; $("#faceBack").inert = !b; }
+    $("#flipBtn").textContent = b ? "カードの表に戻す" : "カードの裏側を見る";
+    $("#frontOps").hidden = b; $("#flipNote").hidden = b; // 裏の間は保存・文面を出さない(DEC-201)
+    fitHeight();
+  }
+  $("#optsBox").addEventListener("toggle", () => { if ($("#optsBox").open && back) setBack(false); });
+  $("#flipBtn").addEventListener("click", () => setBack(!back));
+  $("#faceBack").addEventListener("click", e => { if (e.target.closest("[data-flip-front]")) { setBack(false); $("#flipBtn").focus(); } });
+  $("#faceBack").addEventListener("toggle", fitHeight, true);
+  addEventListener("resize", fitHeight);
+
+  /* ---------- カードに載せる項目(自分用) ---------- */
+  function renderOpts() {
+    const d = SER[ser], p = PICK[ser];
     $("#optTitles").innerHTML = `<span>称号(2つまで)</span>` + d.titles.map((x, i) =>
       `<label><input type="checkbox" data-t="${i}" ${p.titles.includes(i) ? "checked" : ""}> ${esc(x.t)}</label>`).join("");
     $("#optStat").innerHTML = `<span>統計</span><label><input type="checkbox" id="cStat" ${p.stat ? "checked" : ""}> ${d.stat.k} ${d.stat.v}</label>`;
-    $("#optSteer").innerHTML = cardSer === "cc"
-      ? `<span>舵取り</span><label><input type="checkbox" id="cSteer" ${p.steer ? "checked" : ""}> 舵取り(傾向):${d.steer}</label>`
-      : `<span>舵取り</span><span class="dis">claude.ai には舵取りがありません</span>`;
+    $("#optSteer").innerHTML = ser === "cc"
+      ? `<span>舵取り</span><label><input type="checkbox" id="cSteer" ${p.steer ? "checked" : ""}> ${d.steer}</label>`
+      : `<span>舵取り</span><span class="dis">claude.ai にはありません</span>`;
   }
   document.addEventListener("change", e => {
-    const el = e.target, p = PICK[cardSer];
+    const el = e.target, p = PICK[ser];
     if (el.dataset.t !== undefined) {
       const i = +el.dataset.t;
       if (el.checked) { if (p.titles.length >= 2) { el.checked = false; toast("カードに載せられる称号は2つまでです"); return; } p.titles.push(i); }
@@ -315,10 +435,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (el.id === "cStat") p.stat = el.checked;
     if (el.id === "cSteer") p.steer = el.checked;
-    renderCard(); renderShare();
+    render();
   });
 
-  /* ---------- 投稿の文面(5.3) ---------- */
+  /* ---------- 投稿の文面 ---------- */
   function postText(k) {
     const d = SER[k], t = BY[d.code], p = PICK[k];
     let s = (k === "ai" ? "claude.ai の使い方では、" : "") + `私は${t.name}型(${d.soak})でした。「${t.catch}」`;
@@ -327,82 +447,32 @@ document.addEventListener("DOMContentLoaded", () => {
     if (k === "cc" && p.steer) s += ` 舵取り(傾向):${d.steer}`;
     return s + " #AI沼診断";
   }
-  $("#mkPost").addEventListener("click", () => {
-    $("#postPrev").hidden = false; $("#postText").value = postText(cardSer);
-    toast("カードの選び方を覚えました(この系列)");
-  });
+  $("#mkPost").addEventListener("click", () => { $("#postPrev").hidden = false; $("#postText").value = postText(ser); toast("カードの選び方を覚えました(この系列)"); });
   $("#copyPost").addEventListener("click", () => {
     const v = $("#postText").value;
     (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("文面を写しました"), () => { $("#postText").select(); toast("文面を選びました。コピーしてください"); });
   });
-  $("#savePng").addEventListener("click", () => toast("見本:ブラウザの中で PNG を描いて保存します(付帯情報なし。ai-numa-card-2026-12-04.png)。選び方を覚えました"));
-
-  /* ---------- 人に見せる用の表示 ---------- */
-  function panel(k) {
-    const d = SER[k], t = BY[d.code], p = PICK[k];
-    const ti = p.titles.map(i => d.titles[i]).filter(Boolean);
-    const steerOn = k === "cc" && p.steer;
-    const axes = d.axes.map((ax, i) => {
-      const on = ax.v < 0 ? "L" : "R", l = 50 + Math.min(0, ax.v) * 50, w = Math.abs(ax.v) * 50;
-      const cap = k === "ai" && (i === 1 || i === 3) ? 3 : 5;
-      return `<div class="axrow"><span>${["①", "②", "③", "④"][i]} ${ax.n}</span><span class="${on === "L" ? "on" : "off"}">${ax.L}</span>
-        <span class="bar"><span class="fill" style="left:${l}%;width:${w}%;background:var(${ax.c})${ax.ref ? ";opacity:.45" : ""}"></span></span>
-        <span class="${on === "R" ? "on" : "off"}">${ax.R}</span><span class="st"><span class="stars">${star(ax.s, cap)}</span>${ax.ref ? '<span class="ref">参考</span>' : ""}</span></div>`;
-    }).join("");
-    const caps = d.axes.map((ax, i) => ax.why && ax.why !== "汽水域" ? `${["①", "②", "③", "④"][i]} ${ax.why}` : "").filter(Boolean);
-    const steerEv = steerOn ? `<h3>舵取りの根拠<small>場面ごとの指標と、効いた側</small></h3>
-      <table class="ev"><tr><th>場面</th><th>指標</th><th>寄り方</th></tr>${d.steerEv.map(s =>
-        `<tr><td>${s.scene}</td><td>${s.rows.map(r => `${r[0]} ${r[1]}<span class="${r[2] === "k" ? "side-k" : "side-f"}">(${r[2] === "k" ? "自分の考え" : "任せて流れる"})</span>`).join("<br>")}</td><td>${s.lean}</td></tr>`).join("")}
-        <tr><td>承認するとき</td><td colspan="2">${d.approve.map(a => `${a[0]} ${a[1]}`).join("<br>")}<p class="note">段階の計算には使っていません(確認の画面が出るかどうか・隔離した環境かどうかで値が変わるため)</p></td></tr></table>` : "";
-    const road = d.road.map((s, i) => `<li class="${i === d.road.length - 1 ? "now" : ""}">${s[0]}${steerOn && s[1] ? `<small>・${s[1]}</small>` : ""}</li>`).join('<li class="arr">→</li>');
-    return `<article class="panel ink-frame sheet">
-      <p class="series">${d.label} の結果</p>
-      <div class="phero"><img src="img/${d.code}-s.jpg" alt="${esc(t.name)}のカード" width="400" height="400">
-        <div><h2>${esc(t.name)}型<span class="soak">${d.soak}</span></h2>
-          <p class="sub">${esc(t.sub)}</p><p class="catch">「${esc(t.catch)}」</p>
-          <div class="chips"><span class="chip code">${d.code}</span><span class="chip">${d.group}</span>${d.kisui ? `<span class="chip kisui">${d.kisui}</span>` : ""}</div></div></div>
-      <p class="obs">${d.date} 診断 ・ 観測した量 ${d.obs}/${d.period}</p>
-      <div class="blk"><h3>ステータス</h3><dl class="kv">
-        <dt>浸かり具合</dt><dd>${d.soak}「${d.soakWord}」<p class="note">使う量の目安で、深いほど良い・悪いではありません</p></dd>
-        ${ti.length ? `<dt>称号</dt><dd>${ti.map(x => `<span class="ttl">${esc(x.t)}</span>`).join("")}<p class="note">目立った使い方の印です(${ti.map(x => x.cond).join("/")})</p></dd>` : ""}
-        <dt>★ 判定の確かさ</dt><dd>${d.axes.map((ax, i) => `${["①", "②", "③", "④"][i]}<span class="stars">${star(ax.s, k === "ai" && (i === 1 || i === 3) ? 3 : 5)}</span>`).join(" ")}
-          <p class="note">型の向きがどれだけはっきり出たかです。多いほど良いという意味ではありません${caps.length ? "。" + caps.join("/") : ""}${k === "ai" ? "。②④は★3まで(claude.ai)" : ""}</p></dd>
-        ${steerOn ? `<dt>舵取り</dt><dd>舵取り(傾向):${d.steer}<p class="note">発言と、計画・止め方から見た傾向です。流れまかせ/ときどき舵/舵を握る は使い方の違いで、上下ではありません</p></dd>` : ""}
-      </dl></div>
-      <div class="blk"><h3>4軸の向き</h3>${axes}</div>
-      <div class="blk">${steerEv}<h3>4軸の根拠</h3><p style="font-size:.86rem;margin:0">${d.axEv}</p></div>
-      <div class="blk says"><h3>${esc(t.name)}からひとこと</h3><p class="one">${esc(d.one)}</p><p style="margin:0;font-size:.95rem">${esc(d.desc)}</p></div>
-      <div class="blk"><h3>使い方の変遷<small>推移のグラフは結果の画面のもの(この30日)を、舵取りの線を除いて出す</small></h3>
-        <ol class="road">${road}</ol><p class="note">まとめ:${d.summary}。作業の中身が違うだけでも線は動きます。印は原因とは限りません</p></div>
-    </article>`;
-  }
-  function renderShare() {
-    const ks = !hasAi ? ["cc"] : show === "both" ? ["cc", "ai"] : [show];
-    $("#sharePanels").className = "cols" + (ks.length === 2 ? " two" : "");
-    $("#sharePanels").innerHTML = ks.map(panel).join("");
-  }
+  $("#savePng").addEventListener("click", () => toast("見本:カードの表を PNG で保存します(付帯情報なし)。選び方を覚えました"));
 
   /* ---------- 切り替え ---------- */
   function press(sel, attr, val) { $$(sel).forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === val))); }
   $$("[data-view-btn]").forEach(b => b.addEventListener("click", () => {
-    view = b.dataset.viewBtn; document.body.dataset.view = view; press("[data-view-btn]", "viewBtn", view); renderShare(); scrollTo({ top: 0 });
+    view = b.dataset.viewBtn; document.body.dataset.view = view; press("[data-view-btn]", "viewBtn", view); $("#postPrev").hidden = true; render();
   }));
-  $$("[data-show]").forEach(b => b.addEventListener("click", () => { show = b.dataset.show; press("[data-show]", "show", show); renderShare(); }));
-  $$("[data-card-series]").forEach(b => b.addEventListener("click", () => {
-    cardSer = b.dataset.cardSeries; press("[data-card-series]", "cardSeries", cardSer); $("#postPrev").hidden = true; renderCard();
-  }));
-  $$("[data-size]").forEach(b => b.addEventListener("click", () => { size = b.dataset.size; press("[data-size]", "size", size); renderCard(); }));
+  $$("[data-ser]").forEach(b => b.addEventListener("click", () => { ser = b.dataset.ser; press("[data-ser]", "ser", ser); $("#postPrev").hidden = true; render(); }));
+  $$("[data-size]").forEach(b => b.addEventListener("click", () => { size = b.dataset.size; press("[data-size]", "size", size); render(); }));
   function setAi(on) {
     hasAi = on; $("#mkBoth").setAttribute("aria-pressed", String(on)); $("#mkCc").setAttribute("aria-pressed", String(!on));
-    $("#showSeriesWrap").hidden = !on; $("#cardSeriesGrp").hidden = !on;
-    if (!on) { cardSer = "cc"; press("[data-card-series]", "cardSeries", "cc"); }
-    renderCard(); renderShare();
+    $("#serSeg").hidden = !on; $("#hasAi").hidden = !on || ser === "ai";
+    if (!on) { ser = "cc"; press("[data-ser]", "ser", "cc"); }
+    render();
   }
+  $$("[data-ser]").forEach(b => b.addEventListener("click", () => { $("#hasAi").hidden = true; }));
   $("#mkBoth").addEventListener("click", () => setAi(true));
   $("#mkCc").addEventListener("click", () => setAi(false));
-  document.addEventListener("themechange", renderCard);
+  document.addEventListener("themechange", render);
 
-  renderCard(); renderShare();
+  render();
 });
 </script>
 </body>
