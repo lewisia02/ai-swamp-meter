@@ -38,6 +38,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash
 | `state_overlap`（状態変更の重なり） | 状態を変える操作を持つFeature | 同じ対象（同じレコード・同じ部品）の状態を変える操作を持つFeatureの組ごとに、同時に起きたときの組を作る |
 | `shared_component`（共通部品の利用） | 機能一覧の共通部分（`MOD-*`）の担当と、それを使う設計要素 | 部品を使う側の設計要素ごとに、配線（認証の配下にあるか等）の組を作る。同じ型の組はまとめて1本のパラメータ化したテストで確かめてよい |
 
+- **機能一覧の根拠の、依存の線の一覧（`runs/plans/feature-links.yaml`。`coding-authoring` の `catalog.md`）がある場合は、先に `python tools/ledger.py catalog-links --map-candidates` を流す。** Feature をまたぐ線のうち、作り物で代えた線（`replaceable`）と共有の状態の線（`shared_state`）を、地図の組の候補として `runs/plans/connection-map-candidates.yaml` に書く（単体では本物どうしをつながないため）。候補は必ず地図の案に写し、`description` を「何を確かめるつなぎ目か」に書き直す。確かめない組も消さず、`exclusion` に理由を書く。`import-map --dry-run` は、候補にした線が地図の案に無ければ示す。出力の「地図の種類を決められない線」は、線の一覧に `map_kind`（`screen_api` か `shared_component`）を書いてから流し直す。
 - 組を作らない（除外する）ときは、`exclusion` に理由の種類（固定の語彙）と具体的な根拠（代表の組・単体テスト・決定のID）を書く。根拠の無い除外をしない。
 - 下書きを `python tools/ledger.py import-map <ファイル> --dry-run` で検証し、組の一覧をユーザーに示す。ユーザーが承認したら `import-map <ファイル> --by <STK-*>`。地図を改訂するときは、`--dry-run` が示す「取り込んである地図との差」（消える・足す・変わる組）をそのままユーザーに示す。消える組があると取り込みは止まる。消すとユーザーが決めた組だけを `--remove <LNK-*,...>` に挙げる（`--dry-run` にも同じ `--remove` を付けて確かめる）。
 - 組の数が多いときは、`risk_level` の高い組から計画できるよう、除外の理由（`shared_derivation` 等）で代表に絞る。

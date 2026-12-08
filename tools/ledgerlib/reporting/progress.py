@@ -7,7 +7,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from ledgerlib.domain.catalog import _board_state, _feature_progress
+from ledgerlib.domain.catalog import _approved_links, _board_state, _feature_progress
+from ledgerlib.domain.catalog_links import feature_link_pairs, link_kinds
 from ledgerlib.domain.integration import IT_RESULT_LABELS, _integration_context, _integration_items
 from ledgerlib.domain.next_move import approval_needs, feature_next_move, integration_plan, it_next_move, it_summary
 from ledgerlib.domain.review import ADVERSARY_REVIEW_POINT, FEATURE_REVIEW_POINT, QUALITY_REVIEW_POINT, review_round_limit
@@ -16,7 +17,7 @@ from ledgerlib.gitops import _current_head
 from ledgerlib.paths import PROJECT_STATE_FILE, REPO_ROOT
 from ledgerlib.reporting.cost import _execution_usd, _rework_counts
 from ledgerlib.reporting.waits_view import labeled, labeled_bundle, orphan_rows, wait_rows, waits_by_owner
-from ledgerlib.store import _all_entities, load_yaml, now_iso
+from ledgerlib.store import _all_entities, load_rules, load_yaml, now_iso
 from ledgerlib.vocab import IT_STAGES, STAGES, URGENCY
 
 
@@ -174,6 +175,8 @@ def _progress_data(catalog: dict) -> dict:
             history.append(f"計画の取り直し {len(replans)} 回目（理由 {replans[-1].get('reason_ref', '-')}）")
         view = {
             "id": fid, "title": f["title"], "order": f["order"], "deps": st["deps"].get(fid, []),
+            "milestone": f.get("stage"),   # 機能一覧の節目（stages の id）。"stage" はサイクルの段の名前
+            "effort_days": f.get("effort_days"),
             "status": (ent or {}).get("status", "draft"), "stage": stage, "kind": kind, "todo": move.todo, "cmd": move.cmd,
             "needs": approval_needs(fid, ent, tasks, stage) if not closed else {"title": "", "items": [], "collapsed": False},
             "pending_extends": bool(closed and not st["done"](fid)), "dev": dev, "ut": ut,
@@ -207,9 +210,33 @@ def _progress_data(catalog: dict) -> dict:
         "running": [{"task": r["execution"].get("task_id"), "execution": r["execution"].get("execution_id"), "state": r["state"],
                      "label": _RUNNING_STATE_LABELS[r["state"]].format(task=r["execution"].get("task_id"))} for r in runs],
         "deferred": [{"id": f["feature_id"], "title": f["title"]} for f in st["deferred"]],
+        # 束ねた機能（scope: bundled）：自分の機能の行を持たず、宿主の機能で一緒に閉じる（画面から消えないように並べる）
+        "bundled": [{"id": f["feature_id"], "title": f["title"], "host": f["bundled_into"]}
+                    for f in catalog["features"] if f["scope"] == "bundled"],
         "project": (state or {}).get("案件名") or "", "phase": (state or {}).get("現フェーズ") or "",
         "generated_at": now_iso(), "head": _current_head(),
     }
     if orphans:      # 持ち主の分からない待ち（工程全体の枠に出す）。無ければ項目を足さない
         data["orphan_waits"] = [labeled(r) for r in orphans]
+    data.update(_milestones_and_links(catalog, st))
     return data
+
+
+def _milestones_and_links(catalog: dict, st: dict) -> dict:
+    """節目（機能一覧の stages）ごとの Feature と完了の数、Feature の組ごとの依存の線（承認した版の写しから）、その表示名。
+    link_pairs は、写しが無い・版が違うとき None（線の一覧を使わない案件。空の一覧〈Feature をまたぐ線が無い〉と区別する）。"""
+    in_scope = st["in_scope"]
+    milestones = [{"id": s["id"], "name": s["name"], "goal": s["goal"], "check": s["check"],
+                   "features": [f["feature_id"] for f in in_scope if f.get("stage") == s["id"]]}
+                  for s in catalog.get("stages") or []]
+    for m in milestones:
+        m["done"] = sum(1 for fid in m["features"] if st["done"](fid))
+    links = _approved_links(catalog)
+    rules = load_rules()
+    return {
+        "milestones": milestones,
+        "link_pairs": None if links is None else feature_link_pairs(catalog, links, st["deps"]),
+        "link_labels": {"kinds": {k: p["label"] for k, p in link_kinds().items()},
+                        "strengths": rules["feature_link_strength_labels"],
+                        "relations": rules["feature_pair_relation_labels"]},
+    }

@@ -3,7 +3,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any
+
+_CELL_SEP = re.compile(r"(?<!\\)\|")
+
+
+def _cells(line: str) -> list[str]:
+    """表の1行の欄。フォームは値の中の | を \\| と書くので、区切りにせず | に戻す（フォームの閲覧の画面の splitTableRow と同じ読み方）。"""
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    return [c.strip().replace("\\|", "|") for c in _CELL_SEP.split(s)]
 
 
 def _digest(body: Any) -> str:

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature_links_check.schema.json",
+  "title": "Feature Links Check（機能一覧の分け方・線の、別の目による確かめの答え）",
+  "description": "ledger.py catalog-links --check-pack が作った依頼（runs/plans/feature-links-check/pack.md）に、investigator が返す答え。項目（線 DEP-*・境目 FUNC-*）ごとに判定と根拠を持つ。catalog-links --apply-check が線の一覧に当て、does_not_hold の項目の自信を1段下げる",
+  "type": "object",
+  "required": [
+    "answers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "verdict",
+          "evidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(DEP|FUNC)-[0-9]{3}$"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "holds",
+              "does_not_hold",
+              "cannot_tell"
+            ],
+            "description": "holds＝設計書で成り立つ、does_not_hold＝設計書と食い違う（または成り立たない）、cannot_tell＝設計書から判断できない"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "根拠（文書のパスと節・表の行）。cannot_tell のときは、探した所"
+          }
+        }
+      }
+    }
+  }
+}

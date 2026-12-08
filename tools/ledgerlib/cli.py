@@ -52,6 +52,7 @@ from ledgerlib.gitops import GitReadError, _unquote_paths_for_children
 from ledgerlib.paths import ENTITY_DIRS, REPO_ROOT
 from ledgerlib.scope import load_non_writing_commands
 from ledgerlib.vocab import OCCURRENCE_KINDS, PERMANENT_FIX_KINDS, REACTION_RESULTS, STOP_REASONS, SWEEP_OUTCOMES, WAIT_KINDS, WAIT_SUPPORTS
+from ledgerlib.reporting.catalog_links import cmd_catalog_links
 from ledgerlib.reporting.catalog import _render_board, _write_board, _write_graph, cmd_board, cmd_import_catalog, cmd_record_elements, cmd_start
 from ledgerlib.reporting.cost import cmd_cost
 from ledgerlib.reporting.stop_stats import cmd_stop_stats
@@ -241,7 +242,30 @@ def main() -> None:
     s.add_argument("catalog_file", help="機能一覧（案）のYAMLファイル")
     s.add_argument("--by", default=None, help="一覧を承認した人（役割。例：STK-XX）。--dry-run以外では必須")
     s.add_argument("--dry-run", action="store_true", help="検証と一覧の表示だけを行い、取り込まない（承認前に人へ示す用）")
+    s.add_argument("--links", default=None,
+                   help="依存の線の一覧（runs/plans/feature-links.yaml）。機能一覧に写して確かめ、--dry-run では1枚の要約も出す。"
+                        "取り込み（--by）では、線の両端・種類・強さを ledger/catalog_links.yaml に写す（進み具合の画面が読む）")
     s.set_defaults(func=cmd_import_catalog)
+    s = sub.add_parser("catalog-links", help="機能一覧を作る根拠の、依存の線の一覧を扱う（runs/plans/ にだけ書く。台帳は書かない）")
+    mode = s.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--draft", action="store_true",
+                      help="docs/ の設計書の表（依存を書く列）から、線の一覧の下書きを作る")
+    mode.add_argument("--check-pack", action="store_true",
+                      help="自信が medium・low の境目と線を、理由を除いて investigator に確かめさせる依頼を作る")
+    mode.add_argument("--apply-check", default=None, metavar="ANSWER",
+                      help="investigator の答え（YAML）を線の一覧に当てる。食い違った項目は自信を1段下げる")
+    mode.add_argument("--map-candidates", action="store_true",
+                      help="Feature をまたぐ replaceable・shared_state の線を、連携の地図の組の候補にする（地図に既にある組は除く）")
+    s.add_argument("--catalog", default=None,
+                   help="機能一覧（省略時は runs/plans/feature-catalog.yaml、無ければ ledger/catalog.yaml。"
+                        "--map-candidates は ledger/catalog.yaml を先に使う）")
+    s.add_argument("--links", default=None, help="線の一覧（省略時は runs/plans/feature-links.yaml。--draft では使わない）")
+    s.add_argument("--map", default=None,
+                   help="--map-candidates で、既にある組として読む地図の案（省略時は ledger/connection_map.yaml）")
+    s.add_argument("--out", default=None,
+                   help="書き出す先（--draft の省略時は runs/plans/feature-links.draft.yaml、"
+                        "--map-candidates の省略時は runs/plans/connection-map-candidates.yaml）")
+    s.set_defaults(func=cmd_catalog_links)
     s = sub.add_parser("import-map", help="連携の地図（機能間のつながりの組 LNK-*）を検証してLedgerへ取り込む")
     s.add_argument("map_file", help="連携の地図（案）のYAMLファイル")
     s.add_argument("--by", default=None, help="地図を承認した人（役割。例：STK-XX）。--dry-run以外では必須")

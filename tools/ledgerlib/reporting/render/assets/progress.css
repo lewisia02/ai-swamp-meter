@@ -47,7 +47,21 @@
 #t-progress .e.up { stroke: var(--strong); stroke-width: 2.4; }
 #t-progress .e.down { stroke: #7d8693; stroke-width: 2; }
 #t-progress .e.ext { stroke-dasharray: 5 4; }
-#t-progress .dimmed .e:not(.up):not(.down) { stroke: #22272f; }
+#t-progress .dimmed .e:not(.up):not(.down):not(.nd) { stroke: #22272f; }
+/* 組の関係の強さ（強い＝太い・弱い＝点線）と、依存にならない線（選んだ機能の分だけ。色は判断待ち・止まりの黄・赤を避ける） */
+#t-progress .e.rs { stroke-width: 2.4; }
+#t-progress .e.up.rs, #t-progress .e.down.rs { stroke-width: 3.4; }
+#t-progress .e.rw { stroke-dasharray: 2 4; }
+#t-progress .e.nd { stroke: #6f9fd8; stroke-width: 1.8; stroke-dasharray: 1 5; stroke-linecap: round; }
+/* 節目の帯（箱の後ろ）。到達した節目は枠を明るく */
+#t-progress .band rect { fill: #171b21; stroke: #262c35; }
+#t-progress .band.reached rect { stroke: #4a5566; }
+#t-progress .bandh text { font-size: 12px; fill: var(--muted); paint-order: stroke; stroke: #171b21; stroke-width: 5px; stroke-linejoin: round; }
+#t-progress .deps { list-style: none; margin: 4px 0 8px; padding: 0; }
+#t-progress h3 ~ .lab { font-size: 12px; color: var(--muted); }
+#t-progress .deps li { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid #22272f; cursor: pointer; font-size: 13px; }
+#t-progress .deps .rel { margin-left: 8px; font-size: 11px; color: var(--muted); border: 1px solid #343b46; border-radius: 3px; padding: 0 4px; }
+#t-progress .deps .rel.strong { color: var(--strong); border-color: var(--muted); }
 #t-progress .n { cursor: pointer; }
 #t-progress .n rect.b { fill: var(--raise); stroke: var(--border); stroke-width: 1; }
 #t-progress .n .id { font-size: 11px; fill: var(--muted); font-weight: 600; }

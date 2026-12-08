@@ -12,6 +12,7 @@ RULES_FILE = _TOOLS_DIR / "ledger_rules.yaml"
 POLICY_FILE = REPO_ROOT / ".claude" / "hooks" / "policy.yaml"   # Hook の規則。ledger.py のサブコマンドの分類（ledger_command_classes）もここ
 FIX_PATTERNS_FILE = REPO_ROOT / ".claude" / "reference" / "fix_patterns.yaml"   # 修正・指摘の型の一覧（案件によらない。発生は台帳の ledger/patterns/）
 CATALOG_FILE = LEDGER_DIR / "catalog.yaml"   # 機能一覧（import-catalogが書く。固定の部分だけを持ち、進捗は持たない）
+CATALOG_LINKS_FILE = LEDGER_DIR / "catalog_links.yaml"   # 承認した機能一覧の検査に通した、依存の線の一覧の写し（import-catalog --by --links が書く。承認の対象でなく記録。進み具合の画面が読む）
 CONNECTION_MAP_FILE = LEDGER_DIR / "connection_map.yaml"   # 連携の地図（import-mapが書く。機能間のつながりの組 LNK-*）
 RENDER_ASSETS_DIR = _TOOLS_DIR / "ledgerlib" / "reporting" / "render" / "assets"   # 描画が埋め込むCSS・JS
 RETRO_DIR = REPO_ROOT / "docs" / "05_Development" / "03_Notes"   # 実装後の振り返り（retroが雛形を置く）
@@ -42,6 +43,8 @@ SCHEMA_FILES = {
     "test_case": "test_case.schema.json",
     "review_report": "review_report.schema.json",
     "feature_catalog": "feature_catalog.schema.json",
+    "feature_links": "feature_links.schema.json",
+    "feature_links_check": "feature_links_check.schema.json",
     "environment": "environment.schema.json",
     "connection_map": "connection_map.schema.json",
     "adversary_report": "adversary_report.schema.json",
@@ -67,6 +70,8 @@ SCHEMA_FILES = {
 
 PROJECT_SCOPE_FILE = REPO_ROOT / "project_scope.yaml"
 PROJECT_STATE_FILE = REPO_ROOT / "project_state.yml"   # 案件名・現フェーズ（進み具合の画面が読む）
+PLANS_DIR = REPO_ROOT / "runs" / "plans"   # 計画役の出力・機能一覧の案・依存の線の一覧（ledger_rules.yaml の runs_layout）
+FEATURE_LINKS_FILE = PLANS_DIR / "feature-links.yaml"   # 依存の線の一覧（catalog-links・import-catalog --links・import-map が読む）
 QUALITY_PACK_DIR = REPO_ROOT / "runs" / "quality-pack"
 MUTANT_PACK_DIR = REPO_ROOT / "runs" / "mutant-pack"   # 変異の書き手（mutant-writer）への入力。policy.yaml で書き手に読ませる場所
 REVIEW_PACK_DIR = REPO_ROOT / "runs" / "review-pack"

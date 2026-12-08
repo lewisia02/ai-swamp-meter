@@ -124,7 +124,13 @@ def col(table: Table, name: str) -> int:
 
 # ---------- ID の指定（DEC-XXX,DEC-XXX-DEC-XXX のような書き方）----------
 
-def expand_ids(spec: str) -> list[str]:
+IDS_HELP = "決定のID。カンマ区切り・空白区切り・範囲で複数を指定できる（例：DEC-XXX,DEC-YYY / DEC-XXX DEC-YYY。番号の範囲は DEC-XXX-YYY）"
+
+
+def expand_ids(spec: str | list[str]) -> list[str]:
+    """IDの指定を展開する。リスト（コマンドの空白区切り）は、各要素をカンマ区切りの指定として読む。"""
+    if not isinstance(spec, str):
+        spec = ",".join(spec)
     out: list[str] = []
     for part in spec.split(","):
         part = part.strip()
@@ -589,7 +595,7 @@ def main() -> None:
     s.set_defaults(func=cmd_list)
 
     s = sub.add_parser("classify", help="承認区分を付ける")
-    s.add_argument("ids")
+    s.add_argument("ids", nargs="+", help=IDS_HELP)
     s.add_argument("--as", dest="as_kind", required=True, choices=list(KINDS))
     s.set_defaults(func=cmd_classify)
 
@@ -602,7 +608,7 @@ def main() -> None:
                                 ("hold", cmd_hold, "保留にする"),
                                 ("reject", cmd_reject, "却下する")]:
         s = sub.add_parser(name, help=help_text)
-        s.add_argument("ids")
+        s.add_argument("ids", nargs="+", help=IDS_HELP)
         s.add_argument("--by", required=True, help="承認者（STK-XX 等）")
         s.add_argument("--date")
         s.add_argument("--note", default="")

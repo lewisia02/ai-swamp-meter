@@ -71,6 +71,63 @@ def test_map_requires_by_unless_dry_run(repo):
     assert saved["approved_by"] == "STK-001" and saved["map_version"] == 1
 
 
+# ---- 依存の線の一覧（機能一覧の根拠）からの組の候補（catalog-links --map-candidates） ----
+# FUNC-102 の画面 SCR-001 が、FUNC-101 の API-001 を呼ぶ線を、作り物で代える（replaceable）。結合テストで本物をつなぐ候補になる
+
+
+def write_links(root: Path, **over) -> None:
+    lk = {"id": "DEP-001", "from": "SCR-001", "to": "API-001", "kind": "calls", "strength": "replaceable",
+          "map_kind": "screen_api", "sources": [{"type": "table", "doc": "d.md", "where": "w"}],
+          "confidence": "medium", "raise_by": "本文で確かめる", **over}
+    path = root / "runs" / "plans" / "feature-links.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump({"links": [lk]}, allow_unicode=True), encoding="utf-8")
+
+
+def test_a_candidate_missing_from_the_map_is_shown_by_dry_run(repo):
+    # 必ず反応する入力：線の一覧があり、地図の案に同じ種類の組が無い（MAP の screen_api の組を消す）
+    write_links(repo)
+    without = {"links": [MAP["links"][0]]}
+    r = import_map(repo, without, "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "地図にありません：screen_api SCR-001 → API-001（DEP-001" in r.stdout
+    # 除外した組でも、地図にあれば示さない
+    r = import_map(repo, MAP, "--dry-run")
+    assert r.returncode == 0 and "地図にありません" not in r.stdout, r.stdout
+
+
+def test_map_candidates_writes_a_map_that_import_map_accepts(repo):
+    write_links(repo)
+    r = ledger(repo, "catalog-links", "--map-candidates")
+    assert r.returncode == 0, r.stderr
+    out = repo / "runs" / "plans" / "connection-map-candidates.yaml"
+    body = yaml.safe_load(out.read_text(encoding="utf-8"))
+    assert [(c["id"], c["kind"], c["from"], c["to"]) for c in body["links"]] == [("LNK-001", "screen_api", ["SCR-001"], ["API-001"])]
+    # 案内した次の手順（候補を地図の案に写す）を流す：候補だけの地図が検査に通り、候補の不足も消える
+    r = ledger(repo, "import-map", str(out), "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "地図にありません" not in r.stdout
+
+
+def test_map_candidates_skips_pairs_already_in_the_map_and_names_undecided_links(repo):
+    write_links(repo)
+    assert import_map(repo, MAP, "--by", "STK-001").returncode == 0
+    r = ledger(repo, "catalog-links", "--map-candidates")
+    assert r.returncode == 0, r.stderr
+    assert yaml.safe_load((repo / "runs" / "plans" / "connection-map-candidates.yaml").read_text(encoding="utf-8")) == {"links": []}
+    lk = yaml.safe_load((repo / "runs" / "plans" / "feature-links.yaml").read_text(encoding="utf-8"))["links"][0]
+    lk.pop("map_kind")
+    (repo / "runs" / "plans" / "feature-links.yaml").write_text(yaml.safe_dump({"links": [lk]}, allow_unicode=True), encoding="utf-8")
+    r = ledger(repo, "catalog-links", "--map-candidates")
+    assert r.returncode == 0 and "地図の種類を決められない線（1件" in r.stdout and "DEP-001" in r.stdout
+
+
+def test_a_broken_link_list_is_said_not_silently_skipped(repo):
+    write_links(repo, confidence="high")   # 表だけで high：検査に通らない
+    r = import_map(repo, MAP, "--dry-run")
+    assert r.returncode == 0 and "地図の組の候補を確かめていません" in r.stdout
+
+
 # ---- 地図の改訂：消える組は --remove に過不足なく挙げたときだけ（BACKLOG の IN-17） ----
 # 地図は全体で差し替わるので、改訂案に変える組だけを書くと、ほかの組が黙って消え、「テストが無いつなぎ目」の判定から外れる。
 

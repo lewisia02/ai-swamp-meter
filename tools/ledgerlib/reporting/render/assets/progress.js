@@ -26,6 +26,11 @@
     deps.forEach(d => edges.push([d, id]));
   }
   const byId = Object.fromEntries(feats.map(f => [f.id, f]));
+  // 節目（機能一覧の stages。Feature のサイクルの段とは別）と、Feature の組ごとの依存の線（承認した版の写し。無い案件は null）
+  const MS = DATA.milestones || [], PAIRS = DATA.link_pairs, LBL = DATA.link_labels;
+  const pairOf = Object.fromEntries((PAIRS || []).map(p => [p.from + ">" + p.to, p]));   // 使う側 > 使われる側
+  const kindsText = p => p.kinds.map(k => [["required", k.required], ["replaceable", k.replaceable]].filter(x => x[1])
+    .map(([s, n]) => `${LBL.kinds[k.kind] || k.kind} ${LBL.strengths[s]} ${n}`).join("・")).join("・");
   // 進行中：着手した後で、完了していないもの（Task の完了を待つ機能も含む）。未着手の「待っている」は進行中にしない
   const isActive = f => f.kind !== "done" && f.kind !== "startable" && !(f.kind === "idle" && f.status === "draft");
   const isBad = f => f.kind === "blocked";
@@ -40,7 +45,9 @@
     const act = feats.filter(isActive), fCls = act.some(isBad) ? " bad" : act.some(isTurn) ? " turn" : "";
     const iCls = it.kind === "blocked" ? " bad" : it.kind === "decide" ? " turn" : "";
     const step = (cls, h, v, total, sub, attr, bar) => `<div class="stepk${cls}"${attr || ""}><span class="h">${h}</span><span class="v">${v}<small> / ${total}</small></span>${bar || `<span class="bar"><i style="width:${total ? 100 * v / total : 0}%"></i></span>`}<span class="sub">${sub}</span></div>`;
-    const fSub = done === feats.length ? "すべて完了" : `進行中 ${act.length}・着手できる ${feats.filter(f => f.kind === "startable").length}`;
+    const reached = MS.filter(m => m.features.length && m.done === m.features.length).length;
+    const fSub = (done === feats.length ? "すべて完了" : `進行中 ${act.length}・着手できる ${feats.filter(f => f.kind === "startable").length}`) +
+      (MS.length ? `・節目 ${reached}/${MS.length} 到達` : "");
     // 着手できる（台帳の ready）は、実行できる（流す）とテストを書くに分けて出す（決定13）
     const iSub = !it.id ? "計画なし" : [c.fail ? `失敗 ${c.fail}` : "", c.rerun ? `${DATA.it_states.rerun[0]} ${c.rerun}` : "", it.runnable ? `実行できる ${it.runnable}` : "",
       it.to_write ? `テストを書く ${it.to_write}` : "", c.wait ? `前提待ち ${c.wait}` : ""].filter(Boolean).join("・") || it.stage;
@@ -67,27 +74,40 @@
     const many = feats.length > 40, W = many ? 132 : 176, H = many ? 40 : 58, Hd = many ? 18 : 58, GX = many ? 40 : 56, GY = many ? 8 : 14;
     const hOf = f => f.kind === "done" ? Hd : H;
     const depth = {}, d = id => depth[id] ??= 1 + Math.max(-1, ...((byId[id] && byId[id].deps) || []).filter(x => byId[x]).map(d));
-    const cols = {};
-    feats.forEach(f => (cols[d(f.id)] ??= []).push(f));
-    const order = Object.keys(cols).map(Number).sort((a, b) => a - b);
-    order.forEach(c => cols[c].sort((a, b) => a.order - b.order));
+    // 節目があれば、節目ごとの帯（上から節目の順）に分け、帯の中を依存の深さの列で並べる。節目の無い機能は最後の帯
+    const LH = 24, LG = 16;   // 帯の見出しの高さ・帯の間
+    const groups = (MS.length ? [...MS.map(m => ({m, fs: feats.filter(f => f.milestone === m.id)})),
+      {m: null, fs: feats.filter(f => !MS.some(m => m.id === f.milestone))}] : [{m: null, fs: feats}]).filter(g => g.fs.length);
+    groups.forEach(g => {
+      g.cols = {};
+      g.fs.forEach(f => (g.cols[d(f.id)] ??= []).push(f));
+      g.order = Object.keys(g.cols).map(Number).sort((a, b) => a - b);
+      g.order.forEach(c => g.cols[c].sort((a, b) => a.order - b.order));
+      g.hdr = MS.length ? LH : 0;
+    });
     const layout = maxH => {   // 列の高さが maxH を超えたら、隣に折り返す
-      const pos = {}; let x = 0, maxY = 0;
-      order.forEach(c => {
-        let y = 0, sub = 0;
-        cols[c].forEach(f => {
-          if (y > 0 && y + hOf(f) > maxH) { sub++; y = 0; }
-          pos[f.id] = [x + sub * (W + 12), y]; y += hOf(f) + GY; maxY = Math.max(maxY, y - GY);
+      const pos = {}, bands = []; let y0 = 0, maxX = 0;
+      groups.forEach(g => {
+        let x = 0, maxY = 0;
+        g.order.forEach(c => {
+          let y = 0, sub = 0;
+          g.cols[c].forEach(f => {
+            if (y > 0 && y + hOf(f) > maxH) { sub++; y = 0; }
+            pos[f.id] = [x + sub * (W + 12), y0 + g.hdr + y]; y += hOf(f) + GY; maxY = Math.max(maxY, y - GY);
+          });
+          x += (sub + 1) * (W + 12) - 12 + GX;
         });
-        x += (sub + 1) * (W + 12) - 12 + GX;
+        maxX = Math.max(maxX, x - GX);
+        bands.push({g, y: y0, h: g.hdr + maxY});
+        y0 += g.hdr + maxY + LG;
       });
-      return {pos, vw: x - GX, vh: maxY};
+      return {pos, bands, vw: maxX, vh: y0 - LG};
     };
     const svg = $("map"), cw = svg.clientWidth || 900, ch = svg.clientHeight || 500;
-    const tallest = Math.max(H, ...order.map(c => cols[c].reduce((a, f) => a + hOf(f) + GY, 0)));
+    const tallest = Math.max(H, ...groups.flatMap(g => g.order.map(c => g.cols[c].reduce((a, f) => a + hOf(f) + GY, 0))));
     let best = null;   // 枠に最も大きく描ける折り返しの高さ
     for (let mh = H; mh <= tallest + H; mh += H / 2) { const l = layout(mh), s = Math.min(cw / (l.vw + 24), ch / (l.vh + 24)); if (!best || s > best.s) best = {...l, s}; }
-    const {pos, vw, vh} = best, scale = Math.min(best.s, 1.25), pw = cw / scale, ph = ch / scale;
+    const {pos, bands, vw, vh} = best, scale = Math.min(best.s, 1.25), pw = cw / scale, ph = ch / scale;
     svg.setAttribute("viewBox", `${(vw - pw) / 2} ${(vh - ph) / 2} ${pw} ${ph}`);
     const fsel = sel && byId[sel] ? sel : null;   // 結合テストを選んでいるときは、地図の線を強調しない
     svg.classList.toggle("dimmed", !!fsel);
@@ -100,18 +120,35 @@
     }
     const path = (a, b, cls) => {
       const [ax, ay] = pos[a], [bx, by] = pos[b], ha = hOf(byId[a]), hb = hOf(byId[b]);
+      // 下の帯へ（節目をまたいで）左に戻る線は、箱の下から、先の箱の上へ
+      if (bx <= ax && by > ay + ha) { const m = (ay + ha + by) / 2; return `<path class="e ${cls}" d="M${ax + W / 2},${ay + ha} C${ax + W / 2},${m} ${bx + W / 2},${m} ${bx + W / 2},${by}"/>`; }
       if (bx <= ax) { const low = Math.max(ay + ha, by + hb) + GY; return `<path class="e ${cls}" d="M${ax + W / 2},${ay + ha} C${ax + W / 2},${low + 20} ${bx + W / 2},${low + 20} ${bx + W / 2},${by + hb}"/>`; }
       const x1 = ax + W, y1 = ay + ha / 2, x2 = bx, y2 = by + hb / 2, c = (x2 - x1) / 2;
       return `<path class="e ${cls}" d="M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}"/>`;
     };
     let base = "", hi = "";
+    // 線の形は、組の関係の強さ（写しがある案件だけ）：強い＝太い、弱い（作り物で代えられる線だけ）＝点線、線の一覧に無い依存＝そのまま
+    const relCls = (a, b) => { const p = pairOf[b + ">" + a]; return !p ? "" : p.relation === "strong" ? " rs" : p.relation === "weak" ? " rw" : ""; };
     edges.forEach(([a, b]) => {
       if (!pos[a] || !pos[b]) return;
       const r = !fsel ? "" : (b === fsel || (up.has(a) && up.has(b))) ? "up" : (a === fsel || (down.has(a) && down.has(b))) ? "down" : "";
-      r ? hi += path(a, b, r) : base += path(a, b, "");
+      r ? hi += path(a, b, r + relCls(a, b)) : base += path(a, b, relCls(a, b));
     });
     // 後から足す作業の線（破線）は、選んだ機能の分だけ描く
     if (fsel) DATA.ext_edges.forEach(([a, b]) => { if (pos[a] && pos[b] && (a === fsel || b === fsel)) hi += path(a, b, "ext " + (b === fsel ? "up" : "down")); });
+    // 依存にならない線（共有の状態など）だけの組は、選んだ機能の分だけ、別の色の点線で描く
+    // 間に別の箱があっても重ならないよう、箱の上辺どうしを、上に膨らむ弧で結ぶ
+    const arc = (a, b) => { const [ax, ay] = pos[a], [bx, by] = pos[b], top = Math.min(ay, by) - 18 - Math.abs(bx - ax) / 8;
+      return `<path class="e nd" d="M${ax + W / 2},${ay} C${ax + W / 2},${top} ${bx + W / 2},${top} ${bx + W / 2},${by}"/>`; };
+    if (fsel) (PAIRS || []).forEach(p => { if (!p.dependency && pos[p.from] && pos[p.to] && (p.from === fsel || p.to === fsel)) hi += arc(p.to, p.from); });
+    // 節目の帯（箱と線の後ろ）と、その見出し（線の上。縁取りで、通る線から読めるようにする）。見出しは名前・完了の数・到達点（確かめ方はマウスを乗せると出る）
+    let bandSvg = "", bandHead = "";
+    if (MS.length) bands.forEach(({g, y, h}) => {
+      const m = g.m, n = g.fs.length, k = m ? m.done : g.fs.filter(f => f.kind === "done").length;
+      const head = m ? `${m.id} ${m.name}　${k}/${n} 完了　到達点：${m.goal}` : `節目なし　${k}/${n} 完了`;
+      bandSvg += `<g class="band${m && n && k === n ? " reached" : ""}"><rect x="-10" y="${y - 6}" width="${vw + 20}" height="${h + 12}" rx="8"/></g>`;
+      bandHead += `<g class="bandh"><title>${esc(m ? `${m.id} ${m.name}\n到達点：${m.goal}\n確かめ方：${m.check}` : "節目の無い機能")}</title><text x="0" y="${y + 13}">${esc(head)}</text></g>`;
+    });
 
     // 箱の下の細い帯：その機能に関わる結合テストの状態（数は書かず、箱の title に出す）。細い印（たたんだ完了の機能）には描かない
     const itBar = (f, x, y, h) => {
@@ -147,12 +184,14 @@
         <text class="id" x="${x + 12}" y="${y + (many ? 14 : 18)}">${short}</text>
         <text class="nm" x="${x + 12}" y="${y + (many ? 30 : 37)}">${esc(t)}</text>${extra}</g>`;
     }).join("");
-    svg.innerHTML = base + hi + nodes;
+    svg.innerHTML = bandSvg + base + hi + bandHead + nodes;
     $("legend").innerHTML = `<span><i style="background:#191d24"></i>完了 ✓</span><span><i style="background:#232a35;border-color:#4a5566"></i>進行中（帯は Dev Task の完了の割合）</span>
       <span><i style="border-color:var(--accent)"></i>あなたの判断待ち</span><span><i style="border-color:var(--red)"></i>止まっている</span>
       <span><i style="border:1.5px dashed var(--muted)"></i>着手できる</span><span><i style="background:none"></i>未着手</span>
       ${DATA.it.total ? `<span>箱の下の細い帯：その機能に関わる結合テスト（緑 合格・黄 再実行が必要・赤 失敗・点 未実行・枠 前提待ち）</span>` : ""}
-      <span>線 A → B：A が作る部品を B が使う（間接的に言える線は省く）。${fsel ? `${esc(fsel)} を選択中：太い白線＝この機能が使うもの、灰の線＝この機能を使うもの、破線＝後から足す作業` : "機能を選ぶと、その前後の線を強く描く"}</span>`;
+      <span>線 A → B：A が作る部品を B が使う（間接的に言える線は省く）。${fsel ? `${esc(fsel)} を選択中：太い白線＝この機能が使うもの、灰の線＝この機能を使うもの、破線＝後から足す作業` : "機能を選ぶと、その前後の線を強く描く"}</span>
+      ${PAIRS ? `<span>線の形＝組の関係の強さ：太い＝${esc(LBL.relations.strong)}、細い＝${esc(LBL.relations.medium)}、点線＝${esc(LBL.relations.weak)}（作り物で代えられる線だけ）。${fsel ? "色の点線＝依存にならない線（共有の状態など）。" : ""}種類は機能を選ぶと右に出る</span>` : ""}
+      ${MS.length ? `<span>帯＝節目（上から順に。見出しにマウスを乗せると確かめ方）</span>` : ""}`;
   }
 
   // ループの回数とコスト。記録を始める前に閉じた機能は、回数を「記録なし」と出す（データが null）
@@ -237,6 +276,8 @@
     const all = owned.length + orphans.length, mis = misCount(owned) + misCount(orphans);
     const wl = all ? `<span class="wnote">あなたの答えを待つ記録 ${all} 件${mis ? `（<b>済んでいるのに残っている記録 ${mis} 件</b>）` : ""}${orphans.length ? `・機能に属さないもの：${targets(orphans)}` : ""}</span>` : "";
     parts.push(`<div class="next"><span class="lab">次にやること</span>${fl}${il}${wl}</div>`);
+    if (MS.length) parts.push(`<div class="opt" data-opt="3"><h3>節目（上から順に到達する）</h3><ul class="rank">${MS.map(m =>
+      `<li title="${esc(`到達点：${m.goal}\n確かめ方：${m.check}`)}"><span>${esc(m.id)} ${esc(m.name)}</span><span>${m.done}/${m.features.length} 完了${m.features.length && m.done === m.features.length ? "・到達" : ""}</span></li>`).join("")}</ul></div>`);
     const sum = k => feats.reduce((a, f) => a + (f.loops[k] || 0), 0);
     const none = k => feats.filter(f => f.loops[k] === null).length;
     const tot = {replans: sum("replans"), adversary: sum("adversary"), runs: sum("runs"), runs_not_ok: sum("runs_not_ok"), review: sum("review"),
@@ -246,8 +287,23 @@
     const score = f => f.loops.replans * 3 + f.loops.runs_not_ok;
     const top = feats.filter(f => score(f) > 0).sort((a, b) => score(b) - score(a)).slice(0, 3);
     if (top.length) parts.push(`<div class="opt" data-opt="2"><h3>やり直しの多い機能</h3><ul class="rank">${top.map(f => `<li data-id="${esc(f.id)}"><span>${esc(f.id)} ${esc(f.title)}</span><span>取り直し ${f.loops.replans}・失敗 ${f.loops.runs_not_ok}・$${(f.usd || 0).toFixed(2)}</span></li>`).join("")}</ul></div>`);
+    if ((DATA.bundled || []).length) parts.push(`<div class="why">束ねた機能（宿主の機能で一緒に閉じる）：${DATA.bundled.map(f => esc(`${f.id} ${f.title} → ${f.host}`)).join("、")}</div>`);
     if (DATA.deferred.length) parts.push(`<div class="why opt" data-opt="1">今回の範囲外：${DATA.deferred.map(f => esc(f.id + " " + f.title)).join("、")}</div>`);
     return parts.join("");
+  }
+
+  // 選んだ機能の依存：使うもの・使われるものを、種類と強さの本数つきで（地図で省いた間接の線も含む）。
+  // 写しが無い案件、または依存（uses）にあって線の一覧に無いものは「種類の記録なし」
+  function depsBlock(f) {
+    const name = id => `${esc(id)} ${esc((byId[id] || {}).title || "")}`;
+    const item = (other, p) => `<li data-id="${esc(other)}"><span>${name(other)}${p ? `<span class="rel ${esc(p.relation)}">${esc(LBL.relations[p.relation] || "")}</span>` : ""}</span>
+      <span class="why">${p ? esc(kindsText(p)) + (p.dependency ? "" : "（依存にならない：着手の順番は縛らない）") : "種類の記録なし"}</span></li>`;
+    const uses = [...new Set([...f.deps, ...(PAIRS || []).filter(p => p.from === f.id).map(p => p.to)])];
+    const usedBy = [...new Set([...feats.filter(g => g.deps.includes(f.id)).map(g => g.id), ...(PAIRS || []).filter(p => p.to === f.id).map(p => p.from)])];
+    if (!uses.length && !usedBy.length) return "";
+    const list = (label, ids, pairKey) => ids.length ? `<span class="lab">${label}（${ids.length}）</span><ul class="deps">${ids.map(o => item(o, pairOf[pairKey(o)])).join("")}</ul>` : "";
+    return `<div><h3>依存（どのような依存か）</h3>${list("使うもの", uses, o => f.id + ">" + o)}${list("使われるもの", usedBy, o => o + ">" + f.id)}
+      ${PAIRS ? "" : `<span class="why">依存の線の一覧の写しが無いため、種類は出せない（機能一覧を --links つきで取り込むと出る）</span>`}</div>`;
   }
 
   function featureView(f) {
@@ -266,6 +322,9 @@
     parts.push(`<div><h3>段</h3>${f.kind === "done" ? `<div class="line">完了（全 ${STAGES.length} 段）</div>` :
       `<div class="track">${STAGES.map((s, i) => `<i class="${i < si ? "p" : i === si ? "c" : ""}" title="${esc(s)}"></i>`).join("")}</div>
        <div class="trackcap">いまの段：<b>${esc(f.stage)}</b>（${si + 1} / ${STAGES.length}）${si + 1 < STAGES.length ? `　次：${esc(STAGES[si + 1])}` : ""}</div>`}</div>`);
+    const m = MS.find(x => x.id === f.milestone);
+    if (m) parts.push(`<div><h3>節目</h3><div class="line"><b>${esc(m.id)} ${esc(m.name)}</b>（${m.done}/${m.features.length} 完了${f.effort_days != null ? `・この機能の見込み ${f.effort_days} 日` : ""}）<br>到達点：${esc(m.goal)}<br><span class="why">確かめ方：${esc(m.check)}</span></div></div>`);
+    parts.push(depsBlock(f));
     parts.push(`<div><h3>何回まわったか・いくらかかったか</h3>${numbersLine(f.loops, f.usd)}</div>`);
     // この機能の完了を待っている結合テスト。完了した機能では出さない
     if (f.kind !== "done") parts.push(`<div class="line">この機能の完了を待つ結合テスト <b>${f.blocks_its}</b> 件${f.blocks_its ? `（うち、この機能だけを待つもの <b>${f.blocks_its_only}</b> 件）` : ""}</div>`);

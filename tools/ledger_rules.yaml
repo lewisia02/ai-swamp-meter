@@ -11,7 +11,7 @@ id_schemes:
     - { prefix: "REQ-", digits: 3, source: "要件定義書" }
     - { prefix: "AC-", digits: 3, source: "要件定義書（親REQ-*を属性に持つ）" }
     - { prefix: "UC-", digits: 3, source: "業務・ユースケース定義" }
-    - { prefix: "FUNC-", digits: 3, source: "システム機能一覧（Featureと同一。新しい階層を作らない）" }
+    - { prefix: "FUNC-", digits: 3, source: "システム機能一覧（FeatureのIDにそのまま使う。Featureは1つ以上の機能：小さい機能・設計要素を持たない機能は、機能一覧で他のFeatureに束ねる〔scope: bundled〕。新しいIDの体系は作らない）" }
     # 設計要素（作るものの単位）。種類（記号）は案件の構成で変わるため、ここでは固定しない。
     # 候補と定義は .claude/reference/文書フレームワーク.md「設計要素のID」、案件が使う種類は画面・外部I_F一覧の冒頭が正本。
     - { prefix: "<設計要素の記号>-", pattern: "^[A-Z]{2,5}-[0-9]{3}$", digits: 3, source: "画面・外部I_F一覧の冒頭「設計要素の種類」で選んだ種類の正本" }
@@ -350,6 +350,27 @@ evidence_lifecycle:
 planning:
   max_required_checklist_items_per_task: 12
   max_allowed_scope_files_per_task: 8
+
+# 機能一覧の依存の線（tools/schemas/feature_links.schema.json の kind）の、種類ごとの性質。この表が正本で、
+# import-catalog --dry-run --links の検査・Featureの組の関係の強さ・連携の地図への引き渡しが読む（coding-authoring catalog.md の②）。
+#   order：順番の制約。strong＝依存される側が先、weak＝形が決まれば並行できる、none＝表に出ない（同時に動いたときの食い違いの問題）
+#   replaceable：作り物で代えられるか。yes／hard（代えると肝心の食い違いが消える）／no（足す先そのものが要る。strength: replaceable を拒否する）
+#   verify_at：確かめる場所。integration＝Featureをまたぐなら結合テストで必ず本物をつなぐ（連携の地図の候補に送る）
+#   map_kinds：連携の地図（connection_map.schema.json）の組の種類の候補。空なら地図に送らない（土台に足す・決定待ちは単体で確かめる）
+#   dependency：機能一覧の着手順の依存（uses）に写すか。uses＝required の線を uses に写す、order_only＝依存にせず order と order_reason で守る
+#   label：人に見せる名前（進み具合の画面）。catalog.md の種類の表の「何の依存か」は、この名前で始める（test_feature_links が突き合わせる）
+feature_link_kinds:
+  calls:             { order: strong, replaceable: "yes",  verify_at: integration, map_kinds: [screen_api, shared_component], dependency: uses,       label: コードを呼ぶ }
+  data:              { order: weak,   replaceable: "yes",  verify_at: integration, map_kinds: [data_flow],                     dependency: uses,       label: データ }
+  shared_state:      { order: none,   replaceable: "hard", verify_at: integration, map_kinds: [state_overlap],                 dependency: order_only, label: 共有の状態 }
+  screen_transition: { order: weak,   replaceable: "yes",  verify_at: integration, map_kinds: [screen_transition],             dependency: uses,       label: 画面の移り }
+  extends_base:      { order: strong, replaceable: "no",   verify_at: unit,        map_kinds: [],                              dependency: order_only, label: 土台に足す }
+  decision_wait:     { order: strong, replaceable: "yes",  verify_at: unit,        map_kinds: [],                              dependency: order_only, label: 決定待ち }
+
+# 線の強さ（feature_links.schema.json の strength）と、Featureの組の関係の強さ（catalog_links.pair_strengths の値）の、人に見せる名前。
+# catalog.md の強さの説明（`required`（必須。…）の形）と関係の強さの表の1列目は、この名前を使う（test_feature_links が突き合わせる）
+feature_link_strength_labels: { required: 必須, replaceable: 作り物で代えられる }
+feature_pair_relation_labels: { strong: 強い, medium: 中くらい, weak: 弱い }
 
 # スキップ（not_applicableにする・Taskを中止する）の理由に書けないもの。
 # 「技術的な理由」だけを認める（coding-authoring Skill「Checklistが作業の正」）。

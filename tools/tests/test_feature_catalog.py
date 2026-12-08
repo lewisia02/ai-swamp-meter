@@ -348,6 +348,264 @@ def test_pending_extends_blocks_done_but_not_dependents(repo):
     assert "完了 1/2" in ledger(repo, "board").stdout
 
 
+def catalog_with_extends_only_feature() -> dict:
+    """自分の要素を持たず、FUNC-102 が作る API-002 に足すだけの FUNC-104（EX-01 の形）。"""
+    c = copy.deepcopy(BASE_CATALOG)
+    c["features"].append({"feature_id": "FUNC-104", "title": "足すだけの機能", "scope": "in_scope", "order": 3,
+                          "order_reason": "API-002 の後", "source_requirements": ["REQ-002"],
+                          "implements": [], "uses": [], "extends": ["API-002"]})
+    return c
+
+
+def import_plan_of(root: Path, fid: str, elements: list[str]) -> subprocess.CompletedProcess:
+    path = root / f"plan-{fid}-elements.yaml"
+    path.write_text(yaml.safe_dump({"feature_id": fid, "design_elements": elements}), encoding="utf-8")
+    return ledger(root, "import-plan", str(path))
+
+
+def test_import_plan_warns_when_extends_are_left_out(repo):
+    import_catalog(repo, catalog_with_extends_only_feature(), "--by", "STK-001")
+    ledger(repo, "start", "FUNC-104", "--by", "STK-001", "--reason", "x")
+    r = import_plan_of(repo, "FUNC-104", [])
+    assert r.returncode == 0, r.stderr
+    notice = [line for line in r.stdout.splitlines() if "後から足す（extends）" in line]
+    assert len(notice) == 1 and "API-002" in notice[0]
+
+
+def test_extends_in_the_plan_are_recorded_and_count_as_done(repo):
+    import_catalog(repo, catalog_with_extends_only_feature(), "--by", "STK-001")
+    ledger(repo, "start", "FUNC-104", "--by", "STK-001", "--reason", "x")
+    r = import_plan_of(repo, "FUNC-104", ["API-002"])
+    assert r.returncode == 0, r.stderr
+    assert "後から足す（extends）" not in r.stdout
+    f = yaml.safe_load((repo / "ledger" / "features" / "FUNC-104.yaml").read_text(encoding="utf-8"))
+    assert f["design_elements"] == ["API-002"]
+    f["status"] = "closed"
+    f["process_version"] = 2
+    (repo / "ledger" / "features" / "FUNC-104.yaml").write_text(yaml.safe_dump(f, allow_unicode=True), encoding="utf-8")
+    out = ledger(repo, "board").stdout
+    assert "完了 1/3" in out, out
+
+
+# ---- 節目（stages） ----
+
+
+def catalog_with_stages() -> dict:
+    c = copy.deepcopy(BASE_CATALOG)
+    c["stages"] = [{"id": "STG-01", "name": "土台", "goal": "全層が1本通る", "check": "最初の画面が開く"},
+                   {"id": "STG-02", "name": "使う側", "goal": "使う機能が動く", "check": "使う機能の受入条件"}]
+    feature(c, "FUNC-101")["stage"] = "STG-01"
+    feature(c, "FUNC-102")["stage"] = "STG-02"
+    return c
+
+
+def test_stages_are_accepted_and_shown_on_the_board(repo):
+    r = import_catalog(repo, catalog_with_stages(), "--dry-run")
+    assert r.returncode == 0, r.stderr
+    rows = [line for line in r.stdout.splitlines() if line.startswith("| STG-")]
+    assert [row.split("|")[1].strip() for row in rows] == ["STG-01 土台", "STG-02 使う側"]
+    assert rows[0].split("|")[4].strip() == "FUNC-101" and rows[1].split("|")[4].strip() == "FUNC-102"
+
+
+@pytest.mark.parametrize("breaks, expected", [
+    (lambda c: feature(c, "FUNC-102").update(stage="STG-09"), "節目（stages）に無い節目"),
+    (lambda c: feature(c, "FUNC-102").pop("stage"), "節目（stage）の無いFeature"),
+    (lambda c: c["stages"].append(dict(c["stages"][0])), "節目のIDが重複"),
+    # 推奨順は FUNC-101 → FUNC-102 のまま、節目を入れ替える：後の節目の Feature が先に来る
+    (lambda c: (feature(c, "FUNC-101").update(stage="STG-02"), feature(c, "FUNC-102").update(stage="STG-01")),
+     "前の節目なのに"),
+    (lambda c: c.pop("stages"), "節目（stages）が無いのに"),
+])
+def test_inconsistent_stages_are_rejected(repo, breaks, expected):
+    c = catalog_with_stages()
+    breaks(c)
+    r = import_catalog(repo, c, "--dry-run")
+    assert r.returncode == 1 and expected in r.stderr, r.stderr
+
+
+def test_a_catalog_without_stages_is_accepted_as_before(repo):
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "## 節目" not in r.stdout
+
+
+# ---- 束ねた機能（scope: bundled） ----
+
+
+def catalog_with_bundle() -> dict:
+    """FUNC-104（要素を持たない小さい機能）を FUNC-102 に束ねる。FUNC-102 は FUNC-104 の要件・AC も持つ。"""
+    c = copy.deepcopy(BASE_CATALOG)
+    feature(c, "FUNC-102")["source_requirements"] = ["REQ-002", "REQ-004"]
+    feature(c, "FUNC-102")["acceptance_criteria"] = ["AC-004"]
+    c["features"].append({"feature_id": "FUNC-104", "title": "小さい機能", "scope": "bundled", "bundled_into": "FUNC-102",
+                          "source_requirements": ["REQ-004"], "acceptance_criteria": ["AC-004"],
+                          "implements": [], "uses": []})
+    return c
+
+
+def test_a_bundled_feature_is_listed_on_the_overview_page(repo):
+    # 束ねた機能は自分の機能の行を持たないが、進み具合の画面から消えない（宿主つきで並べる）
+    assert import_catalog(repo, catalog_with_bundle(), "--by", "STK-001").returncode == 0
+    d = page_data(repo)
+    assert "FUNC-104" not in [f["id"] for f in d["features"]]
+    assert d["bundled"] == [{"id": "FUNC-104", "title": "小さい機能", "host": "FUNC-102"}]
+
+
+def test_a_bundled_feature_is_shown_under_its_host_and_not_counted(repo):
+    r = import_catalog(repo, catalog_with_bundle(), "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "完了 0/2" in r.stdout                                   # 束ねた機能は Feature として数えない
+    row = next(line for line in r.stdout.splitlines() if line.startswith("| 2 |"))
+    assert "FUNC-102" in row and "（束ねた機能：FUNC-104）" in row
+    assert "- FUNC-104：FUNC-102に束ねた（宿主が未完了）" in r.stdout
+
+
+@pytest.mark.parametrize("breaks, expected", [
+    (lambda c: feature(c, "FUNC-104").update(bundled_into="FUNC-199"), "が機能一覧にありません"),
+    (lambda c: feature(c, "FUNC-104").update(bundled_into="FUNC-103"), "in_scopeではありません"),
+    (lambda c: feature(c, "FUNC-104").update(uses=["TBL-001"]), "設計要素を持っています"),
+    (lambda c: feature(c, "FUNC-102").update(source_requirements=["REQ-002"]), "REQ-004"),
+    (lambda c: feature(c, "FUNC-102").pop("acceptance_criteria"), "AC-004"),
+    (lambda c: feature(c, "FUNC-104").pop("bundled_into"), "bundled_into"),
+    (lambda c: feature(c, "FUNC-101").update(bundled_into="FUNC-102"), "bundled_into"),   # in_scope に束ね先は書けない
+])
+def test_inconsistent_bundles_are_rejected(repo, breaks, expected):
+    c = catalog_with_bundle()
+    breaks(c)
+    r = import_catalog(repo, c, "--dry-run")
+    assert r.returncode == 1 and expected in r.stderr, r.stderr
+
+
+def test_a_started_feature_cannot_be_bundled(repo):
+    c = copy.deepcopy(BASE_CATALOG)
+    c["features"].append({"feature_id": "FUNC-104", "title": "小さい機能", "scope": "in_scope", "order": 3,
+                          "order_reason": "x", "source_requirements": ["REQ-002"], "implements": [], "uses": []})
+    import_catalog(repo, c, "--by", "STK-001")
+    assert ledger(repo, "start", "FUNC-104", "--by", "STK-001", "--reason", "x").returncode == 0
+    r = import_catalog(repo, catalog_with_bundle(), "--dry-run")
+    assert r.returncode == 1 and "着手済み" in r.stderr, r.stderr
+
+
+def test_starting_a_bundled_feature_points_to_its_host(repo):
+    import_catalog(repo, catalog_with_bundle(), "--by", "STK-001")
+    r = ledger(repo, "start", "FUNC-104", "--by", "STK-001")
+    assert r.returncode == 1 and "FUNC-102 に着手" in r.stderr
+    assert not (repo / "ledger" / "features" / "FUNC-104.yaml").exists()
+
+
+def test_closing_the_host_closes_the_bundled_feature(repo):
+    import_catalog(repo, catalog_with_bundle(), "--by", "STK-001")
+    put_feature(repo, "FUNC-102", status="closed", process_version=2, design_elements=["API-002"])
+    assert "- FUNC-104：FUNC-102に束ねた（完了）" in ledger(repo, "board").stdout
+
+
+def test_upstream_owner_of_a_bundled_feature_is_checked_against_its_host(repo):
+    write_screen_list(repo, "| ID | 名前 | 対応FUNC |\n|---|---|---|\n| API-001 | API A | FUNC-104 |\n")
+    r = import_catalog(repo, catalog_with_bundle(), "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "FUNC-104を束ねたFUNC-102" in r.stdout                      # 宿主は API-001 を持たない
+    c = catalog_with_bundle()
+    feature(c, "FUNC-102")["uses"].append("API-001")
+    assert "FUNC-104を束ねた" not in import_catalog(repo, c, "--dry-run").stdout
+
+
+# ---- 依存の線の一覧を写して確かめる（import-catalog --links） ----
+
+
+def write_links(root: Path, links: list[dict], **extra) -> str:
+    path = root / "links.yaml"
+    path.write_text(yaml.safe_dump({"links": links, **extra}, allow_unicode=True), encoding="utf-8")
+    return str(path)
+
+
+def dep(**over) -> dict:
+    return {"id": "DEP-001", "from": "API-002", "to": "TBL-001", "kind": "data", "strength": "required",
+            "sources": [{"type": "table", "doc": "d.md", "where": "w"}], "confidence": "medium", "raise_by": "本文を読む", **over}
+
+
+def test_dry_run_with_links_prints_and_writes_the_summary(repo):
+    r = import_catalog(repo, catalog_with_stages(), "--dry-run", "--links",
+                       write_links(repo, [dep()], questions=["最初の節目をどこで区切るか"]))
+    assert r.returncode == 0, r.stderr
+    assert "# 機能一覧の要約" in r.stdout and "1. 最初の節目をどこで区切るか" in r.stdout
+    summary = (repo / "runs" / "reports" / "feature-catalog-summary.md").read_text(encoding="utf-8")
+    assert "| STG-01 土台（到達点：全層が1本通る） | FUNC-101 | 0（1件は未記入） |" in summary
+    assert not (repo / "ledger" / "catalog.yaml").exists()
+
+
+@pytest.mark.parametrize("links, expected", [
+    ([dep(**{"from": "API-001", "to": "API-002"})], "FUNC-101 の uses に API-002 がありません"),   # 機能一覧から消える依存
+    ([dep(confidence="high")], "表と本文の2つの出どころ"),                                        # 線の一覧そのものの誤り
+    ([dep(to="XYZ-001")], "design_elements に無い"),
+])
+def test_links_that_do_not_fit_stop_the_import(repo, links, expected):
+    r = import_catalog(repo, catalog_with_stages(), "--by", "STK-001", "--links", write_links(repo, links))
+    assert r.returncode == 1 and expected in r.stderr, r.stderr
+    assert not (repo / "ledger" / "catalog.yaml").exists()
+
+
+def test_a_missing_links_file_is_an_error(repo):
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run", "--links", str(repo / "no-such.yaml"))
+    assert r.returncode == 1 and "見つかりません" in r.stderr
+
+
+def test_forgetting_links_when_the_link_list_exists_stops_the_approval(repo):
+    # 線の一覧が無い案件は、今までどおり --links なしで取り込める（先に「通す」側も確かめる）
+    assert import_catalog(repo, BASE_CATALOG, "--dry-run").returncode == 0
+    links = repo / "runs" / "plans" / "feature-links.yaml"
+    links.parent.mkdir(parents=True, exist_ok=True)
+    links.write_text(yaml.safe_dump({"links": [dep()]}, allow_unicode=True), encoding="utf-8")
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run")
+    assert r.returncode == 0 and "--links が無いため、線の検査と要約を出していません" in r.stdout
+    r = import_catalog(repo, BASE_CATALOG, "--by", "STK-001")
+    assert r.returncode == 1 and "--links がありません" in r.stderr
+    assert not (repo / "ledger" / "catalog.yaml").exists()
+    # 案内どおり --links を付けると取り込める
+    r = import_catalog(repo, BASE_CATALOG, "--by", "STK-001", "--links", "runs/plans/feature-links.yaml")
+    assert r.returncode == 0, r.stderr
+
+
+LINKS_COPY = "ledger/catalog_links.yaml"
+
+
+def test_approval_with_links_records_the_ends_kinds_and_strengths_of_that_version(repo):
+    links = [dep(note="作った側のメモ", part="一覧の区画")]
+    assert import_catalog(repo, BASE_CATALOG, "--dry-run", "--links", write_links(repo, links)).returncode == 0
+    assert not (repo / LINKS_COPY).exists()                                  # --dry-run では写さない
+    r = import_catalog(repo, BASE_CATALOG, "--by", "STK-001", "--links", write_links(repo, links))
+    assert r.returncode == 0, r.stderr
+    copied = yaml.safe_load((repo / LINKS_COPY).read_text(encoding="utf-8"))
+    assert copied["catalog_version"] == 1 and copied["source"] == "links.yaml"
+    # 作った側の理由（出どころ・自信・raise_by・note）は写さない（台帳は git で読める）
+    assert copied["links"] == [{"id": "DEP-001", "from": "API-002", "to": "TBL-001", "part": "一覧の区画",
+                                "kind": "data", "strength": "required"}]
+    # 取り直すと、写しの版も進む
+    assert import_catalog(repo, BASE_CATALOG, "--by", "STK-001", "--links", write_links(repo, links)).returncode == 0
+    assert yaml.safe_load((repo / LINKS_COPY).read_text(encoding="utf-8"))["catalog_version"] == 2
+
+
+def test_approval_without_links_does_not_leave_the_previous_versions_links(repo):
+    assert import_catalog(repo, BASE_CATALOG, "--by", "STK-001", "--links", write_links(repo, [dep()])).returncode == 0
+    assert (repo / LINKS_COPY).exists()
+    r = import_catalog(repo, BASE_CATALOG, "--by", "STK-001")               # 線の一覧を使うのをやめた（runs/plans/ に無い）
+    assert r.returncode == 0, r.stderr
+    assert not (repo / LINKS_COPY).exists() and "写しを消しました" in r.stdout
+
+
+def test_links_of_another_version_are_not_read_as_the_approved_links(tmp_path, monkeypatch):
+    # 読み込み済みの ledgerlib があればそれを使う（どちらでも、写しの場所は差し替える）
+    monkeypatch.syspath_prepend(str(REAL_ROOT / "tools"))
+    import ledgerlib.domain.catalog as catalog_mod
+
+    path = tmp_path / "copy.yaml"
+    monkeypatch.setattr(catalog_mod, "CATALOG_LINKS_FILE", path)
+    assert catalog_mod._approved_links({"catalog_version": 2}) is None       # 写しが無い
+    path.write_text(yaml.safe_dump({"catalog_version": 1, "links": [{"id": "DEP-001"}]}), encoding="utf-8")
+    assert catalog_mod._approved_links({"catalog_version": 2}) is None       # 前の版の写し
+    assert catalog_mod._approved_links({"catalog_version": 1}) == [{"id": "DEP-001"}]
+    assert catalog_mod._approved_links(None) is None
+
+
 # ---- 結合テストへの引継ぎ（handover）：後から足す作業の残りを未完了として数える ----
 
 

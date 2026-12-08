@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from ledgerlib.paths import PROJECT_SCOPE_FILE, REPO_ROOT, TOOLS_DIR
+from ledgerlib.text import _cells
 
 DEFINITION_FILE = REPO_ROOT / "docs" / "00_ProjectInfo" / "プロジェクト定義書.md"   # 00-project-setup が固定で参照する置き場所
 TEMPLATE_FILE = TOOLS_DIR / "project_scope.template.yaml"
@@ -96,19 +97,6 @@ def _subsection(section: str, heading: str) -> str | None:
                 body.append(rest)
             return "\n".join(body)
     return None
-
-
-_CELL_SEP = re.compile(r"(?<!\\)\|")
-
-
-def _cells(line: str) -> list[str]:
-    """表の1行の欄。フォームは値の中の | を \\| と書くので、区切りにせず | に戻す（フォームの閲覧の画面の splitTableRow と同じ読み方）。"""
-    s = line.strip()
-    if s.startswith("|"):
-        s = s[1:]
-    if s.endswith("|") and not s.endswith("\\|"):
-        s = s[:-1]
-    return [c.strip().replace("\\|", "|") for c in _CELL_SEP.split(s)]
 
 
 def _table(body: str) -> list[dict[str, str]]:

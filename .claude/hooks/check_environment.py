@@ -26,6 +26,9 @@
 ``runs/`` の直下に、決まり（``tools/ledger_rules.yaml`` の ``runs_layout.top_level``）の外のもの（手で置いた出力の控え・作業用の
 フォルダ）があれば、件数と名前を、不合格ではない注記として AI にだけ渡す（案件の CLAUDE.md の「作業用の出力の置き場所」）。
 
+作業場所が git のリポジトリ（直下に ``.git`` がある）なら、``git status`` が通るかも確かめる（``project_scope.yaml`` が無くても）。
+フォルダの持ち主と今の OS のユーザーが違う（git の "dubious ownership"）と、作業の途中までコミットできないと気づかないため。
+
 全項目が合格なら何も出力しない。**直さない・止めない**（常に終了コード0）。作り直しは
 環境を消す操作を含むことがあるため、報告に留めて人の確認を取る。
 """
@@ -186,6 +189,35 @@ def collect(root: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
         return handwritten.result() + adapters.result() + derived_failures, skipped
 
 
+GIT_NAME = "git（作業場所のリポジトリ）"
+
+
+def git_failure(root: Path) -> tuple[str, str, str] | None:
+    """作業場所が git のリポジトリなら、git status が通るかを確かめる。合格・リポジトリでないなら None。"""
+    if not (root / ".git").exists():   # worktree では .git がファイルなので、exists で見る
+        return None
+    git = shutil.which("git")
+    if not git:
+        return GIT_NAME, "git が見つかりません（PATH）", "git を入れるか、PATH に足す"
+    try:
+        proc = subprocess.run([git, "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True,
+                              timeout=DEFAULT_TIMEOUT, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return GIT_NAME, f"git status が {DEFAULT_TIMEOUT}秒以内に終わりませんでした", ""
+    except OSError as exc:
+        return GIT_NAME, f"git を実行できません（{_tail(str(exc))}）", ""
+    if proc.returncode == 0:
+        return None
+    output = (_decode(proc.stderr) or _decode(proc.stdout)).strip()
+    detail = _tail(output.splitlines()[0]) if output else "出力なし"   # 1行目が理由（続く行は直し方の例で長い）
+    if "dubious ownership" in output:
+        fix = ("フォルダの持ち主と今の OS のユーザーが違います。持ち主を確かめてから、"
+               f"git config --global --add safe.directory {root.resolve().as_posix()}")
+    else:
+        fix = "git status を手で流して、出力を確かめる"
+    return GIT_NAME, f"git status が終了コード{proc.returncode}（{detail}）", fix
+
+
 def skipped_note(skipped: list[str]) -> str:
     """確かめなかったことの注記（不合格ではない。黙って飛ばさないため、AI に渡す）。"""
     return (f"環境の確認の注記：作業場所（project_scope.yaml の cwd）がまだ無いコンポーネント（{'・'.join(skipped)}）は、"
@@ -251,6 +283,12 @@ def main() -> int:
         failures, skipped = collect(_project_dir())
     except Exception as exc:  # noqa: BLE001  検査自体の不具合で、セッションの開始を妨げない
         failures = [("環境の検査", f"検査を実行できませんでした（{type(exc).__name__}: {_tail(str(exc))}）", "")]
+    try:
+        git = git_failure(_project_dir())
+    except Exception as exc:  # noqa: BLE001  検査の不具合で、セッションの開始を妨げない
+        git = (GIT_NAME, f"確かめられませんでした（{type(exc).__name__}: {_tail(str(exc))}）", "")
+    if git:
+        failures = [git, *failures]
     try:
         runs = runs_note(_project_dir())
     except Exception as exc:  # noqa: BLE001  注記の不具合で、セッションの開始を妨げない

@@ -32,8 +32,9 @@ def write_scope(project, checks):
         yaml.safe_dump({"environment_checks": checks}, allow_unicode=True), encoding="utf-8")
 
 
-def run_hook(project, drop_env=()):
+def run_hook(project, drop_env=(), extra_env=None):
     env = {k: v for k, v in os.environ.items() if k not in drop_env}
+    env.update(extra_env or {})
     env["CLAUDE_PROJECT_DIR"] = str(project)
     proc = subprocess.run([sys.executable, str(project / ".claude" / "hooks" / "check_environment.py")],
                           capture_output=True, text=True, encoding="utf-8", env=env, timeout=60)
@@ -214,6 +215,43 @@ def test_an_unreadable_layout_is_noted_as_not_checked(project, rules):
         (project / "tools" / "ledger_rules.yaml").write_text(rules, encoding="utf-8")
     note = note_of(run_hook(project))
     assert "確かめていません" in note, note
+
+
+def git_env(tmp_path, **extra):
+    """利用者の git の設定（safe.directory 等）に左右されないよう、空の設定で git を動かす。"""
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("", encoding="utf-8")
+    return {"GIT_CONFIG_GLOBAL": str(empty), "GIT_CONFIG_NOSYSTEM": "1", **extra}
+
+
+def git_init(project, env):
+    subprocess.run(["git", "init", "-q", str(project)], check=True, env={**os.environ, **env})
+
+
+def test_a_repository_git_cannot_use_is_reported_with_the_safe_directory_fix(project, tmp_path_factory):
+    """フォルダの持ち主が違う（git の dubious ownership）リポジトリを、project_scope.yaml が無くても報告する。
+    持ち主の違いは、git の検査用の環境変数で起こす。"""
+    env = git_env(tmp_path_factory.mktemp("gitcfg"))
+    git_init(project, env)
+    report = report_of(run_hook(project, extra_env={**env, "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}))
+    assert "1件、動きません" in report and "git（作業場所のリポジトリ）" in report
+    assert "dubious ownership" in report
+    assert f"git config --global --add safe.directory {project.resolve().as_posix()}" in report
+
+
+def test_another_git_failure_is_reported_without_the_safe_directory_fix(project, tmp_path_factory):
+    env = git_env(tmp_path_factory.mktemp("gitcfg"))
+    (project / ".git").write_text("gitdir: ./no-such-dir\n", encoding="utf-8")   # 壊れた worktree の目印
+    report = report_of(run_hook(project, extra_env=env))
+    assert "git（作業場所のリポジトリ）" in report and "git status が終了コード" in report
+    assert "safe.directory" not in report
+
+
+def test_a_usable_repository_and_a_non_repository_print_nothing(project, tmp_path_factory):
+    env = git_env(tmp_path_factory.mktemp("gitcfg"))
+    assert run_hook(project, extra_env=env).stdout == ""            # リポジトリでない
+    git_init(project, env)
+    assert run_hook(project, extra_env=env).stdout == ""            # 使えるリポジトリ
 
 
 def test_the_runs_note_is_added_to_a_failure_report(project):

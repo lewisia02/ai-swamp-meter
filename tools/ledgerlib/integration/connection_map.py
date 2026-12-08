@@ -5,9 +5,11 @@ import argparse
 import sys
 from pathlib import Path
 
+from ledgerlib.domain.catalog import _load_catalog
+from ledgerlib.domain.catalog_links import links_problems, map_candidates
 from ledgerlib.domain.connection_map import _load_map, _map_gaps, _map_problems
 from ledgerlib.gitops import _current_head
-from ledgerlib.paths import CONNECTION_MAP_FILE
+from ledgerlib.paths import CONNECTION_MAP_FILE, FEATURE_LINKS_FILE
 from ledgerlib.store import _all_entities, load_report_yaml, now_iso, save_yaml
 
 
@@ -54,6 +56,30 @@ def _removal_problems(removed: list[dict], remove_arg: str | None) -> bool:
     return False
 
 
+def _show_missing_candidates(links: list[dict]) -> None:
+    """依存の線の一覧（機能一覧の根拠）が結合テストの候補にした線のうち、地図の案に無いものを示す（止めない。
+    除外するなら、組を作って exclusion に理由を書く）。線の一覧か機能一覧が無い・読めないときは、そう言う。"""
+    if not FEATURE_LINKS_FILE.exists():
+        return
+    catalog = _load_catalog()
+    data, ok = load_report_yaml(FEATURE_LINKS_FILE, "依存の線の一覧")
+    if catalog is None or not ok:
+        print(f"注意: 依存の線の一覧（{FEATURE_LINKS_FILE.name}）から地図の組の候補を確かめられません"
+              "（機能一覧が取り込まれていないか、線の一覧が読めない）")
+        return
+    errors, _ = links_problems(data, catalog)
+    if errors:
+        print(f"注意: 依存の線の一覧（{FEATURE_LINKS_FILE.name}）が検査に通らないため、地図の組の候補を確かめていません"
+              "（`ledger.py catalog-links --map-candidates` で内容を見る）")
+        return
+    missing, undecided = map_candidates(catalog, data, links)
+    for c in missing:
+        print(f"注意: 依存の線の一覧が結合テストの候補にした線が、地図にありません：{c['kind']} {c['from'][0]} → {c['to'][0]}"
+              f"（{c['description'].split('（')[0]}）。組にするか、組を作って exclusion に理由を書く")
+    for u in undecided:
+        print(f"注意: 地図の種類を決められない線：{u}")
+
+
 def cmd_import_map(args: argparse.Namespace) -> int:
     """連携の地図（案）を検証してledger/connection_map.yamlへ取り込む。--dry-runは検証だけ（承認前に人へ示す用）。
     取り込み（承認の記録）は、人が地図の承認を明言した場合に限って行う。
@@ -76,6 +102,7 @@ def cmd_import_map(args: argparse.Namespace) -> int:
     links = cmap.get("links", [])
     excluded = [link for link in links if link.get("exclusion")]
     print(f"組 {len(links)}件（うち除外 {len(excluded)}件）")
+    _show_missing_candidates(links)
     old = _load_map()
     removed = _show_changes(old, links)
     if _removal_problems(removed, args.remove):

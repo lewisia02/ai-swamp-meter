@@ -32,7 +32,7 @@ effort: high
 feature_id: FUNC-XXX
 feature_title: <Featureの名前>
 source_requirements: [REQ-XXX]
-design_elements: [API-XXX, SCR-XXX]   # この計画で実装する設計要素（依頼文の「実装する設計要素」）
+design_elements: [API-XXX, SCR-XXX]   # この計画で実装する設計要素（依頼文の「実装する設計要素」と、足す作業を行う「手を加える既存の設計要素（extends）」）
 functional_units:
   - id: FU-XXX-01
     feature_id: FUNC-XXX

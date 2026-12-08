@@ -32,6 +32,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash
 |---|---|---|
 | 開発ルール・環境構築・実行手順を作るとき（工程で1回） | [setup.md](setup.md) | Step 1. 引継ぎ一覧を作る／Step 2. 横断的な開発ルールを先に決める／Step 3. 成果物ごとの手順（開発ルール・環境構築・実行手順） |
 | 実装に入るとき、Featureごとのサイクルの各段（段0〜10の地図。段5a の手順もここ。どの段でも、まずここ） | [cycle.md](cycle.md) | Step 4. 実装を進める（Feature単位のTask Ledgerサイクル）／（Step 4）準備（工程で1回）／（Step 4）サイクル（Featureごと）／（Step 4）Checklistが作業の正（スキップの扱い） |
+| 機能一覧を作るとき、直すとき（準備。承認の取り直しの条件もここ） | [catalog.md](catalog.md) | 機能一覧を作る（Step 4 の準備） |
 | 段5・段6（Taskを回す）、段6a（単体のテストが落ちたとき） | [task-run.md](task-run.md) | （Step 4）失敗の仕分けと試行の数え方（段6a。手順の版3から）／（Step 4）各Taskの回し方（段5・段6で共通） |
 | 段3a・3b・7a・7b・8・10（敵対検証の指摘・変異・周回の上限） | [review-and-mutants.md](review-and-mutants.md) | （Step 4）敵対検証の指摘の事実の確かめ方（段3b）／（Step 4）変異の待ち行列（段3b・7b・10）／（Step 4）周回の上限と`--override`（段3a・7a・8） |
 | 段4・8・10、決定を管理表に登録・承認したとき | [decisions.md](decisions.md) | （Step 4）決定の確認と計画への対応（段4・段8・段10） |

@@ -649,6 +649,11 @@ def cmd_import_plan(args: argparse.Namespace) -> int:
         if missing:
             print(f"注意: 機能一覧で{feature_id}の担当とされた設計要素のうち、計画に含まれていないもの: {', '.join(missing)}"
                   "（含めないとHuman Gateで承認できない）")
+        unplanned_extends = sorted(set(entry.get("extends") or []) - set(feature.get("design_elements") or []))
+        if unplanned_extends:
+            print(f"注意: 機能一覧で{feature_id}が後から足す（extends）とされた設計要素のうち、計画に含まれていないもの: "
+                  f"{', '.join(unplanned_extends)}（足す作業をこの計画で行うなら design_elements に入れる。"
+                  "入れないと、閉じても board は完了に数えず、その要素を待つ結合テストの待ちも解けない）")
 
     fu_ids = [fu["id"] for fu in functional_units]
     feature["functional_units"] = sorted(set(feature.get("functional_units", []) + fu_ids))

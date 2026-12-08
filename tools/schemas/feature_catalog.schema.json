@@ -25,6 +25,41 @@
       "type": "string",
       "description": "承認した時点のgit commit"
     },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "description": "節目（大分割。Feature のサイクルの段とは別）。そこまで進むと動くものが増える所で切る。並びが節目の順で、Featureの推奨の着手順（order）はこの順を逆にできない。書くなら、in_scopeのFeatureはすべてstageを持つ（旧い一覧は書かなくてよい）",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "goal",
+          "check"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^STG-[0-9]{2}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "description": "この節目で動くもの（到達点）"
+          },
+          "check": {
+            "type": "string",
+            "minLength": 1,
+            "description": "到達点の確かめ方"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "design_elements": {
       "type": "array",
       "description": "詳細設計書のトレーサビリティ表にある設計要素の全件（今回の実装対象外も含める）。IDの種類は文書フレームワークのID体系に従い、ここでは固定しない（implements・usesはこの一覧にあるIDだけを参照できる）",
@@ -76,7 +111,7 @@
     },
     "features": {
       "type": "array",
-      "description": "システム機能一覧のFUNC-*の全件（今回の実装対象外も含める）",
+      "description": "システム機能一覧のFUNC-*の全件（今回の実装対象外・他のFeatureに束ねた機能も含める）。Featureの単位は1つ以上の機能：小さい機能・自分の設計要素を持たない機能は、scope: bundledで他のFeature（宿主）に束ね、宿主の計画・承認で一緒に閉じる",
       "items": {
         "type": "object",
         "required": [
@@ -98,11 +133,28 @@
             "type": "string",
             "enum": [
               "in_scope",
-              "deferred"
-            ]
+              "deferred",
+              "bundled"
+            ],
+            "description": "in_scope：Featureとして計画・承認する。deferred：今回の実装対象外。bundled：bundled_intoのFeature（宿主）に束ね、自分のFeatureを持たない（設計要素を持たず、要件・ACは宿主が持つ）"
           },
           "deferred_reason": {
             "type": "string"
+          },
+          "bundled_into": {
+            "type": "string",
+            "pattern": "^FUNC-[0-9]{3}$",
+            "description": "scopeがbundledのとき、束ねる先のFeature（in_scope）。関係はここ1か所に書く（宿主の側には書かない）"
+          },
+          "stage": {
+            "type": "string",
+            "pattern": "^STG-[0-9]{2}$",
+            "description": "属する節目（stagesのid）"
+          },
+          "effort_days": {
+            "type": "number",
+            "minimum": 0,
+            "description": "工数の見込み（日）。システム機能一覧の工数に、束ねた機能の分と、このFeatureの作業にした土台に足す分を足す。依存の線の一覧の要約が、段ごとに合計する"
           },
           "order": {
             "type": "integer",
@@ -192,6 +244,27 @@
               "required": [
                 "deferred_reason"
               ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "scope": {
+                  "const": "bundled"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "bundled_into"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "bundled_into"
+                ]
+              }
             }
           }
         ],

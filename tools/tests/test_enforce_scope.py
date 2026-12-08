@@ -938,6 +938,20 @@ def test_read_only_agent_approval_command_is_denied_not_asked():
     assert decision == "deny"
 
 
+@pytest.mark.parametrize("rel", ["runs/plans/feature-links.yaml", "runs/plans/feature-links.draft.yaml",
+                                 "runs/plans/feature-catalog.yaml"])
+def test_investigator_cannot_read_the_reasons_behind_the_catalog(rel):
+    """機能一覧の確かめ（catalog-links --check-pack）では、作った側の自信の理由を見せない。"""
+    assert run_hook(payload("Read", "investigator", {"file_path": str(ROOT / rel)}))[1] == "deny"
+    assert run_hook(payload("Grep", "investigator", {"pattern": "basis", "path": str(ROOT / rel)}))[1] == "deny"
+    # Bash は、読み取りの許可リストにファイルを開くコマンドが無い（head・tail・wc は引数を取れない）。runs/ は git の管理外
+
+
+def test_investigator_can_read_the_check_pack_and_other_plans():
+    for rel in ("runs/plans/feature-links-check/pack.md", "runs/plans/FUNC-XXX-dev.yaml"):
+        assert run_hook(payload("Read", "investigator", {"file_path": str(ROOT / rel)}))[1] in (None, "allow"), rel
+
+
 # --- fact-checker：ledger.py がヘッドレスで起動する調査役。investigator から pytest だけを外す ---
 
 @pytest.mark.parametrize("command", ["pytest --version", "python -m pytest tools/tests -q", "pytest tests/test_x.py::test_case -v"])

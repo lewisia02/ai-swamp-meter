@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature_links.schema.json",
+  "title": "Feature Links（依存の線の一覧）",
+  "description": "機能一覧を作るときの根拠。設計要素どうしの依存の線（種類・強さ・出どころ・自信）、Featureの境目の自信、作り物のデータの一覧、人に決めてほしい問いを持つ。承認の対象ではない（承認するのは機能一覧と、そこに写したuses）。下書きは ledger.py catalog-links --draft が作り、AIが確かめて書き足す。機能一覧に写した検査と要約は、ledger.py import-catalog の --links が出す。置き場所は runs/plans/feature-links.yaml。種類ごとの性質（順番の制約・作り物で代えられるか・確かめる場所・連携の地図の種類）の正本は tools/ledger_rules.yaml の feature_link_kinds",
+  "type": "object",
+  "required": [
+    "links"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "independent_check": {
+      "type": "object",
+      "description": "別の目（investigator）の確かめの結果。ledger.py catalog-links --apply-check が書く（手で書かない）",
+      "required": [
+        "verdict",
+        "evidence",
+        "before"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "holds",
+            "does_not_hold",
+            "cannot_tell"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "before": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "description": "確かめる前の自信"
+        }
+      }
+    }
+  },
+  "properties": {
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "to",
+          "kind",
+          "strength",
+          "sources",
+          "confidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^DEP-[0-9]{3}$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,5}-[0-9]{3}$",
+            "description": "依存する側の設計要素（使う・読む・足す・移る元の側）"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,5}-[0-9]{3}$",
+            "description": "依存される側の設計要素（使われる・書く・土台・移る先の側）。kind が decision_wait のときは未決事項・決定のID（TBD-*・DEC-*）"
+          },
+          "part": {
+            "type": "string",
+            "description": "要素の一部だけへの依存のとき、その部分（設計書の節の区切りで書く）"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "calls",
+              "data",
+              "shared_state",
+              "screen_transition",
+              "extends_base",
+              "decision_wait"
+            ],
+            "description": "calls＝コードを呼ぶ、data＝ファイル・記録を介したデータ（書く側→読む側）、shared_state＝共有の状態（状態の移り方・メモリに置く値）、screen_transition＝画面の移り、extends_base＝土台に足す（登録・extends）、decision_wait＝決定待ち（未決事項）。種類の分からない線は calls にする（いちばん強い順番の制約を置き、後で緩める）"
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "required",
+              "replaceable"
+            ],
+            "description": "required＝無いと作れない、replaceable＝作り物のデータ・部品で先に進められる（fakesで作り物の持ち主を決める）"
+          },
+          "map_kind": {
+            "type": "string",
+            "description": "連携の地図の組の種類（connection_map.schema.json の kind の語）。種類（kind）が地図の種類を2つ以上に対応づけるとき（calls：画面→API か、共通部品の利用か）に、どれに当たるかを書く。値は ledger_rules.yaml の feature_link_kinds の map_kinds のどれか。catalog-links --draft は、拾った列から付ける"
+          },
+          "sources": {
+            "type": "array",
+            "description": "出どころ。表から機械で拾ったもの（table）と、本文から読んだもの（body）。AIの推定だけの線は空にする",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "doc",
+                "where"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "table",
+                    "body"
+                  ]
+                },
+                "doc": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "文書（リポジトリ直下からのパス）"
+                },
+                "where": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "表の見出しと行、または本文の節"
+                },
+                "broad": {
+                  "type": "boolean",
+                  "description": "「全 API」・ID の範囲のような広い書き方から拾った（本文で確かめるまで、この出どころだけでは高にしない）"
+                }
+              }
+            }
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "description": "high＝表と本文の2つの出どころが一致（広い書き方でない本文がある）、medium＝出どころが1つ（共有の状態は、表にあれば medium まで）、low＝AIの推定だけ。割合は付けない"
+          },
+          "raise_by": {
+            "type": "string",
+            "description": "medium・low のとき、何を確かめれば上がるか（読む節・ユーザーに聞くこと・最初のFeatureで試すこと）"
+          },
+          "independent_check": {
+            "$ref": "#/$defs/independent_check"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "boundaries": {
+      "type": "array",
+      "description": "Featureの境目（どの機能がどこまで持つか）ごとの自信。書かないFeatureは high とみなさない（要約で「未評価」と出す）",
+      "items": {
+        "type": "object",
+        "required": [
+          "feature_id",
+          "confidence",
+          "basis"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "feature_id": {
+            "type": "string",
+            "pattern": "^FUNC-[0-9]{3}$"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "description": "high＝設計の境目どおりで、両側が自分のACを作り物のデータで閉じられる、medium＝要素の中を割る、またはACが両側にまたがる、low＝AIの判断だけ、または未決事項に左右される"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1,
+            "description": "その自信にした根拠（設計書の節・決定のID）。別のエージェントに確かめさせるときは渡さない"
+          },
+          "raise_by": {
+            "type": "string"
+          },
+          "independent_check": {
+            "$ref": "#/$defs/independent_check"
+          },
+          "low_handling": {
+            "type": "string",
+            "enum": [
+              "enlarge",
+              "ask_user",
+              "check_in_first_feature"
+            ],
+            "description": "low のときの扱い。enlarge＝分けずに大きめのFeatureにする、ask_user＝ユーザーに聞く（questionsに入れる）、check_in_first_feature＝最初のFeatureで作って確かめる（order_reasonに書く）"
+          }
+        },
+        "if": {
+          "properties": {
+            "confidence": {
+              "const": "low"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "low_handling",
+            "raise_by"
+          ]
+        }
+      }
+    },
+    "fakes": {
+      "type": "array",
+      "description": "作り物のデータの一覧。replaceable の線ごとに、形の正本・作るFeature・使うFeatureを決める（各Featureの計画が別々の作り物を作らないため）",
+      "items": {
+        "type": "object",
+        "required": [
+          "links",
+          "shape_source",
+          "made_by",
+          "used_by"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "links": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^DEP-[0-9]{3}$"
+            }
+          },
+          "shape_source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "形の正本（文書と節）"
+          },
+          "made_by": {
+            "type": "string",
+            "pattern": "^FUNC-[0-9]{3}$"
+          },
+          "used_by": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^FUNC-[0-9]{3}$"
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "description": "人に決めてほしい問い（3件程度）。要約にそのまま出す",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

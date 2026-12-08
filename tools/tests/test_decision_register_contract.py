@@ -7,6 +7,8 @@
   その行で作った表を `decisions.read_decisions` が読める。承認区分の語彙と、確認待ちになる値が、決定を登録する Skill にある
 - プロジェクト定義書フォームの初期表：管理表の列から、承認の2列を除いた形
 - 画面・外部I_F一覧：担当する機能の列の見出し（`catalog.UPSTREAM_OWNER_COLUMN`）が、作る側の requirements-authoring にある
+- 依存を書く列（`catalog_links.DEPENDENCY_COLUMNS`）：見出しが、作る側の Skill（下の DEPENDENCY_COLUMN_WRITERS）にあり、
+  その見出しで書いた表から `catalog-links --draft` が線を拾う
 """
 import re
 import sys
@@ -27,6 +29,9 @@ DECISION_WRITERS = [SKILLS / name / "SKILL.md" for name in
 # 管理表を作る Skill
 REGISTER_CREATOR = SKILLS / "01-requirements" / "SKILL.md"
 SCREEN_LIST_WRITER = SKILLS / "requirements-authoring" / "SKILL.md"
+# 依存を書く列の見出し → その列を持つ表を作る Skill
+DEPENDENCY_COLUMN_WRITERS = {"使う設計要素": SKILLS / "detailed-design-authoring" / "SKILL.md",
+                             "呼ぶ画面": SKILLS / "requirements-authoring" / "SKILL.md"}
 
 
 @pytest.fixture(scope="module")
@@ -181,3 +186,39 @@ def test_a_table_written_as_the_skill_says_is_read(ledger, tmp_path):
     assert ledger._screen_if_list_features(path) == {"SCR-001": {"FUNC-001", "FUNC-002"}}
     path.write_text("| ID | 名前 | 対応機能 |\n|---|---|---|\n| SCR-001 | 一覧 | FUNC-001 |\n", encoding="utf-8")
     assert ledger._screen_if_list_features(path) == {}   # 別の見出しは読めない
+
+
+# --- 依存を書く列（requirements-authoring・detailed-design-authoring ⇔ catalog_links.py） ----------------
+
+@pytest.fixture(scope="module")
+def catalog_links():
+    sys.path.insert(0, str(TOOLS_DIR))
+    try:
+        from ledgerlib.domain import catalog_links as mod
+    finally:
+        sys.path.remove(str(TOOLS_DIR))
+    return mod
+
+
+def test_every_dependency_column_has_a_writer_and_every_writer_a_column(catalog_links):
+    assert set(catalog_links.DEPENDENCY_COLUMNS) == set(DEPENDENCY_COLUMN_WRITERS)
+
+
+@pytest.mark.parametrize("column", sorted(DEPENDENCY_COLUMN_WRITERS))
+def test_the_writer_skill_names_the_dependency_column(column):
+    writer = DEPENDENCY_COLUMN_WRITERS[column]
+    assert f"「{column}」" in writer.read_text(encoding="utf-8"), \
+        f"{writer.relative_to(ROOT)} に、依存を書く列の見出し「{column}」が無い"
+
+
+@pytest.mark.parametrize("column, row, cell, expected", [
+    ("使う設計要素", "MOD-002", "MOD-001、API-001", [("MOD-002", "MOD-001"), ("MOD-002", "API-001")]),
+    ("呼ぶ画面", "API-001", "SCR-001・SCR-002", [("SCR-001", "API-001"), ("SCR-002", "API-001")]),
+])
+def test_a_table_written_as_the_writer_says_gives_links(catalog_links, tmp_path, column, row, cell, expected):
+    path = tmp_path / "d.md"
+    path.write_text(f"| ID | 名前 | {column} |\n|---|---|---|\n| {row} | x | {cell} |\n", encoding="utf-8")
+    found, tables, _ = catalog_links.table_links(path, "d.md", None)
+    assert [(f["from"], f["to"]) for f in found] == expected and len(tables) == 1
+    path.write_text(f"| ID | 名前 | {column}（ID） |\n|---|---|---|\n| {row} | x | {cell} |\n", encoding="utf-8")
+    assert catalog_links.table_links(path, "d.md", None)[:2] == ([], [])   # 別の見出しは読めない

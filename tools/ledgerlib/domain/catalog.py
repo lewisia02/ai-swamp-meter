@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from ledgerlib.domain.feature import _catalog_features, _current_process_version, _feature_process_version, _feature_scope, _is_legacy_retrofit
-from ledgerlib.paths import CATALOG_FILE, SCREEN_IF_LIST_FILE
+from ledgerlib.paths import CATALOG_FILE, CATALOG_LINKS_FILE, SCREEN_IF_LIST_FILE
 from ledgerlib.store import load_yaml, validate_against_schema
 
 # 画面・外部I_F一覧の、設計要素の表の「担当する機能」の列の見出し。作る側（requirements-authoring）が同じ名前で書く
@@ -15,6 +15,17 @@ UPSTREAM_OWNER_COLUMN = "対応FUNC"
 
 def _load_catalog() -> dict | None:
     return load_yaml(CATALOG_FILE) if CATALOG_FILE.exists() else None
+
+
+def _approved_links(catalog: dict | None) -> list[dict] | None:
+    """承認した機能一覧と同じ版で取り込んだ依存の線（ledger/catalog_links.yaml の links。両端・種類・強さだけ）。
+    写しが無い・版が違うときは None（線の一覧を使わない案件、または --links なしで取り直した版。古い線を今の一覧の線として出さない）。"""
+    if catalog is None or not CATALOG_LINKS_FILE.exists():
+        return None
+    copy = load_yaml(CATALOG_LINKS_FILE)
+    if copy.get("catalog_version") != catalog.get("catalog_version"):
+        return None
+    return copy["links"]
 
 
 def _catalog_entry(catalog: dict | None, feature_id: str) -> dict | None:
@@ -31,6 +42,74 @@ def _catalog_owners(catalog: dict) -> dict[str, list[str]]:
         for el in f.get("implements") or []:
             owners.setdefault(el, []).append(f["feature_id"])
     return owners
+
+
+def _bundled_members(catalog: dict) -> dict[str, list[str]]:
+    """宿主のFeature ID → 束ねた機能（scope: bundled）のID一覧。関係は束ねた側の bundled_into だけに書くので、ここで導く。"""
+    members: dict[str, list[str]] = {}
+    for f in catalog.get("features", []):
+        if f.get("scope") == "bundled" and f.get("bundled_into"):
+            members.setdefault(f["bundled_into"], []).append(f["feature_id"])
+    return {host: sorted(ids) for host, ids in members.items()}
+
+
+def _bundle_problems(catalog: dict) -> list[str]:
+    """束ねた機能の検査：宿主が一覧にあり in_scope であること、束ねた機能が設計要素を持たないこと、
+    束ねた機能の要件・ACを宿主が持つこと（宿主の計画・承認で一緒に閉じるため）、着手済みの機能を束ねないこと。"""
+    errors: list[str] = []
+    by_id = {f["feature_id"]: f for f in catalog["features"]}
+    started = {e["feature_id"]: e.get("status") for e in _catalog_features() if e.get("status") not in (None, "draft")}
+    for f in catalog["features"]:
+        if f["scope"] != "bundled":
+            continue
+        fid, host_id = f["feature_id"], f["bundled_into"]
+        host = by_id.get(host_id)
+        if host is None:
+            errors.append(f"{fid}: 束ねる先（bundled_into）の{host_id}が機能一覧にありません")
+            continue
+        if host["scope"] != "in_scope":
+            errors.append(f"{fid}: 束ねる先の{host_id}がin_scopeではありません（scope={host['scope']}。"
+                          "束ねた機能をさらに束ねる・対象外に束ねることはできない）")
+            continue
+        own = sorted(set(f["implements"]) | set(f["uses"]) | set(f.get("extends") or []))
+        if own:
+            errors.append(f"{fid}: 束ねた機能（bundled）が設計要素を持っています: {', '.join(own)}"
+                          f"（宿主の{host_id}のimplements・uses・extendsに移す）")
+        for key, label in (("source_requirements", "要件"), ("acceptance_criteria", "AC")):
+            lacking = sorted(set(f.get(key) or []) - set(host.get(key) or []))
+            if lacking:
+                errors.append(f"{fid}: 束ねた機能の{label}を、宿主の{host_id}の{key}が持っていません: {', '.join(lacking)}")
+        if fid in started:
+            errors.append(f"{fid}: 着手済み（status={started[fid]}）の機能は束ねられません")
+    return errors
+
+
+def _stage_problems(catalog: dict) -> list[str]:
+    """節目（stages）の検査：節目のIDの重複、無い節目の参照、節目を書いたのにstageの無いin_scopeのFeature、節目の順と逆の推奨順。"""
+    stages = catalog.get("stages")
+    if not stages:
+        stray = sorted(f["feature_id"] for f in catalog["features"] if f.get("stage"))
+        return [f"節目（stages）が無いのに、stageを持つFeatureがあります: {', '.join(stray)}"] if stray else []
+    errors: list[str] = []
+    ids = [s["id"] for s in stages]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        errors.append(f"節目のIDが重複しています: {', '.join(dup)}")
+    rank = {sid: i for i, sid in enumerate(ids)}
+    in_scope = sorted((f for f in catalog["features"] if f["scope"] == "in_scope"), key=lambda f: f["order"])
+    for f in catalog["features"]:
+        if f.get("stage") and f["stage"] not in rank:
+            errors.append(f"{f['feature_id']}: 節目（stages）に無い節目を指しています:{f['stage']}")
+    missing = sorted(f["feature_id"] for f in in_scope if not f.get("stage"))
+    if missing:
+        errors.append(f"節目（stages）を書いた一覧で、節目（stage）の無いFeatureがあります:{', '.join(missing)}")
+    placed = [f for f in in_scope if f.get("stage") in rank]
+    for earlier, later in zip(placed, placed[1:]):
+        if rank[earlier["stage"]] > rank[later["stage"]]:
+            errors.append(f"{later['feature_id']}（順{later['order']}・{later['stage']}）: 前の節目なのに、"
+                          f"後の節目の{earlier['feature_id']}（順{earlier['order']}・{earlier['stage']}）より推奨順が後です"
+                          "（節目の順に推奨順を並べる）")
+    return errors
 
 
 def _catalog_deps(catalog: dict) -> dict[str, list[str]]:
@@ -78,19 +157,22 @@ def _catalog_upstream_warnings(catalog: dict, upstream: dict[str, set[str]] | No
                 "上流との担当の照合を行っていません。担当の抜けは警告されません"]
     elements = {e["id"] for e in catalog["design_elements"] if e["scope"] == "in_scope"}
     by_feature = {f["feature_id"]: f for f in catalog["features"] if f["scope"] == "in_scope"}
+    # 束ねた機能（bundled）が上流で担当に挙がっていれば、宿主のFeatureの担当として照合する
+    host_of = {f["feature_id"]: f["bundled_into"] for f in catalog["features"] if f["scope"] == "bundled"}
     waived = {(n["feature_id"], n["element_id"]) for n in catalog.get("upstream_notes") or []}
     warnings: list[str] = []
     for el, funcs in sorted(upstream.items()):
         if el not in elements:
             continue
         for fid in sorted(funcs):
-            f = by_feature.get(fid)
+            f = by_feature.get(host_of.get(fid, fid))
             if f is None:
                 continue
             if (fid, el) in waived:
                 continue
             if el not in set(f["implements"]) | set(f["uses"]) | set(f.get("extends") or []):
-                warnings.append(f"{fid}: 画面・外部I_F一覧は{el}の対応FUNCに{fid}を挙げていますが、機能一覧の{fid}は"
+                via = f"（{fid}を束ねた{f['feature_id']}）" if fid in host_of else ""
+                warnings.append(f"{fid}: 画面・外部I_F一覧は{el}の対応FUNCに{fid}を挙げていますが、機能一覧の{f['feature_id']}{via}は"
                                 f"{el}をimplements・uses・extendsのいずれにも持ちません（{el}の一部の操作を担うなら"
                                 "extends、使うだけならuses。上流の担当欄が誤りなら上流を直す）")
     return warnings
@@ -134,6 +216,9 @@ def _catalog_problems(catalog: dict) -> tuple[list[str], list[str]]:
             deferred_refs = sorted(el for el in impl | uses | ext if elements.get(el, {}).get("scope") == "deferred")
             if deferred_refs:
                 errors.append(f"{fid}: 今回の実装対象外（deferred）の設計要素を実装・利用しています: {', '.join(deferred_refs)}")
+
+    errors.extend(_bundle_problems(catalog))
+    errors.extend(_stage_problems(catalog))
 
     owners = _catalog_owners(catalog)
     for el in catalog["design_elements"]:
@@ -261,6 +346,7 @@ def _board_state(catalog: dict) -> dict:
         "owners": _catalog_owners(catalog),
         "in_scope": in_scope,
         "deferred": [f for f in catalog["features"] if f["scope"] == "deferred"],
+        "bundled": _bundled_members(catalog),
         "closed": closed,
         "done": done,
         "startable": [f["feature_id"] for f in in_scope

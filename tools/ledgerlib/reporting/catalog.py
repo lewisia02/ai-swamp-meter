@@ -7,10 +7,11 @@ from pathlib import Path
 
 from ledgerlib.checks.adapters import _adapter_start_gate
 from ledgerlib.domain.catalog import _board_state, _catalog_deps, _catalog_entry, _catalog_problems, _feature_progress, _feature_state_label, _load_catalog, _pending_extends, _uncovered_elements
+from ledgerlib.domain.catalog_links import approved_links_copy, catalog_link_findings, links_problems, links_summary
 from ledgerlib.domain.feature import _catalog_features, _current_process_version
 from ledgerlib.domain.run_marker import _RUNNING_STATE_LABELS, _running_executions
 from ledgerlib.gitops import _current_head
-from ledgerlib.paths import CATALOG_FILE, REPO_ROOT
+from ledgerlib.paths import CATALOG_FILE, CATALOG_LINKS_FILE, FEATURE_LINKS_FILE, REPO_ROOT
 from ledgerlib.reporting.graph import _render_graph
 from ledgerlib.store import entity_path, load_entity, load_report_yaml, now_iso, reading_once, save_yaml, validate_against_schema
 from ledgerlib.text import _cell
@@ -59,11 +60,23 @@ def _render_board(catalog: dict, draft: bool = False) -> str:
         dev, ut = _feature_progress(fid, ent)
         dep_cell = ", ".join(f"{d}{'✓' if closed(d) else '⚠'}" for d in deps[fid]) or "—"
         mark = "▶ " if fid in startable else ""
+        members = st["bundled"].get(fid)
+        bundled_note = f"（束ねた機能：{', '.join(members)}）" if members else ""
         lines.append(
-            f"| {f['order']} | {mark}{fid} {_cell(f['title'])} | {label(fid)} | {dev} | {ut} "
+            f"| {f['order']} | {mark}{fid} {_cell(f['title'])}{bundled_note} | {label(fid)} | {dev} | {ut} "
             f"| {dep_cell} | {', '.join(f['implements']) or '—'}{'　＋足す：' + ', '.join(f['extends']) if f.get('extends') else ''} "
             f"| {_cell(f.get('order_reason'))} |"
         )
+    if catalog.get("stages"):
+        lines += ["", "## 節目", "", "| 節目 | 到達点 | 確かめ方 | Feature | 完了 |", "|---|---|---|---|---|"]
+        for s in catalog["stages"]:
+            members_of_stage = [f["feature_id"] for f in in_scope if f.get("stage") == s["id"]]
+            lines.append(f"| {s['id']} {_cell(s['name'])} | {_cell(s['goal'])} | {_cell(s['check'])} "
+                         f"| {', '.join(members_of_stage) or '—'} | {sum(done(m) for m in members_of_stage)}/{len(members_of_stage)} |")
+    if st["bundled"]:
+        lines += ["", "## 束ねた機能", "", "自分のFeatureを持たず、宿主のFeatureの計画・承認で一緒に閉じる。", ""]
+        lines += [f"- {m}：{host}に束ねた（{'完了' if done(host) else '宿主が未完了'}）"
+                  for host, ms in sorted(st["bundled"].items()) for m in ms]
     if deferred:
         lines += ["", "## 今回の実装対象外（Feature）", ""]
         lines += [f"- {f['feature_id']} {f['title']}：{f.get('deferred_reason', '')}" for f in deferred]
@@ -125,6 +138,35 @@ def _write_graph(content: str) -> Path:
     return out_path
 
 
+def _check_links(catalog: dict, path: Path) -> tuple[list[str], dict] | None:
+    """依存の線の一覧を機能一覧に写して確かめ、要約と、確かめた線の一覧を返す。直すものがあれば表示して None（取り込まない）。"""
+    if not path.exists():
+        print(f"エラー: 依存の線の一覧が見つかりません: {path}", file=sys.stderr)
+        return None
+    data, ok = load_report_yaml(path, "依存の線の一覧")
+    if not ok:
+        return None
+    errors, warnings = links_problems(data, catalog)
+    if not errors:
+        more_errors, more_warnings = catalog_link_findings(catalog, data)
+        errors, warnings = more_errors, warnings + more_warnings
+    if errors:
+        print("依存の線の一覧の検査エラー：取り込みを中止します（機能一覧か、線の一覧を直す）。", file=sys.stderr)
+        for e in errors:
+            print(f"  - {e}", file=sys.stderr)
+        return None
+    for w in warnings:
+        print(f"注意: {w}")
+    return links_summary(catalog, data), data
+
+
+def _write_summary(lines: list[str]) -> Path:
+    path = REPO_ROOT / "runs" / "reports" / "feature-catalog-summary.md"   # feature-board.md と同じ置き場所
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 def cmd_import_catalog(args: argparse.Namespace) -> int:
     """機能一覧（案）を検証してledger/catalog.yamlへ取り込む。--dry-runは検証と一覧の表示だけを行う（承認前に人へ示す用）。
     取り込み（承認の記録）は、人が一覧の承認を明言した場合に限って行う。"""
@@ -143,9 +185,28 @@ def cmd_import_catalog(args: argparse.Namespace) -> int:
         return 1
     for w in warnings:
         print(f"注意: {w}")
+    summary = links_data = None
+    if args.links:
+        checked = _check_links(catalog, Path(args.links))
+        if checked is None:
+            return 1
+        summary, links_data = checked
+    elif FEATURE_LINKS_FILE.exists():
+        # 線の一覧を作った案件で --links を付け忘れると、直した案が線の検査を通らずに承認される（coding-authoring catalog.md の⑨）
+        rel = FEATURE_LINKS_FILE.relative_to(REPO_ROOT).as_posix()
+        if not args.dry_run:
+            print(f"エラー: 依存の線の一覧（{rel}）があるのに、--links がありません。取り込みを中止します。"
+                  f"`--links {rel}` を付けて、線の検査を通してから取り込む"
+                  "（線の一覧を使わない案件なら、そのファイルを runs/plans/ の外へ移す）", file=sys.stderr)
+            return 1
+        print(f"注意: 依存の線の一覧（{rel}）がありますが、--links が無いため、線の検査と要約を出していません"
+              f"（`--links {rel}` を付ける。承認の取り込みでは、付けないと止まる）")
     if args.dry_run:
         with reading_once():
             print(_render_board(catalog, draft=True))
+        if summary is not None:
+            print("\n".join(summary))
+            print(f"要約を書きました: {_write_summary(summary)}")
         print("（--dry-run：検証のみ。Ledgerには取り込んでいません）")
         return 0
     if not args.by:
@@ -167,6 +228,16 @@ def cmd_import_catalog(args: argparse.Namespace) -> int:
     catalog["subject_revision"] = _current_head() or "HEAD"
     save_yaml(CATALOG_FILE, catalog)
     print(f"機能一覧を取り込みました（版{catalog['catalog_version']}、承認：{args.by}）: {CATALOG_FILE}")
+    if links_data is not None:
+        # 線の一覧は承認の対象でない（根拠）。検査を通した線の両端・種類・強さを、承認した版の記録として写す（進み具合の画面が読む）
+        src = Path(args.links).resolve()
+        save_yaml(CATALOG_LINKS_FILE, {"catalog_version": catalog["catalog_version"],
+                                       "source": (src.relative_to(REPO_ROOT) if src.is_relative_to(REPO_ROOT) else src).as_posix(),
+                                       "links": approved_links_copy(links_data)})
+        print(f"依存の線の一覧の写しを残しました: {CATALOG_LINKS_FILE}")
+    elif CATALOG_LINKS_FILE.exists():
+        CATALOG_LINKS_FILE.unlink()   # 前の版の写しを、今の一覧の線として残さない
+        print(f"前の版の依存の線の一覧の写しを消しました（今回は --links なしで取り込んだ）: {CATALOG_LINKS_FILE}")
     with reading_once():
         board, graph = _render_board(catalog), _render_graph(catalog)
     print(f"一覧を生成しました: {_write_board(board)}")
@@ -202,6 +273,10 @@ def cmd_start(args: argparse.Namespace) -> int:
     entry = _catalog_entry(catalog, feature_id)
     if entry is None:
         print(f"エラー: {feature_id} は機能一覧にありません。一覧に加えて承認を取り直してください（import-catalog）", file=sys.stderr)
+        return 1
+    if entry["scope"] == "bundled":
+        print(f"エラー: {feature_id} は {entry['bundled_into']} に束ねた機能です。自分のFeatureを持たないため、"
+              f"{entry['bundled_into']} に着手してください（`ledger.py start {entry['bundled_into']} --by <STK-*>`）", file=sys.stderr)
         return 1
     if entry["scope"] != "in_scope":
         print(f"エラー: {feature_id} は今回の実装対象外です（{entry.get('deferred_reason', '')}）", file=sys.stderr)

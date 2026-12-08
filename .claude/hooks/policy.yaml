@@ -362,6 +362,7 @@ ledger_command_classes:
     - issues
     - symbols
     - propagate-pack
+    - catalog-links
 
 # --- メインセッション：台帳を書き換える ledger.py のコマンドの出力を、行を切る道具へパイプで流す呼び出しは拒否にする ----------
 # 書き換えたコマンドの出力は、全部読む（途中で止まった取り込みに気づけるように。CLAUDE.md の台帳の項）。
@@ -782,7 +783,14 @@ agents:
   investigator:
     tools: [Read, Grep, Glob, Bash]
     read_only: true
-    forbidden_read_paths: []
+    forbidden_read_paths:
+      # 機能一覧の分け方・線の確かめ（ledger.py catalog-links --check-pack）では、作った側の自信の理由を見せない。
+      # 確かめる材料はパック（runs/plans/feature-links-check/）と設計書だけ。線の一覧そのもの（理由・自信を書いたもの）は読ませない
+      - "runs/plans/feature-links.yaml"
+      - "runs/plans/feature-links.draft.yaml"
+      - "runs/plans/feature-catalog.yaml"
+      # git で管理するファイル（ledger/ など）は、ここに足しても git show・git grep で読める（Bash の許可リスト）。
+      # 理由・自信を見せたくないものは、git の管理外（runs/）に置くか、写す中身から除く（ledger/catalog_links.yaml は除いて写す）
     # read_onlyのAgentにBashを許す場合の許可リスト（read_only_bash_rulesの判定に使う）。
     # 各パターンは、パイプ（|）で区切った1つ1つのコマンドに対して全体一致（re.fullmatch）で照合する。
     # ここに無いコマンドは拒否する。

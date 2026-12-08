@@ -130,3 +130,31 @@ def test_recording_the_confirmation_clears_the_list(tmp_path):
     done = run(tmp_path, None, "DEC-007,DEC-008", "--by", "STK-XX", command="approve")
     assert done.returncode == 0, done.stderr
     assert run(tmp_path, None).returncode == 0
+
+
+@pytest.mark.parametrize("ids", [
+    ["DEC-007", "DEC-009"],          # 空白区切り
+    ["DEC-007,DEC-009"],             # カンマ区切り
+    ["DEC-007", "DEC-009,DEC-009"],  # 混ぜた書き方
+])
+def test_approve_takes_ids_separated_by_spaces_or_commas(tmp_path, ids):
+    """指定した決定だけが承認され、間の DEC-008 は残る（範囲として読まない）。"""
+    content = register(SETTLED + "".join(dec(n, "個別承認", "要") for n in (7, 8, 9)))
+    run(tmp_path, content)
+    done = run(tmp_path, None, *ids, "--by", "STK-XX", command="approve")
+    assert done.returncode == 0, done.stderr
+    assert listed(run(tmp_path, None)) == ["DEC-008"]
+
+
+def test_approve_takes_a_range(tmp_path):
+    content = register(SETTLED + "".join(dec(n, "個別承認", "要") for n in (7, 8, 9)))
+    run(tmp_path, content)
+    done = run(tmp_path, None, "DEC-007-008", "--by", "STK-XX", command="approve")
+    assert done.returncode == 0, done.stderr
+    assert listed(run(tmp_path, None)) == ["DEC-009"]
+
+
+def test_approve_help_shows_how_to_give_several_ids(tmp_path):
+    shown = run(tmp_path, None, "--help", command="approve")
+    assert shown.returncode == 0, shown.stderr
+    assert "空白区切り" in shown.stdout and "カンマ区切り" in shown.stdout

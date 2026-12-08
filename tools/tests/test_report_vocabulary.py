@@ -57,15 +57,22 @@ SPECS = [
     ("task", "interface_contract/kind", [".claude/skills/task-planning/SKILL.md"]),
     ("connection_map", "links/kind", [".claude/skills/integration-test-analysis/SKILL.md"]),
     ("connection_map", "links/exclusion/reason_type", [".claude/skills/integration-test-analysis/SKILL.md"]),
-    # 機能一覧の手順（準備）は cycle.md。`deferred` は整合確認の表（closing.md）にだけ単独で書かれている
-    ("feature_catalog", "design_elements/scope", [".claude/skills/coding-authoring/cycle.md", ".claude/skills/coding-authoring/closing.md"]),
-    ("feature_catalog", "features/scope", [".claude/skills/coding-authoring/cycle.md", ".claude/skills/coding-authoring/closing.md"]),
+    # 機能一覧の手順（準備）は catalog.md。`deferred` は整合確認の表（closing.md）にも書かれている
+    ("feature_catalog", "design_elements/scope", [".claude/skills/coding-authoring/catalog.md", ".claude/skills/coding-authoring/closing.md"]),
+    ("feature_catalog", "features/scope", [".claude/skills/coding-authoring/catalog.md", ".claude/skills/coding-authoring/closing.md"]),
+    # 依存の線の一覧は、メインセッションが catalog.md の手順で書く
+    ("feature_links", "links/kind", [".claude/skills/coding-authoring/catalog.md"]),
+    ("feature_links", "links/strength", [".claude/skills/coding-authoring/catalog.md"]),
+    ("feature_links", "links/sources/type", [".claude/skills/coding-authoring/catalog.md"]),
+    ("feature_links", "links/confidence", [".claude/skills/coding-authoring/catalog.md"]),
+    ("feature_links", "boundaries/confidence", [".claude/skills/coding-authoring/catalog.md"]),
+    ("feature_links", "boundaries/low_handling", [".claude/skills/coding-authoring/catalog.md"]),
     # 優先度の語は、機能一覧の語としては列挙されておらず、setup.md の code-review の強度の列挙に一致して通っている（未解決）
     ("feature_catalog", "features/priority", [".claude/skills/coding-authoring/setup.md"]),
 ]
 
 # 計画の側のSchemaで、SPECS に入れない enum の項目と、その理由。新しい enum の項目が増えたら、SPECS に足すか、ここに理由を書く
-PLAN_SCHEMAS = ["test_case", "task", "connection_map", "feature_catalog"]
+PLAN_SCHEMAS = ["test_case", "task", "connection_map", "feature_catalog", "feature_links", "feature_links_check"]
 NOT_WRITTEN_BY_PLANNERS = {
     ("test_case", "viewpoint"): "test_viewpoint_vocabulary.py が検査する",
     ("test_case", "preparation_status"): "ledger.py が書く（計画役の指示に出ない）",
@@ -77,6 +84,10 @@ NOT_WRITTEN_BY_PLANNERS = {
     ("task", "test_side_check/status"): "ledger.py validate が書く",
     ("task", "contract_check/status"): "ledger.py validate が書く",
     ("task", "interface_contract/propertyNames"): "項目名の制約（語彙ではなく構造）",
+    ("feature_links", "independent_check/verdict"): "catalog-links --apply-check が答えから写す",
+    ("feature_links", "independent_check/before"): "catalog-links --apply-check が書く",
+    ("feature_links_check", "answers/verdict"): "investigator への依頼文（render_check_pack）が答えの Schema から語を作る。"
+                                                "test_feature_links.py が依頼文に全語があることを確かめる",
 }
 # 書き手の指示が、まだ語を全部は列挙していない項目。指示（Skill）を直すときに足して、ここから消して SPECS へ移す（直ったのにここに残ると失敗する）。今は無い
 KNOWN_GAPS: dict[tuple[str, str], list[str]] = {}

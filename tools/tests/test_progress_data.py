@@ -361,6 +361,99 @@ def test_documents_are_linked_only_when_the_file_exists(repo):
     assert feature_of(d, "FUNC-101")["docs"] == [["提出物", "../runs/reports/feature-report-FUNC-101.md"]]   # docs/ からの相対
 
 
+# ---- 節目と、Feature の組ごとの依存の線（承認した版の写しから） ----
+
+STAGED = {
+    "stages": [{"id": "STG-01", "name": "土台", "goal": "全層が1本通る", "check": "最初の画面が開く"},
+               {"id": "STG-02", "name": "使う側", "goal": "使う機能が動く", "check": "受入条件"}],
+    "design_elements": [{"id": "API-001", "title": "API A", "scope": "in_scope"},
+                        {"id": "SCR-001", "title": "画面A", "scope": "in_scope"},
+                        {"id": "TBL-001", "title": "表A", "scope": "in_scope"}],
+    "features": [
+        {"feature_id": "FUNC-101", "title": "作る機能", "scope": "in_scope", "order": 1, "order_reason": "x", "stage": "STG-01",
+         "source_requirements": ["REQ-001"], "implements": ["API-001"], "uses": [], "effort_days": 1},
+        {"feature_id": "FUNC-102", "title": "画面の機能", "scope": "in_scope", "order": 2, "order_reason": "x", "stage": "STG-02",
+         "source_requirements": ["REQ-001"], "implements": ["SCR-001"], "uses": ["API-001"]},
+        {"feature_id": "FUNC-103", "title": "表の機能", "scope": "in_scope", "order": 3, "order_reason": "x", "stage": "STG-02",
+         "source_requirements": ["REQ-001"], "implements": ["TBL-001"], "uses": []},
+    ],
+}
+
+
+def link(lid, src, dst, kind, strength):
+    return {"id": lid, "from": src, "to": dst, "kind": kind, "strength": strength, "confidence": "medium",
+            "sources": [{"type": "table", "doc": "d.md", "where": "w"}], "raise_by": "本文を読む", "note": "作った側のメモ"}
+
+
+def import_staged(root, links=None, fakes=()):
+    cat = root / "staged.yaml"
+    cat.write_text(yaml.safe_dump(STAGED, allow_unicode=True), encoding="utf-8")
+    extra = []
+    if links is not None:
+        lp = root / "links.yaml"
+        lp.write_text(yaml.safe_dump({"links": links, "fakes": list(fakes)}, allow_unicode=True), encoding="utf-8")
+        extra = ["--links", str(lp)]
+    r = ledger(root, "import-catalog", str(cat), "--by", "STK-001", *extra)
+    assert r.returncode == 0, r.stderr
+
+
+def test_milestones_list_their_features_and_count_the_done_ones(repo):
+    import_staged(repo)
+    put_feature(repo, "FUNC-101", status="closed", design_elements=["API-001"])
+    _, d = progress(repo)
+    assert [(m["id"], m["name"], m["goal"], m["check"], m["features"], m["done"]) for m in d["milestones"]] == [
+        ("STG-01", "土台", "全層が1本通る", "最初の画面が開く", ["FUNC-101"], 1),
+        ("STG-02", "使う側", "使う機能が動く", "受入条件", ["FUNC-102", "FUNC-103"], 0)]
+    assert [(f["id"], f["milestone"], f["effort_days"]) for f in d["features"]] == [
+        ("FUNC-101", "STG-01", 1), ("FUNC-102", "STG-02", None), ("FUNC-103", "STG-02", None)]
+
+
+def test_a_catalog_without_milestones_has_none(repo):
+    _, d = progress(repo)
+    assert d["milestones"] == [] and all(f["milestone"] is None for f in d["features"])
+
+
+def test_links_are_grouped_per_feature_pair_with_kinds_strengths_and_whether_they_are_dependencies(repo):
+    import_staged(repo, [
+        link("DEP-001", "SCR-001", "API-001", "calls", "required"),           # FUNC-102 → FUNC-101：依存になる
+        link("DEP-002", "SCR-001", "API-001", "data", "replaceable"),
+        link("DEP-003", "SCR-001", "API-001", "calls", "required"),
+        link("DEP-004", "SCR-001", "TBL-001", "shared_state", "required"),    # FUNC-102 → FUNC-103：依存にならない
+    ], fakes=[{"links": ["DEP-002"], "shape_source": "d.md 2.1", "made_by": "FUNC-102", "used_by": ["FUNC-102"]}])
+    _, d = progress(repo)
+    assert d["link_pairs"] == [
+        {"from": "FUNC-102", "to": "FUNC-101", "relation": "strong", "dependency": True,
+         "kinds": [{"kind": "calls", "required": 2, "replaceable": 0}, {"kind": "data", "required": 0, "replaceable": 1}]},
+        {"from": "FUNC-102", "to": "FUNC-103", "relation": "strong", "dependency": False,
+         "kinds": [{"kind": "shared_state", "required": 1, "replaceable": 0}]},
+    ]
+    assert d["link_labels"]["kinds"]["shared_state"] == "共有の状態"
+    assert d["link_labels"]["strengths"] == {"required": "必須", "replaceable": "作り物で代えられる"}
+    assert d["link_labels"]["relations"]["medium"] == "中くらい"
+
+
+def test_the_relation_of_a_pair_with_one_required_call_is_medium(repo):
+    import_staged(repo, [link("DEP-001", "SCR-001", "API-001", "calls", "required")])
+    _, d = progress(repo)
+    assert [(p["from"], p["to"], p["relation"]) for p in d["link_pairs"]] == [("FUNC-102", "FUNC-101", "medium")]
+
+
+def test_links_are_none_without_an_approved_copy_and_empty_when_no_link_crosses_features(repo):
+    import_staged(repo)                                                       # 線の一覧を使わない案件
+    assert progress(repo)[1]["link_pairs"] is None
+    inner = copy.deepcopy(STAGED)
+    inner["design_elements"].append({"id": "SCR-002", "title": "画面B", "scope": "in_scope"})
+    inner["features"][1]["implements"].append("SCR-002")
+    cat = repo / "inner.yaml"
+    cat.write_text(yaml.safe_dump(inner, allow_unicode=True), encoding="utf-8")
+    lp = repo / "links.yaml"
+    lp.write_text(yaml.safe_dump({"links": [link("DEP-001", "SCR-001", "SCR-002", "calls", "required")]},   # Feature の中だけの線
+                                 allow_unicode=True), encoding="utf-8")
+    r = ledger(repo, "import-catalog", str(cat), "--by", "STK-001", "--links", str(lp))
+    assert r.returncode == 0, r.stderr
+    assert progress(repo)[1]["link_pairs"] == []
+
+
 # ---- コスト：1回の実行の金額は、モデルごとの記録があればその合計 ----
 
 def test_execution_usd_prefers_model_usage(repo):
