@@ -303,7 +303,7 @@ def main() -> None:
     s = sub.add_parser("start", help="機能一覧から着手するFeatureを記録する（draft→ready）")
     s.add_argument("feature_id", help="対象Feature ID（例：FUNC-XXX）")
     s.add_argument("--by", required=True, help="着手を決めた人（役割。例：STK-XX）")
-    s.add_argument("--reason", default=None, help="依存先が未完了のまま着手する理由（その場合は必須）")
+    s.add_argument("--reason", default=None, help="依存先が未完了のまま・待つ未決事項（機能一覧の決定待ちの線）が決まる前に着手する理由（その場合は必須）")
     s.set_defaults(func=cmd_start)
 
     s = sub.add_parser("record-elements", help="機能一覧の導入前に計画・実装したFeatureの、実装済みの設計要素を記録する")

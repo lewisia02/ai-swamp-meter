@@ -42,6 +42,8 @@ TEMPLATE_DEFAULT_LINE = '  default_component: ""  # componentsのキーのいず
 TEMPLATE_COMPONENTS_LINE = "  components: {}"
 _NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 _UNDECIDED = ("未定", "")
+# プロファイルの無い言語の案内（道は2つ。選ぶ場は /00-project-setup の Step 1。手順の正本は tools/env_profiles/README.md）
+NO_PROFILE_ROUTES = ("先に仕組みのリポジトリで作ってもらうか、手で書くかを選ぶ（/00-project-setup で選ぶ。手順は tools/env_profiles/README.md）")
 # 下書きから入り、人がまだ確かめていない欄の節（フォームとの契約）。行があれば止める（/00-project-setup の Step 1 も止まる）
 DRAFT_UNCONFIRMED_HEADING = "下書きから入り、確かめていない欄"
 
@@ -251,8 +253,10 @@ def _component_block(row: dict[str, str], profile: dict | None) -> list[str]:
              "      # cwd は仮。開発ルールのディレクトリ構成で決まったら直す（作業場所ができるまで、ledger.py check-env が「作業場所：まだありません」と知らせる）",
              f"      cwd: src/{name}"]
     if profile is None:
-        reason = "言語が未定" if language in _UNDECIDED else f"言語「{language}」の言語プロファイルが無い"
-        lines.append(f"      # commands：{reason}ため、作らなかった。手で書く（tools/env_profiles/README.md）")
+        if language in _UNDECIDED:
+            lines.append("      # commands：言語が未定のため、作らなかった。手で書く（tools/env_profiles/README.md）")
+        else:
+            lines.append(f"      # commands：言語「{language}」の言語プロファイルが無いため、作らなかった。{NO_PROFILE_ROUTES}")
         return lines
     dumped = yaml.safe_dump({"commands": profile["commands"]}, allow_unicode=True, sort_keys=False, default_flow_style=None, width=1000)
     lines.append(f"      # commands：言語プロファイル tools/env_profiles の {profile['language']} から写した")
@@ -292,7 +296,8 @@ def render(definition: str, template: str, git: GitRunner = _scope_git) -> tuple
         profile = profiles.get(row["言語"].strip().lower())
         block += _component_block(row, profile)
         if profile is None:
-            notes.append(f"{row['コンポーネント']}：言語「{row['言語'] or '（空）'}」の言語プロファイルが無いため、commands を手で書いてください")
+            notes.append(f"{row['コンポーネント']}：言語「{row['言語'] or '（空）'}」の言語プロファイルが無いため、commands を作りませんでした。"
+                         + (NO_PROFILE_ROUTES if row["言語"] not in _UNDECIDED else "言語が決まったら手で書いてください"))
         else:
             with_profile.append(row["コンポーネント"])
     default = (with_profile or [rows[0]["コンポーネント"]])[0]

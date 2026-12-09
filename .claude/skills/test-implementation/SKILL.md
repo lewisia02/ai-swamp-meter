@@ -65,7 +65,7 @@ user-invocable: false
 
 ## コミット（完了報告の前に必ず行う）
 
-実装したテストファイルを`git add`・`git commit`する。**`git add`は変更したファイルを名指しで載せ（`git add -A`・`git add .`は使わない）、`ledger/`のファイル（`ledger.py`が書く実行記録・Taskの状態）は載せない**（載せると変更範囲の検査で不合格になる）。コミットメッセージの先頭に対象Test Task IDを付ける（例：`TST-XXX-01: FU-XXX-01の正常系・境界値テストを実装`）。`ledger.py validate`は実行を始めたブランチとの分岐点からHEADまでのコミット間差分で検査するため、コミットしていない変更は検証対象にならない。
+実装したテストファイルを`git add`・`git commit`する。**`git add`は変更したファイルを名指しで載せ（`git add -A`・`git add .`は使わない）、`ledger/`のファイル（`ledger.py`が書く実行記録・Taskの状態）は載せない**（載せると変更範囲の検査で不合格になる）。コミットメッセージの先頭に対象Test Task IDを付ける（例：`TST-XXX-01: FU-XXX-01の正常系・境界値テストを実装`）。`ledger.py validate`は実行を始めたブランチとの分岐点からHEADまでのコミット間差分で検査し、コミットしていない変更（`ledger/`を除く。範囲の中のものも、追跡外のファイルも）が残っていれば不合格にする。感度確認などの一時ファイルは、実行ごとの置き場所（`LEDGER_WORK_DIR`）か一時の置き場所（`$TEMP`等）に置き、作業ツリーに残さない。Bash・PowerShellでの書き込み（リダイレクト・`sed -i`・`cp`・スクリプトの`open(…,'w')`等）も、Write・Editと同じく`allowed_scope`の外は拒否される。
 
 ## 完了報告の書き方
 

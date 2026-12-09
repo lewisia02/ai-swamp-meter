@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from ledgerlib.domain.catalog_links import gating_decision_waits
+from ledgerlib.domain.decisions_link import _decision_states, _is_unresolved_decision
 from ledgerlib.domain.feature import _catalog_features, _current_process_version, _feature_process_version, _feature_scope, _is_legacy_retrofit
 from ledgerlib.paths import CATALOG_FILE, CATALOG_LINKS_FILE, SCREEN_IF_LIST_FILE
 from ledgerlib.store import load_yaml, validate_against_schema
@@ -26,6 +28,21 @@ def _approved_links(catalog: dict | None) -> list[dict] | None:
     if copy.get("catalog_version") != catalog.get("catalog_version"):
         return None
     return copy["links"]
+
+
+def _open_decision_waits(catalog: dict, feature_id: str) -> list[tuple[str, str | None]]:
+    """このFeatureの着手を止める決定待ち（選び方は catalog_links.gating_decision_waits）のうち、
+    先の未決事項・決定がまだ決まっていないもの（先のID, 管理表の状態〈管理表に無ければ None〉）。
+    承認した線の写しが無い案件（--links なし）は空。"""
+    links = _approved_links(catalog)
+    entry = _catalog_entry(catalog, feature_id)
+    if not links or entry is None:
+        return []
+    targets = gating_decision_waits(entry, links)
+    if not targets:
+        return []
+    states = _decision_states()
+    return [(t, states.get(t)) for t in targets if _is_unresolved_decision(states.get(t))]
 
 
 def _catalog_entry(catalog: dict | None, feature_id: str) -> dict | None:

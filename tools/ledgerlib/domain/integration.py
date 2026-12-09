@@ -5,7 +5,7 @@ import subprocess
 
 from ledgerlib.domain.catalog import _load_catalog
 from ledgerlib.domain.connection_map import _map_gaps
-from ledgerlib.domain.decisions_link import _decisions_module
+from ledgerlib.domain.decisions_link import _decision_states, _is_unresolved_decision
 from ledgerlib.domain.feature import _feature_of_test_case, _is_integration, _is_manual, _is_unit_test_case_id, _tasks_verifying
 from ledgerlib.domain.plan_import import _unimported_feature_its
 from ledgerlib.paths import PROJECT_SCOPE_FILE, REPO_ROOT
@@ -14,26 +14,6 @@ from ledgerlib.vocab import _COMMON_ELEMENT_PREFIXES, _FAILURE_REVIEW_CLASSES
 
 
 _IT_APPROVED_STATES = ("executing", "rework", "human_review", "closed")
-
-
-def _decision_states() -> dict[str, str]:
-    """未決事項・意思決定管理表のID→状態。DEC-*は存在すれば「決定」、TBD-*は状態列の値。管理表が無ければ空。"""
-    decisions_mod = _decisions_module()
-    path = REPO_ROOT / decisions_mod.LEDGER
-    if not path.exists():
-        return {}
-    lines = decisions_mod.load(path)
-    states: dict[str, str] = {}
-    for prefix in ("DEC", "TBD"):
-        try:
-            table = decisions_mod.find_table(lines, prefix)
-        except SystemExit:
-            continue
-        i_id = decisions_mod.col(table, "ID")
-        i_state = table.header.index("状態") if "状態" in table.header else None
-        for _, cells in table.rows():
-            states[cells[i_id]] = "決定" if prefix == "DEC" else (cells[i_state] if i_state is not None else "")
-    return states
 
 
 def _integration_context() -> dict:
@@ -95,7 +75,7 @@ def _test_case_wait_ids(tc: dict, ctx: dict) -> dict:
         "elements": [(el, fid, extends) for el in tc.get("requires_elements") or [] for fid, extends in _element_wait_owners(el, ctx)],
         "env": [e for e in tc.get("requires_env") or [] if (ctx["envs"].get(e) or {}).get("status") != "ready"],
         "decisions": [ref for ref in tc.get("requires_decisions") or []
-                      if (state := ctx["decisions"].get(ref)) is None or state.startswith("Open")],
+                      if _is_unresolved_decision(ctx["decisions"].get(ref))],
     }
 
 

@@ -264,6 +264,21 @@ def _resolve_validate_base(task_id: str, given: str | None) -> tuple[str | None,
     return None, "実行記録に基準が無いため"
 
 
+_UNCOMMITTED_PATHSPEC = ("--", ".", ":(exclude)ledger")   # 台帳は run・validate が作業ツリーに書く（コミットは run の後の流れが行う）
+
+
+def _uncommitted_paths() -> tuple[list[str] | None, str]:
+    """作業ツリーの、コミットしていない変更（追跡中のファイルの変更と、無視されていない追跡外のファイル。台帳 ledger/ を除く）。
+    git が失敗したら（None, エラーの文）。差分の検査（base..HEAD）はコミットだけを見るため、Worker が残した変更をここで見る。"""
+    changed, error = _git_path_list("diff", "--name-only", "HEAD", *_UNCOMMITTED_PATHSPEC)
+    if changed is None:
+        return None, error
+    untracked, error = _git_path_list("ls-files", "--others", "--exclude-standard", *_UNCOMMITTED_PATHSPEC)
+    if untracked is None:
+        return None, error
+    return sorted(set(changed) | set(untracked)), ""
+
+
 def _check_git_scope(task: dict, base_revision: str | None) -> tuple[bool, list[str]]:
     allowed = task.get("allowed_scope") or []
     protected = task.get("protected_paths") or []
@@ -273,13 +288,21 @@ def _check_git_scope(task: dict, base_revision: str | None) -> tuple[bool, list[
     if paths is None:
         return False, [f"git diffの実行に失敗しました: {error}"]
 
+    uncommitted, error = _uncommitted_paths()
+    if uncommitted is None:
+        return False, [f"コミットしていない変更を確かめられません（git の実行に失敗しました: {error}）"]
+    uncommitted_lines = [f"コミットしていない変更: {p}" for p in uncommitted]
+    if uncommitted_lines:
+        uncommitted_lines.append("（コミットしていない変更は検証されません。変更したファイルを名指しでコミットしてください。"
+                                 "範囲の外のものは元に戻してください）")
+
     own_task_path = f"ledger/tasks/{task['id']}.yaml"
     changed = [p for p in paths if p != own_task_path]
     if not changed:
-        return False, ["変更ファイルがありません（実装が行われていない可能性）"]
+        return False, ["変更ファイルがありません（実装が行われていない可能性）"] + uncommitted_lines
 
     detail = [f"変更ファイル: {len(changed)}件"]
-    violations = []
+    violations = list(uncommitted_lines)
     for path in changed:
         if _matches_any(path, protected):
             violations.append(f"protected_pathsへの変更: {path}")

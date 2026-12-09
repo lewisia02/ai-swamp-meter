@@ -200,7 +200,8 @@ def test_validate_names_a_ledger_file_committed_by_the_worker(monkeypatch):
     # run が作業ツリーに書いた台帳を、Worker が一緒にコミットした（RM-14 の (1)）。allowed_scope が空でも範囲の外として止め、理由に書く
     from ledgerlib.checks import validate as v
     changed = ["src/backend/app/a.py", "ledger/executions/EXEC-DEV-001-01-01.yaml", "ledger/tasks/DEV-001-01.yaml"]
-    monkeypatch.setattr(v, "_git_path_list", lambda *a: (changed, ""))
+    # コミット済みの差分（abc..HEAD）だけに出す。コミットしていない変更の検査（diff HEAD・ls-files）には何も無い
+    monkeypatch.setattr(v, "_git_path_list", lambda *a: (changed, "") if "abc..HEAD" in a else ([], ""))
     for allowed in (["src/backend/app/a.py"], []):
         ok, detail = v._check_git_scope({"id": "DEV-001-01", "allowed_scope": allowed}, "abc")
         assert not ok

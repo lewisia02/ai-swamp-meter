@@ -10,9 +10,11 @@
 #    すべてのAgentで拒否する。書込みは`ledger.py`自身（agent_typeがnull＝メインセッション
 #    またはCLI実行）のみが行う。
 #    Bash・PowerShellでの書き込み（リダイレクト・tee・sed -i・cp・mv・Set-Content・Copy-Item等）も、書き込み先が
-#    読み取れるものは拒否する（protected_bash_writes）。スクリプトの中の書き込み（python -c の open 等）は止めない。
-#    それを検出するのは、事後の`ledger.py validate`の変更範囲検査だけで、対象はコミット済みの差分、かつallowed_scopeが
-#    非空でledger/**を含まないTaskに限る（コミット前の変更は検出しない）。
+#    読み取れるものは拒否する（protected_bash_writes）。書ける範囲を持つAgent（dev-worker・tester・integration-tester・
+#    skeleton-builder）は、スクリプトの中の書き込み（open・write_text 等）も含めて、Write・Editと同じ範囲で判定し、
+#    リポジトリの外・読み取れない書き込み先も拒否する（scoped_shell_writes）。Hookが書き込みと読めない操作
+#    （shutil.copy・os.rename 等）は、事後の`ledger.py validate`の変更範囲検査（コミット済みの差分と、台帳を除く
+#    コミットしていない変更）で見る。
 #    読み取り専用のAgentのBashは、別に許可リスト（read_only_bash_rules・bash_allowed_commands）で絞る。
 #
 # 案件固有の値（ディレクトリ構成のパス等）は本ファイルに直書きしない。ワークスペース直下の
@@ -308,10 +310,25 @@ dotenv_commands:
 
 # --- サブエージェント：Bash・PowerShell で、台帳・仕組み自身（protected_by_all_agents）へ書くものは拒否 ----------
 # Write・Edit と同じ保護を、シェルの書き込み（リダイレクト・tee・sed -i・perl -i・cp・mv・install・Set-Content・
-# Copy-Item・Move-Item）にも掛ける。書き込み先を読み取れないもの・スクリプトの中の書き込みは止めない（事後の validate）。
+# Copy-Item・Move-Item）にも掛ける。範囲を持たないサブエージェントでは、書き込み先を読み取れないもの・スクリプトの中の書き込みは止めない。
 protected_bash_writes:
   id: PRT-01
   reason: "台帳・仕組み自身（policy.yaml protected_by_all_agents）へ、シェルの操作で書き込もうとしています。サブエージェントは書き換えられません。台帳は ledger.py が書きます"
+
+# --- 書ける範囲を持つサブエージェント（write_scope_source・allowed_write_paths を持つもの）：シェル・スクリプトの書き込みを、
+# Write・Edit と同じ範囲で判定する（enforce_scope.py scoped_shell_write_denial）。書き込み先は Hook の入力の cwd を基準に読む。
+# 一時の置き場所は通す。ヘッドレスでは確認が拒否に変わるため、確認は使わない（拒否の理由は AI に届く）。
+# 項目：scope（範囲の外）・outside（リポジトリの外）・unknown（書き込み先を読み取れない）。それぞれ id・reason。
+scoped_shell_writes:
+  scope:
+    id: SCW-01
+    reason: "シェルの操作・スクリプトで、書ける範囲（Write・Edit と同じ範囲）の外へ書こうとしています。範囲の中のファイルだけを書いてください。範囲の外の変更が要るときは、完了報告で報告してください"
+  outside:
+    id: SCW-02
+    reason: "リポジトリの外（一時の置き場所でない場所）へ書こうとしています。一時ファイルは、一時の置き場所（$TEMP・/tmp）か、実行ごとの置き場所（環境変数 LEDGER_WORK_DIR が渡されているとき）に置いてください"
+  unknown:
+    id: SCW-03
+    reason: "書き込み先を読み取れない書き込みです（変数が残る・スクリプトの中で組み立てた書き込み先）。書き込み先のパスをそのまま書いた形で打ち直すか、Write・Edit で書いてください"
 
 # --- メインセッション：状態を持つファイルの直接の書き換えは確認にする（定められた手順を通らずに状態を変えないように） ----------
 # Write・Edit・NotebookEdit と、Bashの書き換え（書き込み先が一覧の paths）に当てる。ledger.py 自身の書き込みは対象外。

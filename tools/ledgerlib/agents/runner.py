@@ -261,14 +261,15 @@ def _build_context_pack(task: dict, fus: list[dict], agent: str, test_cases: lis
     lines += [
         "## 出力先",
         f"完了報告は runs/reports/{task['id']}.yaml に書き出してください。",
-        "allowed_scope外のファイルは変更しないでください（Hookが拒否します）。",
+        "allowed_scope外のファイルは変更しないでください（Write・Editも、Bashのリダイレクト・sed -i・cp・スクリプトの書き込みも、Hookが拒否します）。",
         "",
         "## コミット（重要）",
         "実装が完了したら、変更したファイルを必ずgit commitしてください（Bashツールでgit add・git commitを実行する）。",
         "git add は、変更したファイルを名指しで載せてください（git add -A・git add . は使わない）。ledger/ のファイル"
         "（ledger.py が書く実行記録・Task の状態）は載せないでください。載せると、変更範囲の検査で不合格になります。",
         f"コミットメッセージの件名の先頭に「{task['id']}: 」を付けてください（開発ルールのGit運用）。",
-        "コミットしていない変更は、ledger.py validateの検証対象になりません。完了報告を書く前に、必ずコミットを済ませてください。",
+        "コミットしていない変更（ledger/ を除く。追跡外のファイルも）が残っていると、ledger.py validate は不合格にします。"
+        "完了報告を書く前に、必ずコミットを済ませてください。一時ファイルは、一時の置き場所（$TEMP 等）に置いてください。",
     ]
     return "\n".join(lines)
 

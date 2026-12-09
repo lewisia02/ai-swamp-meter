@@ -427,9 +427,17 @@
           },
           "description": "着手時点で完了していなかった依存先Feature"
         },
+        "unmet_decisions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(TBD|DEC)-[0-9]{3}$"
+          },
+          "description": "着手時点で決まっていなかった、機能一覧の決定待ちの線（必須）の先の未決事項・決定（実物での確かめの未決事項を含む）"
+        },
         "reason": {
           "type": "string",
-          "description": "依存先が未完了のまま着手した理由"
+          "description": "依存先が未完了のまま・待つ未決事項が決まる前に着手した理由"
         }
       },
       "additionalProperties": false

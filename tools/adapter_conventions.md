@@ -8,7 +8,13 @@
 | `test_references` | テストコードが参照している、製品コードの要素（置き場所・名前）と、画面の目印（`data-testid`など） | Test Taskの`validate`の4段め（契約の照合）、段7a（期待値の出どころの候補） | `tools/schemas/test_references_result.schema.json` |
 | `symbol_index` | 製品コードの公開されている要素（関数・クラス・型・定数・画面の部品）の、置き場所・名前・種類・引数と戻り値・1行の説明 | `ledger.py symbols`（計画の依頼文に渡して、既存の部品の作り直しを防ぐ） | `tools/schemas/symbol_index_result.schema.json` |
 
-Python・TypeScript の変換器の見本と、その正解データは、仕組みのリポジトリの `examples/code_checks/` にある（案件へは自動では入らない。使うときは案件側へ写し、案件の構成に合わせて直す）。
+Python・TypeScript・JavaScript の変換器の見本と、その正解データは、仕組みのリポジトリの `examples/code_checks/` にある（案件へは自動では入らない。使うときは案件側へ写し、案件の構成に合わせて直す）。
+
+- TypeScript・JavaScript の見本（`ts_adapter.js`）は、`typescript` のコンパイラ API で動く。`typescript` は 6 系まで（7 系はコンパイラ API を持たない）。
+  検査のときだけ使う開発の道具なので、製品のフォルダの `package.json` に足さず、ワークスペース直下の `node_modules` に入れてよい
+  （過去の commit を取り出した場所で動かされるときも、`LEDGER_TOOLCHAIN_ROOT` から上へ順に探す）。
+- JavaScript は ESM を前提にする。CommonJS の `module.exports`・`exports.x` で公開したものは、要素の一覧（`symbol_index`）に出ない。
+  CommonJS で書く案件では、計画役に既存の部品の一覧が渡らない（渡すには、案件に写した見本に読み取りを足す）。
 
 ## 1. 置き場所と設定
 
@@ -71,6 +77,8 @@ python tools/ledger.py adapter-test --kind <test_references|symbol_index> --comp
 ## 6. 他の言語・案件で変換器を用意する手順
 
 1. 案件の言語を確認する（プロジェクト定義書の実装言語）。`python tools/ledger.py check-adapters`で、変換器が無いコンポーネントを確かめる（プロジェクトのはじめに行う）。
+   仕組みのリポジトリに見本がある言語は、見本を写して案件の構成に合わせる（以下の手順は、正解データと適合テストだけ行う）。見本の無い言語は、
+   言語プロファイルと同じ分かれ道（`/00-project-setup` Step 1）で、先に仕組みのリポジトリで見本を作ってもらうか、案件で作るかを選ぶ。
 2. 言語ごとに、構文の取り出し（その言語の標準の構文解析、`ast-grep`、`tree-sitter`など、道具は自由）と、解決（上の4）を実装する。
 3. 正解データ（上の5）を、実際のテストファイル・製品コードから作る（各言語で、静的な取り込み・動的な取り込み・モック・再公開・画面の目印のそれぞれが入るファイルを選ぶ）。
 4. 適合テストに合格するまで直す。合格したら、`project_scope.yaml`のコンポーネントにコマンドを設定する。

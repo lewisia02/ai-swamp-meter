@@ -23,6 +23,32 @@ def _decisions_module():
     return decisions_mod
 
 
+def _decision_states() -> dict[str, str]:
+    """未決事項・意思決定管理表のID→状態。DEC-*は存在すれば「決定」、TBD-*は状態列の値。管理表が無ければ空。"""
+    decisions_mod = _decisions_module()
+    path = REPO_ROOT / decisions_mod.LEDGER
+    if not path.exists():
+        return {}
+    lines = decisions_mod.load(path)
+    states: dict[str, str] = {}
+    for prefix in ("DEC", "TBD"):
+        try:
+            table = decisions_mod.find_table(lines, prefix)
+        except SystemExit:
+            continue
+        i_id = decisions_mod.col(table, "ID")
+        i_state = table.header.index("状態") if "状態" in table.header else None
+        for _, cells in table.rows():
+            states[cells[i_id]] = "決定" if prefix == "DEC" else (cells[i_state] if i_state is not None else "")
+    return states
+
+
+def _is_unresolved_decision(state: str | None) -> bool:
+    """管理表の状態（_decision_states の値）が、まだ決まっていないか。管理表に無い（None）ものも、決まったと確かめられないので未決とする。
+    結合テストの前提（requires_decisions）と、機能の着手（決定待ちの線）が同じ読み方を使う。"""
+    return state is None or state.startswith("Open")
+
+
 def _reason_ref_exists(reason_ref: str) -> bool:
     """--reason-refに渡されたTBD-*/DEC-*が、未決事項・意思決定管理表に実在するかを確認する。
     decisions.py（同じtools/配下）のテーブル読み込みをそのまま使う（表の形式の正本を二重に

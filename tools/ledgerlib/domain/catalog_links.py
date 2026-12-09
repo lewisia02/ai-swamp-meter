@@ -9,6 +9,7 @@ import re
 
 from pathlib import Path
 
+from ledgerlib.domain.decisions_link import _is_unresolved_decision
 from ledgerlib.store import load_rules, load_schema, validate_against_schema
 from ledgerlib.text import _cells
 from ledgerlib.vocab import _ID_END, _ID_START
@@ -124,6 +125,36 @@ def _catalog_reference_problems(data: dict, catalog: dict) -> list[str]:
 
 LOW_SHOWN = 10   # 要約に出す「自信の低い所」の上限（超えたら件数だけ）
 _PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
+
+
+def gating_decision_waits(entry: dict, links: list[dict]) -> dict[str, list[str]]:
+    """この Feature（機能一覧の行）の着手を止めうる決定待ち：先の未決事項・決定 → 線のID（無ければ元の設計要素）の一覧。
+    Feature の設計要素（implements・extends）から出る、必須（required）の decision_wait の線だけ。作り物・仮の値で進められる線
+    （replaceable）は止めない。実物で確かめる前提の確かめも、未決事項（TBD-*）に登録して決定待ちの線で指す（coding-authoring catalog.md）。
+    start（着手）と、取り込みの要約（着手で止まる線）が同じ選び方を使う。"""
+    own = set(entry.get("implements") or []) | set(entry.get("extends") or [])
+    out: dict[str, list[str]] = {}
+    for lk in links:
+        if lk.get("kind") == "decision_wait" and lk.get("strength") == "required" and lk.get("from") in own:
+            out.setdefault(lk["to"], []).append(lk.get("id") or lk["from"])
+    return {t: sorted(ids) for t, ids in sorted(out.items())}
+
+
+def decision_wait_findings(catalog: dict, data: dict, states: dict[str, str]) -> tuple[list[str], list[str]]:
+    """決定待ちの線の先を、未決事項・意思決定管理表（states：_decision_states の値。管理表が無ければ空）と突き合わせる。
+    errors：管理表に無い先（取り込むと、その線は start で必ず止まる。先に管理表へ登録させる）。
+    blocked：必須の決定待ちで、先がまだ決まっていないもの（要約の「着手で止まる線」。1行1 Feature）。"""
+    errors = [f"{lk['id']}: 決定待ちの先 {lk['to']} が、未決事項・意思決定管理表にありません。先に管理表へ登録する"
+              "（実物で確かめる前提の確かめも、未決事項に登録する）"
+              for lk in data["links"] if lk["kind"] == "decision_wait" and lk["to"] not in states]
+    blocked = []
+    for f in sorted((f for f in catalog["features"] if f["scope"] == "in_scope"), key=lambda f: f["order"]):
+        waits = {t: ids for t, ids in gating_decision_waits(f, data["links"]).items()
+                 if t in states and _is_unresolved_decision(states[t])}
+        if waits:
+            blocked.append(f"{f['feature_id']}：" + "、".join(f"{t}（状態：{states[t] or '空'}。線 {', '.join(ids)}）"
+                                                             for t, ids in waits.items()))
+    return errors, blocked
 
 
 def _owner_of(catalog: dict) -> dict[str, str]:

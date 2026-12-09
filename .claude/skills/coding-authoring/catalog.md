@@ -21,6 +21,7 @@
 - **設計要素**：詳細設計書のトレーサビリティ表の対象（画面・外部I_F一覧の冒頭で選んだ種類の要素と、共通部分の`MOD-*`）を全件、機能一覧の案の `design_elements` に挙げる。**表に共通部分（`MOD-*`）や運用の定期処理（`BAT-*`）が無い、または選んだ種類なのに要素が無い場合は、詳細設計の不足として扱い（`/04-coding` Step 4「設計の不足・矛盾」）、一覧側で名前を付けて埋めない。**今回の実装対象外は `scope: deferred` と根拠のDEC-*で残す（消さない）。一部だけ対象外の要素は `in_scope` とし、対象外の部分を `note` に書く。
 - **線**：`python tools/ledger.py catalog-links --draft` が、`docs/` の表の「使う設計要素」「呼ぶ画面」の列から、要素→要素の線の下書きを `runs/plans/feature-links.draft.yaml` に作る。線ごとに出どころ（文書・表の見出し・行）が付き、範囲や「全 X」のような広い書き方から拾った線には印（`broad`）が付く。機能一覧の案があれば、その `design_elements` の要素だけに絞る（先に上の設計要素を挙げる）。
 - 列を持つ表が1つも無いと、コマンドは止まる（線が無いのではなく、確かめていない）。出力の「読めなかった書き方」は、本文で確かめて手で足す。
+- **機能一覧の前に実物で確かめきれなかった前提**（公開されていない形の記録・外部の道具の振る舞い・受け取った素材に依存する【前提】。`/04-coding` Step 1で、引き渡し先が「コーディング工程」の申し送りから拾う）は、確かめを未決事項（TBD-*）に登録し（期限：コーディング工程。内容に、確かめ方と、崩れたときに直す所を書く）、その前提に依存する設計要素から、その TBD への `decision_wait` の線を手で足す。申し送りのID（成果物ごとの番号）を線の先にしない（状態を機械で読めず、着手を止められない）。仮の値で進めず、確かめるまで作らない要素は `required` にする：TBD が閉じる（管理表の状態が Closed になる）まで、その要素を `implements`・`extends` に持つ Feature の `ledger.py start` が止まる（`--reason` で越えられ、理由が Feature に残る）。
 - 下書きを `runs/plans/feature-links.yaml` に写してから、②へ進む。
 
 ## ② 線を確かめ、種類・強さ・自信を付ける
@@ -34,7 +35,7 @@
 | `shared_state` | 共有の状態（状態の持ち主と、それを見る側） | 表に出ない（同時に動いたときの食い違い） | 難しい（作り物にすると、肝心の食い違いが消える） | 状態の持ち主が1つか。移り方の表に、その線を使う口が載っているか。結合テストで必ず確かめる |
 | `screen_transition` | 画面の移り | 弱い（仮の行き先で済む） | 可 | 渡す引数と戻り先が設計に書いてあるか |
 | `extends_base` | 土台に足す（他の Feature が作る土台に） | 強い（土台が先） | 不可（足す先そのものが要る） | 登録の形が決まっているか。足した後に、土台の持ち主のテストを流し直すか |
-| `decision_wait` | 決定待ち（未決事項 TBD・DEC の。先（`to`）は TBD-*・DEC-*） | 決定の時期による | 仮の値で進められるなら可 | 期限と仮の値が書いてあるか。やり直しの工数を見込んだか |
+| `decision_wait` | 決定待ち（未決事項 TBD・DEC の。実物での確かめを登録した TBD を含む。先（`to`）は TBD-*・DEC-*） | 決定の時期による。`required` は、先の TBD が閉じるまで `start` が止める | 仮の値で進められるなら可（`replaceable`。`start` は止めない） | 先が管理表にあるか。期限と仮の値が書いてあるか。やり直しの工数を見込んだか |
 
 **種類の分からない線は `calls` にする**（いちばん強い順番の制約を置き、後で緩める）。`calls` の線は、連携の地図のどの種類に当たるかを `map_kind` に書く（画面が呼び口を呼ぶなら `screen_api`、共通部品を使うなら `shared_component`）。`--draft` は、拾った列から付ける。
 
@@ -118,13 +119,13 @@
 1. `python tools/ledger.py catalog-links --check-pack` で、自信が `medium`・`low` の境目と線だけを、作った側の理由（`basis`・`raise_by`・出どころ・自信）を除いて、`investigator` への依頼（`runs/plans/feature-links-check/pack.md`）にする。
 2. `investigator` を起動する。依頼文には「`runs/plans/feature-links-check/pack.md` を読み、そこに書かれた形の YAML だけを返す」とだけ書く（理由・見立てを足さない。Hook が `investigator` に線の一覧と機能一覧の案を読ませない）。答えの判定（`verdict`）は `holds`（成り立つ）／`does_not_hold`（成り立たない）／`cannot_tell`（判断できない）。
 3. 返った YAML を、手を加えずに `runs/plans/feature-links-check/answer.yaml` に保存し、`python tools/ledger.py catalog-links --apply-check runs/plans/feature-links-check/answer.yaml` を流す。`does_not_hold` の項目は自信が1段下がり、結果が `independent_check` に残る（`cannot_tell` は変えない）。下がって `low` になった境目は、扱い（下の `low_handling`）を足す。
-4. `python tools/ledger.py import-catalog runs/plans/feature-catalog.yaml --dry-run --links runs/plans/feature-links.yaml` で検査する。拒否するもの：担当の抜け・重複、依存の循環、依存と逆の推奨順、節目と逆の推奨順、対象外の要素の利用、束ねた機能の不備、`required` の線が `uses` に無い、`replaceable` の線に作り物のデータが無い、自信の規則に合わない線。示すもの（警告）：依存に写らない線、`order` で守る線が逆順、優先度の高い Feature が後の節目・優先度の低い Feature に `extends`、関係が強いのに境目の自信が低い組。
+4. `python tools/ledger.py import-catalog runs/plans/feature-catalog.yaml --dry-run --links runs/plans/feature-links.yaml` で検査する。拒否するもの：担当の抜け・重複、依存の循環、依存と逆の推奨順、節目と逆の推奨順、対象外の要素の利用、束ねた機能の不備、`required` の線が `uses` に無い、`replaceable` の線に作り物のデータが無い、自信の規則に合わない線、決定待ちの先が未決事項・意思決定管理表に無い。示すもの（警告）：依存に写らない線、`order` で守る線が逆順、優先度の高い Feature が後の節目・優先度の低い Feature に `extends`、関係が強いのに境目の自信が低い組。
 
 **自信の低いもの**は確定させない。境目が `low` のときは、扱い（`low_handling`）を選ぶ：`enlarge`（境目を広げ、片方の Feature に要素を寄せる）／`ask_user`（人への問い `questions` に入れる）／`check_in_first_feature`（最初の Feature の中で確かめ、確かめたら一覧を直す）。`low` の線は、`order_reason` に「自信：低。◯◯で確かめる」と書く。
 
 ## ⑧ 一覧と要約を人に示す
 
-`import-catalog --dry-run --links` が表示する一覧と、1枚の要約（`runs/reports/feature-catalog-summary.md`。節目ごとの Feature と工数・自信の低い所〈10件まで〉・関係の強い組・評価していない境目・人に決めてほしい問い〈3件程度にする〉）を示す。線の一覧は根拠として添えるだけで、人に全部を読ませない。片方の出どころにしか無い線（設計の書き漏れの候補）も、ここで示す。
+`import-catalog --dry-run --links` が表示する一覧と、1枚の要約（`runs/reports/feature-catalog-summary.md`。節目ごとの Feature と工数・自信の低い所〈10件まで〉・関係の強い組・評価していない境目・人に決めてほしい問い〈3件程度にする〉・着手で止まる Feature〈必須の決定待ちの先の TBD がまだ閉じていないもの〉）を示す。線の一覧は根拠として添えるだけで、人に全部を読ませない。片方の出どころにしか無い線（設計の書き漏れの候補）も、ここで示す。
 
 ## ⑨ 承認して取り込む
 

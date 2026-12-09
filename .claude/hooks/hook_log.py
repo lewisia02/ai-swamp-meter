@@ -15,6 +15,7 @@
 - 記録に失敗しても、Hookの判定は止めない（例外は外へ出さない）。
 - ヘッドレスの Worker の判定には、実行中の Task の ID（環境変数 LEDGER_TASK_ID。ledger.py run が渡す）を残す。
   止まった記録の集計（ledger.py stop-stats）が、Task・Feature ごとの拒否の回数を数える。それ以外は null。
+- 入力の cwd（判定したときの作業場所）を残す。シェルの書き込み先の相対パスを、どこを基準に読んだかを後から確かめるため。
 """
 from __future__ import annotations
 
@@ -134,6 +135,7 @@ def write_record(data: dict, hook: str, judged: str | None, decision: str, reaso
             "agent_type": data.get("agent_type"),
             "agent_id": data.get("agent_id"),
             "task_id": os.environ.get("LEDGER_TASK_ID") or None,
+            "cwd": data.get("cwd"),
             "judged_path": _clip(judged, ALLOW_SUMMARY_CHARS if decision == "allow" else MAX_JUDGED_CHARS),
             "decision": decision,
             "rule": rule,

@@ -254,7 +254,12 @@ def test_test_code_adversary_cannot_write(tool):
 # テストコード・台帳・単体テスト仕様書・計画の出力・実装チェックリストを読めず、テストを実行できず、gitの履歴から読み出せず、
 # 外したテストを戻せない。印が無い（版2）ときは、今までどおり。ヘッドレスの印（LEDGER_HEADLESS）は、Bashを許すために別に要る。
 
-BLIND = {"LEDGER_BLIND_WORKER": "1", "LEDGER_HEADLESS": "1"}
+# テストを見ないWorkerの Task。シェルの書き込みも Task の範囲で判定するため（SCW-*）、自分の作業の書き込みが通る範囲を持たせる
+BLIND_TASK = "DEV-BLIND-01"
+(ROOT / "ledger" / "tasks").mkdir(parents=True, exist_ok=True)
+(ROOT / "ledger" / "tasks" / f"{BLIND_TASK}.yaml").write_text(
+    yaml.safe_dump({"id": BLIND_TASK, "allowed_scope": ["src/backend/app/**"], "protected_paths": []}), encoding="utf-8")
+BLIND = {"LEDGER_BLIND_WORKER": "1", "LEDGER_HEADLESS": "1", "LEDGER_TASK_ID": BLIND_TASK}
 V2 = {"LEDGER_HEADLESS": "1"}
 
 
@@ -617,6 +622,63 @@ def test_integration_tester_cannot_write_product_code_or_ledger():
     assert decision == "deny"
     rc, decision = run_hook(payload("Write", "integration-tester", {"file_path": str(ROOT / "ledger" / "test_cases" / "IT-XXX.yaml")}))
     assert decision == "deny"
+
+
+# --- 範囲を持つサブエージェントの書き込みの判定（agent_write_verdict）：分岐ごとに、その分岐だけが結果を決める入力で確かめる ---
+# Task の範囲は、確かめる分岐より後の判定（allowed_scope）が逆の結果を出すように置く（分岐を壊すと結果が変わる）。
+
+SCOPE_TASK = "TST-SCOPE-01"
+
+
+@pytest.fixture()
+def scope_task():
+    task_dir = ROOT / "ledger" / "tasks"
+    task_dir.mkdir(parents=True, exist_ok=True)
+    task_file = task_dir / f"{SCOPE_TASK}.yaml"
+
+    def write(allowed_scope, protected_paths=()):
+        task_file.write_text(yaml.safe_dump({"id": SCOPE_TASK, "allowed_scope": list(allowed_scope),
+                                             "protected_paths": list(protected_paths)}), encoding="utf-8")
+        return {"LEDGER_TASK_ID": SCOPE_TASK}
+    try:
+        yield write
+    finally:
+        task_file.unlink(missing_ok=True)
+
+
+def _write_decision(agent, rel_path, env):
+    return run_hook(payload("Write", agent, {"file_path": str(ROOT / rel_path)}), env_extra=env)[1]
+
+
+def test_report_path_is_writable_outside_allowed_scope(scope_task):
+    env = scope_task(["src/backend/tests/**"])
+    assert _write_decision("tester", "runs/reports/TST-SCOPE-01.yaml", env) in (None, "allow")
+    assert _write_decision("tester", "runs/notes/TST-SCOPE-01.yaml", env) == "deny"   # 常に書ける場所の外は、範囲で拒否
+
+
+def test_forbidden_product_code_is_denied_even_inside_allowed_scope(scope_task):
+    env = scope_task(["src/backend/**"])
+    assert _write_decision("tester", "src/backend/app/x.py", env) == "deny"            # product_code_paths（forbidden_write_paths_source）
+    assert _write_decision("tester", "src/backend/tests/x.py", env) in (None, "allow")
+
+
+def test_scoped_write_is_denied_without_a_task():
+    for env in ({"LEDGER_TASK_ID": ""}, {"LEDGER_TASK_ID": "TST-NOT-IN-LEDGER"}):
+        assert _write_decision("dev-worker", "src/backend/app/x.py", env) == "deny", env
+
+
+def test_protected_path_is_denied_inside_allowed_scope(scope_task):
+    env = scope_task(["src/backend/tests/**"], ["src/backend/tests/test_old.py"])
+    assert _write_decision("tester", "src/backend/tests/test_old.py", env) == "deny"
+    assert _write_decision("tester", "src/backend/tests/test_new.py", env) in (None, "allow")
+
+
+def test_write_outside_allowed_scope_is_denied(scope_task):
+    env = scope_task(["src/backend/app/a/**"])
+    assert _write_decision("dev-worker", "src/backend/app/b/x.py", env) == "deny"
+    assert _write_decision("dev-worker", "src/backend/app/a/x.py", env) in (None, "allow")
+    env = scope_task([])
+    assert _write_decision("dev-worker", "src/backend/app/a/x.py", env) == "deny"      # 空の範囲は、どこにも書けない
 
 
 def test_dotenv_is_denied_for_all_agents():

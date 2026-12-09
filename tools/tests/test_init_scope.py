@@ -92,7 +92,11 @@ def test_writes_components_from_the_table_with_the_profile_commands(repo):
     assert components["batch"] == {"cwd": "src/batch"}                                # 未定
     assert scope["test_runner"]["default_component"] == "web"                         # プロファイルのある最初のもの
     assert "tool：言語「Go」の言語プロファイルが無い" in proc.stdout
-    assert "batch：言語「未定」" in proc.stdout
+    lines = proc.stdout.splitlines()
+    tool_note = next(line for line in lines if "tool：" in line)
+    batch_note = next(line for line in lines if "batch：言語「未定」" in line)
+    assert "先に仕組みのリポジトリで作ってもらうか、手で書くかを選ぶ（/00-project-setup で選ぶ" in tool_note   # 道は2つ
+    assert "/00-project-setup" not in batch_note                                     # 未定は、決まってから
 
 
 def test_default_component_skips_leading_components_without_a_profile(repo):
@@ -118,7 +122,7 @@ def test_keeps_the_rest_of_the_template_including_comments(repo):
     kept = [line for line in template.splitlines() if line.startswith("#")]
     assert kept and all(line in text for line in kept)                                # 先頭のコメントは全部残る
     assert "データベース（定義書 1.7）：PostgreSQL" in text
-    assert "commands：言語「Go」の言語プロファイルが無いため" in text
+    assert "commands：言語「Go」の言語プロファイルが無いため、作らなかった。先に仕組みのリポジトリで作ってもらうか" in text
 
 
 def test_the_written_scope_is_what_check_env_then_reports_on(repo):

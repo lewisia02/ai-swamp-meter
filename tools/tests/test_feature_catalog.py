@@ -606,6 +606,89 @@ def test_links_of_another_version_are_not_read_as_the_approved_links(tmp_path, m
     assert catalog_mod._approved_links(None) is None
 
 
+# ---- 決定待ちの線の先を、未決事項・意思決定管理表と突き合わせる（FB-21(c)） ----
+
+REGISTER_WITH_TBDS = """\
+# 未決事項・意思決定管理表
+
+## 意思決定
+
+| ID | 決定内容 | 理由 | 決定日 | 決定者 | 承認区分 | 最終判断者の承認 | 関連項目 |
+|---|---|---|---|---|---|---|---|
+| DEC-001 | 次期に回す | 理由 | 2026-12-01 | STK-001 | 担当判断 | 不要 |  |
+
+## 未決事項
+
+| ID | 内容 | 担当 | 期限 | 状態 | 関連項目 |
+|---|---|---|---|---|---|
+| TBD-001 | 記録の形を実物で確かめる | STK-001 | コーディング工程 | Open |  |
+| TBD-002 | 済んだ確かめ | STK-001 | コーディング工程 | Closed（2026-12-01） |  |
+"""
+
+STOPPED = "## 着手で止まる Feature"
+
+
+def write_register_with_tbds(root: Path) -> None:
+    from conftest import decision_register_path
+
+    decision_register_path(root).write_text(REGISTER_WITH_TBDS, encoding="utf-8")
+
+
+def wait(lid: str, frm: str, to: str, strength: str = "required") -> dict:
+    return dep(id=lid, **{"from": frm, "to": to, "kind": "decision_wait", "strength": strength})
+
+
+@pytest.mark.parametrize("target", ["TBD-009", "DEC-009"])
+def test_a_decision_wait_to_an_id_missing_from_the_register_stops_the_import(repo, target):
+    write_register_with_tbds(repo)
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run", "--links", write_links(repo, [wait("DEP-002", "API-001", target)]))
+    assert r.returncode == 1
+    assert f"DEP-002: 決定待ちの先 {target} が、未決事項・意思決定管理表にありません" in r.stderr
+
+
+def test_a_decision_wait_stops_the_import_when_the_register_has_no_tbd_table(repo):
+    # fixture の管理表は意思決定の表だけ（未決事項の表が無い）：先を確かめられないので、無いとして止める
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run", "--links", write_links(repo, [wait("DEP-002", "API-001", "TBD-001")]))
+    assert r.returncode == 1 and "TBD-001 が、未決事項・意思決定管理表にありません" in r.stderr
+
+
+def test_the_summary_lists_the_features_whose_start_an_open_required_wait_stops(repo):
+    write_register_with_tbds(repo)
+    links = [dep(),
+             wait("DEP-002", "API-001", "TBD-001"),                      # FUNC-101・必須・Open → 止まる
+             wait("DEP-003", "TBL-001", "TBD-001"),                      # 同じ Feature・同じ先 → 1行にまとめる
+             wait("DEP-004", "API-002", "TBD-002"),                      # FUNC-102・必須・Closed → 止まらない
+             wait("DEP-005", "API-002", "TBD-001", "replaceable"),       # FUNC-102・仮の値で進められる → 止まらない
+             wait("DEP-006", "API-002", "DEC-001")]                      # 決定 → 止まらない
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run", "--links", write_links(repo, links))
+    assert r.returncode == 0, r.stderr
+    summary = (repo / "runs" / "reports" / "feature-catalog-summary.md").read_text(encoding="utf-8").splitlines()
+    i = next(n for n, line in enumerate(summary) if line.startswith(STOPPED))
+    assert summary[i] == f"{STOPPED}（1件。待つ未決事項が決まるまで、start が止める。--reason で越えられる）"
+    assert [line for line in summary[i + 1:] if line] == ["- FUNC-101：TBD-001（状態：Open。線 DEP-002, DEP-003）"]
+
+
+def test_the_summary_has_no_stopped_section_when_every_wait_is_settled(repo):
+    write_register_with_tbds(repo)
+    r = import_catalog(repo, BASE_CATALOG, "--dry-run", "--links", write_links(repo, [wait("DEP-002", "API-001", "TBD-002")]))
+    assert r.returncode == 0, r.stderr
+    assert STOPPED not in r.stdout
+
+
+def test_an_approved_wait_stops_start_until_the_tbd_is_closed(repo):
+    # 取り込みの写し（ledger/catalog_links.yaml）を、start が読んで止める（写しを手で置かない通しの確かめ）
+    write_register_with_tbds(repo)
+    links = write_links(repo, [wait("DEP-002", "API-001", "TBD-001")])
+    assert import_catalog(repo, BASE_CATALOG, "--by", "STK-001", "--links", links).returncode == 0
+    r = ledger(repo, "start", "FUNC-101", "--by", "STK-001")
+    assert r.returncode == 1 and "TBD-001（状態：Open）" in r.stderr
+    from conftest import decision_register_path
+
+    path = decision_register_path(repo)
+    path.write_text(path.read_text(encoding="utf-8").replace("| Open |", "| Closed（2026-12-09） |"), encoding="utf-8")
+    assert ledger(repo, "start", "FUNC-101", "--by", "STK-001").returncode == 0
+
+
 # ---- 結合テストへの引継ぎ（handover）：後から足す作業の残りを未完了として数える ----
 
 

@@ -60,6 +60,9 @@ def _build_project() -> None:
     # どこでも書けるTask。仕組み自身の保護が、Taskの範囲に依らず効くことを確かめる（範囲の外で拒否されるのと区別する）
     (ROOT / "ledger" / "tasks" / "DEV-T-03.yaml").write_text(
         yaml.safe_dump({"id": "DEV-T-03", "allowed_scope": ["**"], "protected_paths": []}), encoding="utf-8")
+    (ROOT / "ledger" / "tasks" / "TST-T-01.yaml").write_text(
+        yaml.safe_dump({"id": "TST-T-01", "allowed_scope": ["src/tests/a/**"], "protected_paths": ["src/tests/a/old.py"]}),
+        encoding="utf-8")
 
 
 _build_project()
@@ -71,12 +74,13 @@ WIN_TEMP = "C:\\Users\\u\\AppData\\Local\\Temp\\tmp.0w"
 
 
 def run_hook(tool: str, agent: str | None, tool_input: dict, env_extra: dict | None = None,
-             env_drop: tuple[str, ...] = ()) -> tuple[str | None, str]:
+             env_drop: tuple[str, ...] = (), cwd: str | None = None) -> tuple[str | None, str]:
+    """cwd は、Hook の入力の作業場所（シェルの書き込み先の相対パスの基準）。省略時はリポジトリ直下。"""
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT), ENFORCE_SCOPE_LOG_DIR=_LOG_DIR)
-    for key in ("LEDGER_HEADLESS", "LEDGER_TASK_ID", "LEDGER_BLIND_WORKER") + tuple(env_drop):
+    for key in ("LEDGER_HEADLESS", "LEDGER_TASK_ID", "LEDGER_BLIND_WORKER", "LEDGER_WORK_DIR", "LEDGER_EXEC_ID") + tuple(env_drop):
         env.pop(key, None)
     env.update(env_extra or {})
-    payload = {"tool_name": tool, "agent_type": agent, "tool_input": tool_input, "cwd": str(ROOT)}
+    payload = {"tool_name": tool, "agent_type": agent, "tool_input": tool_input, "cwd": cwd or str(ROOT)}
     if not (HOOK.is_file() and POLICY.is_file()):
         # 全件の最中に複製が消えた（QC-27）。止まらずに作り直し、警告に残す（警告は pytest の最後の要約に出る）
         warnings.warn(f"Hook の複製が消えていたので作り直した：{ROOT}", stacklevel=2)
@@ -97,6 +101,16 @@ def expect(decision: str | None, expected: str) -> bool:
 
 
 HEADLESS = {"LEDGER_HEADLESS": "1"}
+# 表のサブエージェントの行は、どこでも書ける Task（DEV-T-03）で流す。範囲を持つサブエージェントのシェルの書き込みは
+# Task の範囲で判定する（SCW-*）ため、Task が無いと、確かめたい規則より先に範囲の判定で止まる。範囲の判定は SCW の表で確かめる
+ANY_SCOPE_TASK = {"LEDGER_TASK_ID": "DEV-T-03"}
+
+
+def table_env(agent: str | None, headless: bool) -> dict | None:
+    env = dict(HEADLESS) if headless else {}
+    if agent:
+        env.update(ANY_SCOPE_TASK)
+    return env or None
 
 # (規則のid, ツール, エージェント, コマンド, 期待, ヘッドレスか)
 BASH_TABLE = [
@@ -212,7 +226,7 @@ BASH_TABLE = [
 @pytest.mark.parametrize("rule_id, tool, agent, command, expected, headless", BASH_TABLE,
                          ids=[f"{row[0]}:{row[4]}:{i}" for i, row in enumerate(BASH_TABLE)])
 def test_command_rules(rule_id, tool, agent, command, expected, headless):
-    decision, reason = run_hook(tool, agent, {"command": command}, HEADLESS if headless else None)
+    decision, reason = run_hook(tool, agent, {"command": command}, table_env(agent, headless))
     assert expect(decision, expected), f"{rule_id}: {command!r} -> {decision}（{reason}）"
     if expected in ("deny", "ask") and rule_id.startswith(("DNG", "DEL", "APR", "RW", "OPT")):
         assert f"[{rule_id}]" in reason, reason   # 理由に規則のidが出る（ログから規則を引けるように）
@@ -240,6 +254,69 @@ def test_write_rules(rule, agent, rel, task, expected):
     env = {"LEDGER_TASK_ID": task} if task else None
     decision, reason = run_hook("Write", agent, {"file_path": str(ROOT / rel), "content": "x"}, env)
     assert decision == expected, f"{rule}: {agent} -> {rel}: {decision}（{reason}）"
+
+
+# --- BL-08：書ける範囲を持つサブエージェントの、シェル・スクリプトの書き込みは、Write・Edit と同じ範囲で判定する ---
+# Task：DEV-T-01（src/app/**）、TST-T-01（src/tests/a/**、保護 src/tests/a/old.py）。product_code_paths は src/app/**。
+# 作業場所（cwd）は、リポジトリ直下からの相対で書く（None は直下）。止める側を先に並べる。
+_WORK = {"LEDGER_WORK_DIR": str(ROOT / "runs" / "work" / "E-1"), "LEDGER_EXEC_ID": "E-1"}
+# (規則, ツール, エージェント, コマンド, Task, 作業場所, 追加の環境変数, 期待)
+SCW_TABLE = [
+    ("SCW-01", "Bash", "tester", "printf x > src/app/x.py", "TST-T-01", None, None, "deny"),        # BL-08 の確かめ方（製品コード）
+    ("SCW-01", "Bash", "dev-worker", "printf x > src/other/x.py", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "cat > src/other/x.py <<'E'\nx\nE", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "python - <<'E'\nopen('src/other/x.py','w').write('x')\nE", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "python - <<'E'\np='src/other/x.py'\ns=open(p).read()\nopen(p,'w').write(s)\nE", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "cp src/app/a.py src/other/a.py", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "sed -i s/a/b/ src/other/a.py", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "PowerShell", "dev-worker", "Set-Content -Path src/other/a.py -Value x", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "tester", "sed -i s/a/b/ src/tests/a/old.py", "TST-T-01", None, None, "deny"),   # protected_paths
+    ("SCW-01", "Bash", "dev-worker", "echo x > src/app/a.py", None, None, None, "deny"),                  # Task が無い
+    ("SCW-01", "Bash", "dev-worker", "echo x > src/app/a.py", "DEV-T-02", None, None, "deny"),            # 範囲が空
+    ("SCW-01", "Bash", "skeleton-builder", "echo x > skeleton/plan/a.md", None, None, None, "deny"),
+    ("SCW-01", "Bash", "skeleton-builder", "echo x > docs/a.md", None, None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "echo x > other/a.py", "DEV-T-01", "src", None, "deny"),             # 作業場所 src を基準に src/other
+    ("SCW-01", "Bash", "dev-worker", "cd src && echo x > other/a.py", "DEV-T-01", None, None, "deny"),
+    ("SCW-01", "Bash", "dev-worker", "cd .. && echo x > other/a.py", "DEV-T-01", "src/app", None, "deny"),
+    ("SCW-02", "Bash", "dev-worker", "echo x > /c/Users/u/notes.txt", "DEV-T-01", None, None, "deny"),
+    ("SCW-03", "Bash", "dev-worker", "echo x > $OUT", "DEV-T-01", None, None, "deny"),
+    ("SCW-03", "Bash", "dev-worker", "python - <<'E'\nimport os\np=os.environ['X']+'/a.py'\nopen(p,'w').write('x')\nE", "DEV-T-01", None, None, "deny"),
+    # --- 通す ---
+    ("SCW-01", "Bash", "dev-worker", "cat > src/app/a.py <<'E'\nx\nE", "DEV-T-01", None, None, "pass"),
+    ("SCW-01", "Bash", "dev-worker", "cat > a.py <<'E'\nx\nE", "DEV-T-01", "src/app", None, "pass"),       # 作業場所を基準に範囲の中
+    ("SCW-01", "Bash", "dev-worker", "cd src/app && python - <<'E'\np='a.py'\nopen(p,'w').write('x')\nE", "DEV-T-01", None, None, "pass"),
+    ("SCW-01", "Bash", "dev-worker", "sed -i s/a/b/ src/app/a.py && git add src/app/a.py", "DEV-T-01", None, None, "pass"),
+    ("SCW-01", "Bash", "tester", "printf x > src/tests/a/new.py", "TST-T-01", None, None, "pass"),
+    ("SCW-01", "Bash", "dev-worker", "cat > runs/reports/DEV-T-01.yaml <<'E'\nx\nE", "DEV-T-01", None, None, "pass"),   # 完了報告
+    ("SCW-01", "Bash", "tester", "echo x > runs/work/E-1/sens.py", "TST-T-01", None, _WORK, "pass"),   # 実行ごとの置き場所
+    ("SCW-01", "Bash", "dev-worker", "echo x > runs/work/E-1/sens.py", "DEV-T-01", None, _WORK, "deny"),   # dev-worker は書けない
+    ("SCW-02", "Bash", "dev-worker", f"echo x > {SCRATCH}/a.txt", "DEV-T-01", None, None, "pass"),     # 一時の置き場所
+    ("SCW-02", "Bash", "dev-worker", "cd /tmp && echo x > a.txt", "DEV-T-01", None, None, "pass"),
+    ("SCW-03", "Bash", "dev-worker", "python -m pytest -q > /dev/null 2>&1; cat src/other/a.py", "DEV-T-01", None, None, "pass"),
+    ("SCW-01", "Bash", "general-purpose", "echo x > src/other/a.py", None, None, None, "pass"),         # 範囲を持たないエージェントは対象外
+]
+
+
+@pytest.mark.parametrize("rule_id, tool, agent, command, task, cwd, extra, expected", SCW_TABLE,
+                         ids=[f"{row[0]}:{row[7]}:{i}" for i, row in enumerate(SCW_TABLE)])
+def test_scoped_shell_writes(rule_id, tool, agent, command, task, cwd, extra, expected):
+    env = {**HEADLESS, **(extra or {})}
+    if task:
+        env["LEDGER_TASK_ID"] = task
+    decision, reason = run_hook(tool, agent, {"command": command}, env, cwd=str(ROOT / cwd) if cwd else None)
+    assert expect(decision, expected), f"{rule_id}: {command!r} -> {decision}（{reason}）"
+    if expected == "deny":
+        assert f"[{rule_id}]" in reason, reason
+
+
+@pytest.mark.parametrize("cwd, command, expected", [
+    (None, "echo x > a.txt", "deny"),                  # 直下を基準に、リポジトリの中
+    (SCRATCH, "echo x > a.txt", "pass"),               # 作業場所（一時の置き場所）を基準に読む
+    (SCRATCH, "echo x > ../../../../../x.txt", "ask"),  # 作業場所から外へ出た（一時の置き場所でない）
+])
+def test_main_session_rewrite_reads_relative_targets_from_the_input_cwd(cwd, command, expected):
+    decision, reason = run_hook("Bash", None, {"command": command}, cwd=cwd)
+    assert expect(decision, expected), f"{command!r} -> {decision}（{reason}）"
 
 
 # --- 2-4 NotebookEdit も、Write・Edit と同じ判定に掛ける（書き込み先は notebook_path） ---
@@ -739,7 +816,7 @@ STAGE2_COMMANDS += (
 @pytest.mark.parametrize("rule_id, tool, agent, command, expected, headless", STAGE2_COMMANDS,
                          ids=[f"{row[0]}:{row[4]}:{i}" for i, row in enumerate(STAGE2_COMMANDS)])
 def test_stage2_command_rules(rule_id, tool, agent, command, expected, headless):
-    decision, reason = run_hook(tool, agent, {"command": command}, HEADLESS if headless else None)
+    decision, reason = run_hook(tool, agent, {"command": command}, table_env(agent, headless))
     assert expect(decision, expected), f"{rule_id}: {command!r} -> {decision}（{reason}）"
     if expected in ("deny", "ask"):
         assert f"[{rule_id}]" in reason, reason

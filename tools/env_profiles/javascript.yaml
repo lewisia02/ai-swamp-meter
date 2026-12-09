@@ -1,0 +1,15 @@
+# 言語プロファイル：JavaScript（Node.js 標準のテストランナー node --test）。ledger.py init-scope が、定義書 1.7 の言語が「JavaScript」の
+# コンポーネントの project_scope.yaml の test_runner.components.<名前>.commands の雛形に写す。
+# 値は、仕組みのリポジトリの見本の作業場所（examples/env_profiles/javascript/。ESM）で実測したもの（Node.js 22.15.0）。
+# - lint・型検査は Node.js の標準に無いため置かない（案件の開発ルールで道具を決め、手で足す）。
+# - テストを実行せずに一覧だけ出す標準のコマンドが無いため、test_collection を置かない。check-env の動作の段は、テストの実行を確かめない
+#   （実行の不備は、最初の Test Task まで出ない）。テストが0件のときの終了コードは0。
+# - node --test は、引数が無いと、作業場所の下の既定の名前のファイル（*.test.js など、test/ の下の .js すべて）をテストとして実行する。
+#   test/ の下に置いた補助のファイルも実行される。
+# - JUnit の classname は常に「test」で、describe の名前はノード名に入らない。Test Case の ID は、テストの名前に書く。
+# - 構文の誤りのあるテストのファイルは、ERROR ではなく FAILED（ノード名はファイルのパス）として出る。ほかのファイルのテストは実行される。
+# - 結合テストのランナーは案件ごとに違うため、integration_test は置かない（手で書く）。
+# 足す・変える手順：tools/env_profiles/README.md
+language: JavaScript
+commands:
+  unit_test: [node, --test, --test-reporter=junit, "--test-reporter-destination={junit}"]

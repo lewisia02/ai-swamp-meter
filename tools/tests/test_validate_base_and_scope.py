@@ -132,9 +132,9 @@ def test_scope_suffix_filter_drops_non_source_files(tmp_path):
 
 
 # --- 変更範囲検査（_check_git_scope）：Bash経由の`ledger/`への書込みを事後に検出するか ---
-# policy.yamlの「ledger/への直接書込みは全Agent拒否」はWrite・Editの経路の話で、Bashのリダイレクト等は
-# 止めない。Bash経由の書込みを検出するのはこの検査だけで、対象はコミット済みの差分、かつallowed_scopeが
-# 非空のTaskに限る。検出できる場合と、できない既知の隙間の両方を固定する。
+# Hook はシェルの書き込みも止める（PRT-01・SCW-*）が、Hook が書き込みと読めない形（shutil.copy・os.rename・テストの実行が書くもの等）は残る。
+# この検査は、コミット済みの差分（<基準>..HEAD）と、コミットしていない変更（台帳を除く）を見る。
+# ledger/以外の範囲外の検出は、allowed_scopeが非空のTaskに限る。
 
 def git_repo(tmp_path):
     import subprocess
@@ -222,12 +222,101 @@ def test_git_failure_stops_the_scope_check(monkeypatch, tmp_path):
     assert ok is False and "git diffの実行に失敗しました" in detail[0]
 
 
-def test_known_gap_uncommitted_ledger_write_is_not_in_the_diff(monkeypatch, tmp_path):
-    """既知の隙間：コミット前の変更は差分（<基準>..HEAD）に出ない。"""
+def test_uncommitted_ledger_write_is_not_in_the_diff(monkeypatch, tmp_path):
+    """台帳（ledger/）のコミット前の変更は、差分（<基準>..HEAD）にも、コミットしていない変更の検査にも出ない（run・validate が書くため）。"""
     patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
     git, base = git_repo(tmp_path)
     (tmp_path / "ledger").mkdir()
     (tmp_path / "ledger" / "other.yaml").write_text("x: 1\n")
     task = {"id": "DEV-X-01", "allowed_scope": ["src/x.py"], "protected_paths": []}
     ok, detail = ledger._check_git_scope(task, base)
-    assert ok is False and "変更ファイルがありません" in detail[0]
+    assert ok is False and detail == ["変更ファイルがありません（実装が行われていない可能性）"]
+
+
+# --- コミットしていない変更（BL-08）：差分の検査はコミットだけを見るため、Worker が残した変更は、範囲の中でも外でも不合格にする ---
+
+def commit_in_scope_change(tmp_path, git):
+    (tmp_path / "src" / "x.py").write_text("print(1)\n")
+    git("add", "src/x.py")
+    git("commit", "-q", "-m", "impl")
+
+
+SCOPE_TASK = {"id": "DEV-X-01", "allowed_scope": ["src/**"], "protected_paths": []}
+
+
+def test_committed_change_with_a_clean_tree_passes(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    commit_in_scope_change(tmp_path, git)
+    ok, detail = ledger._check_git_scope(SCOPE_TASK, base)
+    assert ok is True, detail
+
+
+def test_uncommitted_change_inside_the_scope_fails(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    commit_in_scope_change(tmp_path, git)
+    (tmp_path / "src" / "x.py").write_text("print(2)\n")          # 追跡中のファイルの、コミットしていない変更
+    ok, detail = ledger._check_git_scope(SCOPE_TASK, base)
+    assert ok is False
+    assert [d for d in detail if d.startswith("コミットしていない変更: ")] == ["コミットしていない変更: src/x.py"]
+
+
+def test_staged_but_uncommitted_change_fails(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    commit_in_scope_change(tmp_path, git)
+    (tmp_path / "src" / "x.py").write_text("print(3)\n")
+    git("add", "src/x.py")
+    ok, detail = ledger._check_git_scope(SCOPE_TASK, base)
+    assert ok is False and "コミットしていない変更: src/x.py" in detail
+
+
+def test_untracked_file_outside_the_scope_fails_and_ledger_is_excluded(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    commit_in_scope_change(tmp_path, git)
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "out.txt").write_text("x\n")               # 範囲の外の追跡外のファイル
+    (tmp_path / "ledger").mkdir()
+    (tmp_path / "ledger" / "t.yaml").write_text("x: 1\n")            # 台帳は除く
+    ok, detail = ledger._check_git_scope(SCOPE_TASK, base)
+    assert ok is False
+    assert [d for d in detail if d.startswith("コミットしていない変更: ")] == ["コミットしていない変更: other/out.txt"]
+    assert any("名指しでコミット" in d for d in detail)
+
+
+def test_ignored_files_are_not_uncommitted_changes(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    (tmp_path / ".gitignore").write_text("runs/\n__pycache__/\n")
+    git("add", ".gitignore")
+    commit_in_scope_change(tmp_path, git)
+    (tmp_path / "runs" / "reports").mkdir(parents=True)
+    (tmp_path / "runs" / "reports" / "DEV-X-01.yaml").write_text("x: 1\n")   # 完了報告（git の管理外）
+    (tmp_path / "src" / "__pycache__").mkdir()
+    (tmp_path / "src" / "__pycache__" / "x.pyc").write_bytes(b"\0")
+    ok, detail = ledger._check_git_scope({**SCOPE_TASK, "allowed_scope": ["src/**", ".gitignore"]}, base)
+    assert ok is True, detail
+
+
+def test_uncommitted_change_is_reported_even_without_committed_changes(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    (tmp_path / "src" / "x.py").write_text("print(1)\n")            # 実装したが、コミットしていない
+    ok, detail = ledger._check_git_scope(SCOPE_TASK, base)
+    assert ok is False
+    assert detail[0].startswith("変更ファイルがありません") and "コミットしていない変更: src/x.py" in detail
+
+
+def test_git_failure_in_the_uncommitted_check_fails_the_scope_check(monkeypatch, tmp_path):
+    patch_ledger(monkeypatch, ledger, "REPO_ROOT", tmp_path)
+    git, base = git_repo(tmp_path)
+    commit_in_scope_change(tmp_path, git)
+    real = ledger._git_path_list
+
+    def failing_ls_files(*args):
+        return (None, "fatal: 読めない") if args[0] == "ls-files" else real(*args)
+    patch_ledger(monkeypatch, ledger, "_git_path_list", failing_ls_files)
+    ok, detail = ledger._check_git_scope(SCOPE_TASK, base)
+    assert ok is False and detail == ["コミットしていない変更を確かめられません（git の実行に失敗しました: fatal: 読めない）"]

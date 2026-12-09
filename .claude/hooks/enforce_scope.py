@@ -10,7 +10,8 @@
   （ファイル単位のglob一致だけでは「禁止パスを含む親ディレクトリ」の探索を見逃すため）
 - Bash・PowerShell：実行されない文字列（コミットメッセージ・ファイルへ書くヒアドキュメントの本文・echoの文）を除き、
   コマンドを区切ってから判定する（walk_commands）。順に、危険Command（全員deny）→ 再帰削除（対象のパスで判定）
-  → gitで変更を失う操作（メインask・サブエージェントdeny）→ .env（メインask・サブエージェントdeny）→ 人が決める承認（ask）
+  → gitで変更を失う操作（メインask・サブエージェントdeny）→ .env（メインask・サブエージェントdeny）
+  → サブエージェントの書き込み（台帳・仕組み自身はdeny。書ける範囲を持つAgentは、Write・Editと同じ範囲で判定）→ 人が決める承認（ask）
   → テストを見ないWorkerの制限 → メインセッションの書き換え（リポジトリの中はdeny、スクリプト等はask）
   → サブエージェントの外部通信の記録（warn。止めない）。policy.yamlに明示的に定義した
   read_onlyのAgentは、その前に許可リスト（bash_allowed_commands）に一致するコマンドだけを通す
@@ -25,8 +26,11 @@ ENFORCE_SCOPE_LOG_DIR：hook_log.jsonlの出力先だけを差し替える（既
 テスト・模擬実行が実運用のログを汚さないためのもので、パス正規化の基準には影響しない。
 記録の書き方（1件を1回で書く・秘密の伏せ字・長さの上限・ローテーション）は hook_log.py。
 
-既知の隙間：protect_skeleton_plan.pyと同じく、Bash・PowerShell経由のリダイレクト等による
-書込みそのものはWrite/Edit判定の対象外。文字列の照合なので、スクリプトの中の操作（python -c の shutil.rmtree 等）は止めない。
+シェルの書き込みの書き込み先（リダイレクト・tee・sed -i・cp・mv・Set-Content・スクリプトの open(…,'w')・write_text 等）は、
+Hook の入力の cwd を基準に読む（コマンドの中の cd も追う）。書ける範囲を持つサブエージェントは、書き込み先ごとに
+Write・Edit と同じ判定（agent_write_verdict）に掛け、リポジトリの外・読み取れない書き込み先も拒否する（scoped_shell_write_denial）。
+既知の隙間：文字列の照合なので、書き込みと読めない操作（python -c の shutil.copy・os.rename・shutil.rmtree、テストの実行が書くもの等）は
+止めない。範囲を持つサブエージェントが残した変更は、validate がコミット済みの差分と、コミットしていない変更で見る。
 
 fail closed：PyYAML未導入・policy.yaml破損・
 Task YAML破損・想定外の例外は、サブエージェント（agent_typeあり）に対しては拒否する。
@@ -1165,12 +1169,13 @@ SHELL_WRITE = "shell"     # シェルの操作（リダイレクト・tee・sed 
 SCRIPT_WRITE = "script"   # スクリプトの中（open(…, 'w')・write_text 等）の書き込み
 
 
-def rewrite_targets(command: str, policy: dict) -> list[tuple[str, str]]:
+def rewrite_targets(command: str, policy: dict, cwd: str | None = None) -> list[tuple[str, str]]:
     """ファイルに書き込む操作の書き込み先を、(書き込み先, SHELL_WRITE|SCRIPT_WRITE) で返す。
-    書き込み先は、変数を展開し、cdした先を基準にしたもの。スクリプトの中の書き込みで読み取れないものは UNKNOWN_TARGET。"""
+    書き込み先は、変数を展開し、cdした先を基準にしたもの。cwd は、コマンドを打つ前の作業場所（Hook の入力の cwd）。
+    無ければ、相対パスはリポジトリ直下を基準に読む。スクリプトの中の書き込みで読み取れないものは UNKNOWN_TARGET。"""
     resolved: list[tuple[str, str]] = []
     assigned = python_assignments(command)
-    for _tool, head, cwd, variables in walk_commands("Bash", command, policy):
+    for _tool, head, cwd, variables in walk_commands("Bash", command, policy, cwd=cwd):
         for target, source in _segment_write_targets(head, assigned):
             resolved.append((target if target == UNKNOWN_TARGET else _join(cwd, _expand(target, variables)), source))
     return resolved
@@ -1487,6 +1492,71 @@ def respond(data: dict, decision: str, reason: str, rule: str | None = None) -> 
     (deny if decision == "deny" else ask)(reason)
 
 
+def agent_write_verdict(data: dict, file_path: str, tool_name: str, agent_type: str, agent_rules: dict,
+                        policy: dict, root: str) -> tuple[str, str]:
+    """サブエージェントが file_path（リポジトリ直下からの相対パス）へ書いてよいか。("deny" か "allow", 理由) を返す。
+    Write・Edit・NotebookEdit の判定。判定の順序：台帳・仕組み自身 → 読み取り専用 → allowed_write_paths → always_allowed_write_paths
+    → forbidden_write_paths（＋_source） → 実行ごとの置き場所 → protected_paths → allowed_scope。"""
+    # 全Agent共通：Ledgerの正本を直接書き換えない（対象パスの正本はpolicy.yaml protected_by_all_agents）
+    protected_all = policy.get("protected_by_all_agents", [LEDGER_PROTECTED_SEGMENT + "**"])
+    if matches_any(file_path, protected_all):
+        return "deny", (
+            f"サブエージェントからは書き換えられないパスです（policy.yaml protected_by_all_agents）: {file_path}。"
+            "台帳はledger.py経由で、仕組みの変更はメインセッションが行います"
+        )
+
+    if agent_rules.get("read_only"):
+        return "deny", f"{agent_type}は読み取り専用のAgentです（policy.yaml）"
+
+    # 書ける場所が固定のAgent（skeleton-builder等）：allowed_write_paths の外は拒否する
+    allowed_static = agent_rules.get("allowed_write_paths")
+    if allowed_static is not None and not matches_any(file_path, allowed_static) \
+            and not matches_any(file_path, agent_rules.get("always_allowed_write_paths", [])):
+        return "deny", f"{agent_type}の書き込み先（policy.yaml allowed_write_paths）の外です: {file_path}"
+
+    # allowed_scopeに関わらず常に書ける例外（完了報告の出力先等）
+    if matches_any(file_path, agent_rules.get("always_allowed_write_paths", [])):
+        return "allow", f"{tool_name}: always_allowed_write_pathsに該当"
+
+    # 全Agent共通のforbidden_write_paths（policy.yaml直書き分＋project_scope.yaml参照分）
+    forbidden_write = list(agent_rules.get("forbidden_write_paths", []))
+    source = agent_rules.get("forbidden_write_paths_source", "")
+    if source:
+        resolved = resolve_path_list_source(root, source)
+        if not resolved:
+            # fail closedにはしない（project_scope.yaml未整備の別Agent・別Taskの動作を止めないため）が、
+            # 無音で保護が消えるのを防ぐため、後で hook_log.jsonl から気づけるように記録する。
+            write_log(
+                data, "warn",
+                f"{source} を解決できませんでした（project_scope.yaml未整備の可能性）。"
+                f"forbidden_write_pathsのこの回の追加分は空です",
+            )
+        forbidden_write += resolved
+    if matches_any(file_path, forbidden_write):
+        return "deny", f"{agent_type}はこのパスへの書込みを禁止されています: {file_path}"
+
+    # 実行ごとの置き場所（run が作り、LEDGER_WORK_DIR で渡す。感度確認の一時ファイル）。禁止の判定より後に置く（禁止が勝つ）
+    if agent_rules.get("run_work_dir_writable") and in_run_work_dir(file_path, root):
+        return "allow", f"{tool_name}: 実行ごとの置き場所（{RUN_WORK_DIR_ENV}）の下"
+
+    # Task由来のallowed_scope／protected_paths（dev-worker・tester）
+    if agent_rules.get("write_scope_source") or agent_rules.get("protected_paths_source"):
+        task = load_task_scope(root)
+        if task is None:
+            return "deny", ("LEDGER_TASK_IDが未設定、またはTaskがLedgerに存在しません。"
+                            "allowed_scopeを確認できないため書込みを拒否します")
+        if matches_any(file_path, task.get("protected_paths", [])):
+            return "deny", f"protected_pathsへの変更は禁止されています: {file_path}"
+        allowed = task.get("allowed_scope", [])
+        if not allowed:
+            # 空のallowed_scopeは「どこでも書ける」ではない。範囲を確かめられないため拒否する
+            return "deny", f"Task {task.get('id')}のallowed_scopeが空のため、書き込み先を確かめられません: {file_path}"
+        if not matches_any(file_path, allowed):
+            return "deny", f"Task {task.get('id')}のallowed_scope外への書込みです: {file_path}"
+
+    return "allow", f"{tool_name}: 許可範囲内"
+
+
 def rewrite_decision(data: dict, command: str, policy: dict, root: str) -> bool:
     """メインセッションの、ファイルを書き換えるシェルの操作を判定する。判定を返したら True。
     書き込み先がすべて一時の置き場所なら何もしない。台帳・project_state.yml なら、その項目の理由で確認。action: deny の規則に当たり、
@@ -1495,7 +1565,7 @@ def rewrite_decision(data: dict, command: str, policy: dict, root: str) -> bool:
     matched = [rule for rule in policy.get("file_rewrite_commands", []) if re.search(rule["pattern"], command)]
     if not matched:
         return False
-    targets = rewrite_targets(command, policy)
+    targets = rewrite_targets(command, policy, data.get("cwd"))
     classified = [(classify_write_target(t, root, policy), source) for t, source in targets]
     kinds = {kind for kind, _source in classified} or {"unknown"}
     if kinds == {"temp"}:
@@ -1521,15 +1591,40 @@ def rewrite_decision(data: dict, command: str, policy: dict, root: str) -> bool:
     return True
 
 
-def protected_shell_write(command: str, policy: dict, root: str) -> str | None:
+def protected_shell_write(command: str, policy: dict, root: str, cwd: str | None = None) -> str | None:
     """シェルの操作の書き込み先のうち、台帳・仕組み自身（protected_by_all_agents）に当たるものを返す（サブエージェント用）。"""
     protected = policy.get("protected_by_all_agents", [LEDGER_PROTECTED_SEGMENT + "**"])
-    for target, source in rewrite_targets(command, policy):
-        if source != SHELL_WRITE or target == UNKNOWN_TARGET or is_temp_path(target, policy):
+    for target, source in rewrite_targets(command, policy, cwd):
+        # リポジトリの中かを先に見る（リポジトリが一時の置き場所の下にあっても、中のファイルは一時のものではない。classify_write_target と同じ）
+        if source != SHELL_WRITE or target == UNKNOWN_TARGET:
             continue
         rel = repo_relative(target, root)
         if rel is not None and matches_any(rel, protected):
             return rel
+    return None
+
+
+def scoped_shell_write_denial(data: dict, tool_name: str, command: str, agent_type: str, agent_rules: dict,
+                              policy: dict, root: str) -> tuple[dict, str] | None:
+    """書ける範囲を持つサブエージェント（write_scope_source・allowed_write_paths）の、シェル・スクリプトの書き込みを、
+    Write・Edit と同じ範囲（agent_write_verdict）で判定する。拒否なら (policy.yaml scoped_shell_writes の項目, 理由の詳細)。
+    書き込み先は、Hook の入力の cwd を基準に読む。一時の置き場所は通す。リポジトリの外・読み取れない書き込み先は拒否する
+    （ヘッドレスでは確認が拒否に変わるため、確認は使わない。拒否の理由は AI に届き、書き込み先を書いた形に打ち直せる）。"""
+    if not (agent_rules.get("write_scope_source") or agent_rules.get("allowed_write_paths") is not None):
+        return None
+    config = policy.get("scoped_shell_writes") or {}
+    for target, _source in rewrite_targets(command, policy, data.get("cwd")):
+        kind = classify_write_target(target, root, policy)
+        if kind == "temp":
+            continue
+        if kind == "unknown":
+            return config.get("unknown") or {}, target
+        if kind == "outside":
+            return config.get("outside") or {}, target
+        rel = workspace_relative(target, root) or target
+        decision, reason = agent_write_verdict(data, rel, tool_name, agent_type, agent_rules, policy, root)
+        if decision == "deny":
+            return config.get("scope") or {}, reason
     return None
 
 
@@ -1663,10 +1758,17 @@ def dispatch(data: dict, tool_name: str, agent_type: str | None, tool_input: dic
             return
         # サブエージェントのシェルの書き込みで、書き込み先が台帳・仕組み自身なら拒否（Write・Edit と同じ保護）
         if agent_type:
-            target = protected_shell_write(stripped, policy, root)
+            target = protected_shell_write(stripped, policy, root, data.get("cwd"))
             if target:
                 config = policy.get("protected_bash_writes") or {}
                 respond(data, "deny", f"{agent_type}: [{config.get('id')}] {config.get('reason')}（{target}）", config.get("id"))
+                return
+        # 書ける範囲を持つサブエージェントのシェル・スクリプトの書き込みは、Write・Edit と同じ範囲で判定する
+        if agent_type and defined_rules:
+            scoped = scoped_shell_write_denial(data, tool_name, stripped, agent_type, defined_rules, policy, root)
+            if scoped:
+                item, detail = scoped
+                respond(data, "deny", f"{agent_type}: [{item.get('id')}] {item.get('reason')}（{detail}）", item.get("id"))
                 return
         # 確かめるだけのコマンド（loop --dry-run）に承認の引数を付けた呼び出しは拒否する。承認の確認より先に当てる
         # （確認にすると、何も決めない操作でユーザーに確認が出る。拒否の理由は AI に届き、引数を外して打ち直せる）
@@ -1800,92 +1902,10 @@ def dispatch(data: dict, tool_name: str, agent_type: str | None, tool_input: dic
     # --- Write・Edit ---
     # NotebookEdit も、Write・Edit と同じ判定に掛ける（読み取り専用のAgent・範囲の決まったAgentが、ノートブックの形で書けないように）
     if tool_name in ("Write", "Edit", "NotebookEdit") and file_path:
-        # 全Agent共通：Ledgerの正本を直接書き換えない（対象パスの正本はpolicy.yaml protected_by_all_agents）
-        protected_all = policy.get("protected_by_all_agents", [LEDGER_PROTECTED_SEGMENT + "**"])
-        if matches_any(file_path, protected_all):
-            reason = (
-                f"サブエージェントからは書き換えられないパスです（policy.yaml protected_by_all_agents）: {file_path}。"
-                "台帳はledger.py経由で、仕組みの変更はメインセッションが行います"
-            )
+        write_decision, reason = agent_write_verdict(data, file_path, tool_name, agent_type, agent_rules, policy, root)
+        if write_decision == "deny":
             respond(data, "deny", reason)
             return
-
-        if agent_rules.get("read_only"):
-            reason = f"{agent_type}は読み取り専用のAgentです（policy.yaml）"
-            respond(data, "deny", reason)
-            return
-
-        # 書ける場所が固定のAgent（skeleton-builder等）：allowed_write_paths の外は拒否する
-        allowed_static = agent_rules.get("allowed_write_paths")
-        if allowed_static is not None and not matches_any(file_path, allowed_static) \
-                and not matches_any(file_path, agent_rules.get("always_allowed_write_paths", [])):
-            reason = f"{agent_type}の書き込み先（policy.yaml allowed_write_paths）の外です: {file_path}"
-            respond(data, "deny", reason)
-            return
-
-        # allowed_scopeに関わらず常に書ける例外（完了報告の出力先等）
-        always_allowed = agent_rules.get("always_allowed_write_paths", [])
-        if matches_any(file_path, always_allowed):
-            reason = f"{tool_name}: always_allowed_write_pathsに該当"
-            write_log(data, "allow", reason)
-            allow(reason)
-            return
-
-        # 全Agent共通のforbidden_write_paths（policy.yaml直書き分＋project_scope.yaml参照分）
-        forbidden_write = list(agent_rules.get("forbidden_write_paths", []))
-        source = agent_rules.get("forbidden_write_paths_source", "")
-        if source:
-            resolved = resolve_path_list_source(root, source)
-            if not resolved:
-                # fail closedにはしない（project_scope.yaml未整備の別Agent・別Taskの動作を止めないため）が、
-                # 無音で保護が消えるのを防ぐため、後で hook_log.jsonl から気づけるように記録する。
-                write_log(
-                    data, "warn",
-                    f"{source} を解決できませんでした（project_scope.yaml未整備の可能性）。"
-                    f"forbidden_write_pathsのこの回の追加分は空です",
-                )
-            forbidden_write += resolved
-        if matches_any(file_path, forbidden_write):
-            reason = f"{agent_type}はこのパスへの書込みを禁止されています: {file_path}"
-            respond(data, "deny", reason)
-            return
-
-        # 実行ごとの置き場所（run が作り、LEDGER_WORK_DIR で渡す。感度確認の一時ファイル）。禁止の判定より後に置く（禁止が勝つ）
-        if agent_rules.get("run_work_dir_writable") and in_run_work_dir(file_path, root):
-            reason = f"{tool_name}: 実行ごとの置き場所（{RUN_WORK_DIR_ENV}）の下"
-            write_log(data, "allow", reason)
-            allow(reason)
-            return
-
-        # Task由来のallowed_scope／protected_paths（dev-worker・tester）
-        if agent_rules.get("write_scope_source") or agent_rules.get("protected_paths_source"):
-            task = load_task_scope(root)
-            if task is None:
-                reason = (
-                    "LEDGER_TASK_IDが未設定、またはTaskがLedgerに存在しません。"
-                    "allowed_scopeを確認できないため書込みを拒否します"
-                )
-                respond(data, "deny", reason)
-                return
-
-            protected = task.get("protected_paths", [])
-            if matches_any(file_path, protected):
-                reason = f"protected_pathsへの変更は禁止されています: {file_path}"
-                respond(data, "deny", reason)
-                return
-
-            allowed = task.get("allowed_scope", [])
-            if not allowed:
-                # 空のallowed_scopeは「どこでも書ける」ではない。範囲を確かめられないため拒否する
-                reason = f"Task {task.get('id')}のallowed_scopeが空のため、書き込み先を確かめられません: {file_path}"
-                respond(data, "deny", reason)
-                return
-            if not matches_any(file_path, allowed):
-                reason = f"Task {task.get('id')}のallowed_scope外への書込みです: {file_path}"
-                respond(data, "deny", reason)
-                return
-
-        reason = f"{tool_name}: 許可範囲内"
         write_log(data, "allow", reason)
         allow(reason)
         return

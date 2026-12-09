@@ -17,7 +17,7 @@ Agent（dev-planner・dev-worker）はここを直接編集せず、
   next               許される次の一手と、止める理由を示す（読むだけ。IDを省くと、全Featureと結合テスト計画を急ぐ順に並べる）
   wait-open          人の答えを待って止まっている所を、待ち（WAIT-*）として記録する（next は自動では開かない）
   wait-resolve       答えのコマンドが結び付けなかった待ちに、答えの参照を結び付ける（状態は変えない）
-  start              機能一覧から着手するFeatureを記録する（依存先が未完了なら理由が要る）
+  start              機能一覧から着手するFeatureを記録する（依存先が未完了・待つ未決事項が未決なら理由が要る）
   record-elements    機能一覧の導入前に計画・実装したFeatureの、実装済みの設計要素を記録する
   import-plan        dev-planner・test-plannerの計画(YAML)を検証してLedgerへ取り込む
   run-plan           計画役（dev-planner・test-planner）をヘッドレス実行し、計画を監査・検査して、通れば取り込む

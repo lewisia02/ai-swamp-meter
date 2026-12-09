@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 
 from ledgerlib.checks.adapters import _adapter_start_gate
-from ledgerlib.domain.catalog import _board_state, _catalog_deps, _catalog_entry, _catalog_problems, _feature_progress, _feature_state_label, _load_catalog, _pending_extends, _uncovered_elements
-from ledgerlib.domain.catalog_links import approved_links_copy, catalog_link_findings, links_problems, links_summary
+from ledgerlib.domain.catalog import _board_state, _catalog_deps, _catalog_entry, _catalog_problems, _feature_progress, _feature_state_label, _load_catalog, _open_decision_waits, _pending_extends, _uncovered_elements
+from ledgerlib.domain.catalog_links import approved_links_copy, catalog_link_findings, decision_wait_findings, links_problems, links_summary
+from ledgerlib.domain.decisions_link import _decision_states
 from ledgerlib.domain.feature import _catalog_features, _current_process_version
 from ledgerlib.domain.run_marker import _RUNNING_STATE_LABELS, _running_executions
 from ledgerlib.gitops import _current_head
@@ -150,6 +151,10 @@ def _check_links(catalog: dict, path: Path) -> tuple[list[str], dict] | None:
     if not errors:
         more_errors, more_warnings = catalog_link_findings(catalog, data)
         errors, warnings = more_errors, warnings + more_warnings
+    blocked: list[str] = []
+    if not errors and any(lk["kind"] == "decision_wait" for lk in data["links"]):
+        # 決定待ちの先は、管理表で状態を読む（start が同じ管理表で止める）。管理表に無い先は、取り込む前に登録させる
+        errors, blocked = decision_wait_findings(catalog, data, _decision_states())
     if errors:
         print("依存の線の一覧の検査エラー：取り込みを中止します（機能一覧か、線の一覧を直す）。", file=sys.stderr)
         for e in errors:
@@ -157,7 +162,11 @@ def _check_links(catalog: dict, path: Path) -> tuple[list[str], dict] | None:
         return None
     for w in warnings:
         print(f"注意: {w}")
-    return links_summary(catalog, data), data
+    summary = links_summary(catalog, data)
+    if blocked:
+        summary += ["", f"## 着手で止まる Feature（{len(blocked)}件。待つ未決事項が決まるまで、start が止める。--reason で越えられる）", ""]
+        summary += [f"- {b}" for b in blocked]
+    return summary, data
 
 
 def _write_summary(lines: list[str]) -> Path:
@@ -262,8 +271,13 @@ def cmd_board(args: argparse.Namespace) -> int:
     return 0
 
 
+def _wait_label(target: str, state: str | None) -> str:
+    return f"{target}（{'管理表に無い' if state is None else '状態：' + (state or '空')}）"
+
+
 def cmd_start(args: argparse.Namespace) -> int:
-    """機能一覧から着手するFeatureを記録する（draft→ready）。依存先が未完了のまま着手するには理由（--reason）が要る。
+    """機能一覧から着手するFeatureを記録する（draft→ready）。依存先が未完了のまま・機能一覧の決定待ちの線（必須）の先の
+    未決事項が決まる前に着手するには、理由（--reason）が要る。
     着手の判断は、人が明言した場合に限って記録する。"""
     feature_id = args.feature_id
     catalog = _load_catalog()
@@ -296,10 +310,17 @@ def cmd_start(args: argparse.Namespace) -> int:
 
     deps = _catalog_deps(catalog)[feature_id]
     unmet = [d for d in deps if (load_entity("feature", d) or {}).get("status") != "closed"]
+    waits = _open_decision_waits(catalog, feature_id)
     if unmet and not args.reason:
         print(f"エラー: {feature_id} の依存先が完了していません: {', '.join(unmet)}", file=sys.stderr)
         print("  単体テストはテストデータで回せるため、先に着手することはできます。"
               "その場合は、理由を --reason で記録してください", file=sys.stderr)
+    if waits and not args.reason:
+        print(f"エラー: {feature_id} が待つ未決事項・決定が、まだ決まっていません（機能一覧の決定待ちの線）: "
+              f"{', '.join(_wait_label(t, s) for t, s in waits)}", file=sys.stderr)
+        print("  決定・実物での確かめを済ませ、未決事項・意思決定管理表の状態を Closed にしてから着手してください。"
+              "決まる前に、崩れたら直す前提で着手するときは、理由を --reason で記録してください", file=sys.stderr)
+    if (unmet or waits) and not args.reason:
         return 1
 
     feature = {
@@ -322,6 +343,9 @@ def cmd_start(args: argparse.Namespace) -> int:
             feature[key] = entry[key]
     if unmet:
         feature["selection"]["unmet_dependencies"] = unmet
+    if waits:
+        feature["selection"]["unmet_decisions"] = [t for t, _ in waits]
+    if unmet or waits:
         feature["selection"]["reason"] = args.reason
     errors = validate_against_schema(feature, "feature", f"feature {feature_id}")
     if errors:
@@ -343,6 +367,8 @@ def cmd_start(args: argparse.Namespace) -> int:
         print("  手順の版が上がると、変換器が揃うまで着手できなくなります")
     if unmet:
         print(f"  依存先が未完了のまま着手：{', '.join(unmet)}（理由：{args.reason}）")
+    if waits:
+        print(f"  未決事項・決定が決まる前に着手：{', '.join(_wait_label(t, s) for t, s in waits)}（理由：{args.reason}）")
     if skipped:
         print(f"  注意: 推奨順でこれより前の未着手のFeatureがあります: {', '.join(skipped)}")
     print(f"  実装する設計要素：{', '.join(entry['implements']) or '—'}　／　利用する設計要素：{', '.join(entry['uses']) or '—'}")

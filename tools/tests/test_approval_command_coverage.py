@@ -74,10 +74,10 @@ CLASSIFICATION = {
     ("decisions", "approve"): ("settings", ["*decisions.py approve *"], "python tools/decisions.py approve DEC-1 --by S", None),
     ("decisions", "hold"): ("settings", ["*decisions.py hold *"], "python tools/decisions.py hold DEC-1 --by S", None),
     ("decisions", "reject"): ("settings", ["*decisions.py reject *"], "python tools/decisions.py reject DEC-1 --by S", None),
-    # start は、--reason の有無で層が違う。--reason なし（依存先が完了済みの着手）は日常の操作で、確認を増やすと承認が反射的になるため、確認しない。
-    # --reason 付き（依存先が未完了のまま着手する、人の判断）は確認する
+    # start は、--reason の有無で層が違う。--reason なし（依存先が完了済み・待つ未決事項が決まった着手）は日常の操作で、確認を増やすと承認が反射的になるため、確認しない。
+    # --reason 付き（依存先が未完了のまま・待つ未決事項が決まる前に着手する、人の判断）は確認する
     ("ledger", "start", ""): ("none", [], "python tools/ledger.py start F-1 --by S",
-                              "依存先が完了済みの着手の記録（draft→ready）。日常の操作で、確認を増やすと承認が反射的になる"),
+                              "依存先が完了済み・待つ未決事項が決まった着手の記録（draft→ready）。日常の操作で、確認を増やすと承認が反射的になる"),
     ("ledger", "start", "--reason"): ("settings", ["*ledger.py start *--reason*"],
                                       "python tools/ledger.py start F-1 --by S --reason x", None),
     ("ledger", "record-elements"): ("settings", ["*ledger.py record-elements *"],

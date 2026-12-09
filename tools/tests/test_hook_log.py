@@ -66,6 +66,13 @@ def test_allow_keeps_only_a_summary_and_deny_keeps_more(log_dir):
     assert deny["judged_path"].startswith("x" * 1400) and deny["rule"] == "DNG-XX"
 
 
+def test_record_keeps_the_input_cwd(log_dir):
+    hook_log.write_record({"tool_name": "Bash", "cwd": "D:/w/src/backend"}, "enforce_scope", "ls", "allow")
+    hook_log.write_record({"tool_name": "Bash"}, "enforce_scope", "ls", "allow")
+    with_cwd, without_cwd = _records(log_dir)
+    assert with_cwd["cwd"] == "D:/w/src/backend" and without_cwd["cwd"] is None
+
+
 def test_a_record_never_exceeds_the_size_limit(log_dir):
     data = {"tool_name": "Bash", "agent_type": None}
     hook_log.write_record(data, "enforce_scope", "あ" * 5000, "deny", "い" * 5000)
